@@ -152,11 +152,13 @@ export default function({params}: {params: Promise<{workspaceslug: string, chann
     })
     const sendMessageMutation = trpc.channel.sendMessage.useMutation()
     const submit = () => {
+        const text = trimBlankLines(inputContent)
+        if (!text) return
         stickToBottom.current = true
         sendMessageMutation.mutateAsync({workspaceId: workspace.data?.id, channelId: channelid, inReplyToId: replyingTo?.id, content: {
             blocks: [{
                 type: "text",
-                content: inputContent
+                content: text
             }]
         }}).then(() => {
             setInputContent("")
@@ -294,6 +296,10 @@ type MessageView = {
     } | null
 }
 
+const trimBlankLines = (text: string) => text
+    .replace(/^(?:[ \t]*\r?\n)+/, "")
+    .replace(/(?:\r?\n[ \t]*)+$/, "")
+
 function sortMessages(messages: MessageView[]) {
     return [...new Map(messages.map(message => [message.id, message])).values()].sort((a, b) =>
         new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime() || a.id.localeCompare(b.id)
@@ -348,7 +354,7 @@ function MessageItem({compact=false, message, selected=false, selectedCount=0, o
             <div>{message?.content?.blocks?.map((block, index) => {
                 console.log(block)
                 if (block.type == "text") {
-                    return <div key={index}>{block.content}</div>
+                    return <div key={index} className="whitespace-pre-wrap wrap-break-word">{trimBlankLines(block.content ?? "")}</div>
                 }
             })}</div>
         </div>
