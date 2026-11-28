@@ -1,0 +1,40 @@
+.clatter-splash-turn { animation: clatter-splash-turn 1.8s infinite; }
+.clatter-splash-pulse { animation: clatter-splash-pulse 1.8s ease-in-out infinite; }
+
+@keyframes clatter-splash-turn {
+  0% {
+    transform: rotate(0deg);
+    animation-timing-function: cubic-bezier(0.7, 0, 0.2, 1);
+  }
+  48% {
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes clatter-splash-pulse {
+  0% {
+    transform: scale(1);
+  }
+  20% {
+    transform: scale(0.86);
+  }
+  48% {
+    transform: scale(1.07);
+  }
+  62% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clatter-splash-turn,
+  .clatter-splash-pulse {
+    animation: none;
+  }
+}

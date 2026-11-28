@@ -4,10 +4,23 @@ import { trpc } from "@/lib/trpc"
 import { skipToken } from "@tanstack/react-query"
 import { cn } from "@workspace/ui/lib/utils"
 import { usePathname } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
+
+import "./splash.css"
+
+let splashEpoch: number | null = null
+const splashPhase = () => splashEpoch === null ? 0 : (performance.now() - splashEpoch) % 1800
 
 export function SplashScreen({ visible }: { visible: boolean }) {
   const [mounted, setMounted] = useState(true)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [phase] = useState(splashPhase)
+
+  useLayoutEffect(() => {
+    if (splashEpoch !== null) return
+    const running = rootRef.current?.getAnimations({ subtree: true })[0]
+    splashEpoch = performance.now() - Number(running?.currentTime ?? 0)
+  }, [])
 
   useEffect(() => {
     if (visible) {
@@ -20,11 +33,15 @@ export function SplashScreen({ visible }: { visible: boolean }) {
 
   if (!mounted) return null
 
-  return <div className={cn(
+  return <div ref={rootRef} className={cn(
     "fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-background transition-opacity duration-300",
     visible ? "opacity-100" : "opacity-0 pointer-events-none"
   )}>
-    <img src={"/home/icon/regular_64x64.png"} height={64} width={64} alt="Clatter" />
+    <div className="relative flex items-center justify-center">
+      <div className="clatter-splash-turn relative" style={{ animationDelay: `-${phase}ms` }}>
+        <img className="clatter-splash-pulse" style={{ animationDelay: `-${phase}ms` }} src={"/home/icon/regular_64x64.png"} height={64} width={64} />
+      </div>
+    </div>
   </div>
 }
 
