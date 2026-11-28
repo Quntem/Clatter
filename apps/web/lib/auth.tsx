@@ -1,12 +1,12 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { AuthState, useAuth } from "keystone-lib"
+import { AuthState } from "keystone-lib"
 import { trpc } from "./trpc";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { httpBatchLink, httpSubscriptionLink, splitLink } from "@trpc/client";
 import { EventSourcePolyfill } from "event-source-polyfill";
 import { SplashScreen } from "@/components/client/SplashScreen";
 import { useAppAuth } from "./appAuth";
-
+import { watchQueryTimings } from "./debug";
 
 type authContextType = {
     authState: null | AuthState
@@ -32,7 +32,11 @@ export function AuthProvider({children}: {children: React.JSX.Element}) {
 }
 
 export default function TrpcProvider({children, authState}: {children: React.JSX.Element, authState: AuthState}) {
-    const [queryClient] = useState(() => new QueryClient());
+    const [queryClient] = useState(() => {
+        const client = new QueryClient()
+        watchQueryTimings(client)
+        return client
+    });
     const [trpcClient] = useState(() =>
         trpc.createClient({
             links: [

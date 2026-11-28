@@ -8,6 +8,7 @@ import { trpc } from "./trpc";
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 import { getLastChannel } from "./lastChannel";
+import { beginNav, navLoaded } from "./debug";
 
 type QueryResult<TData> = UseTRPCQueryResult<TData, TRPCClientErrorLike<AppRouter>>;
 
@@ -29,10 +30,14 @@ export function useReadyNavigation() {
   const router = useRouter()
   const utils = trpc.useUtils()
 
-  const go = useCallback(async (href: string | (() => string), load: () => Promise<unknown>) => {
+  const go = useCallback(async (href: string | (() => string), load: () => Promise<unknown>, label: () => string) => {
     const token = ++navToken
+    beginNav(label)
     try { await load() } catch {}
-    if (token === navToken) router.push(typeof href === "function" ? href() : href)
+    if (token === navToken) {
+      navLoaded()
+      router.push(typeof href === "function" ? href() : href)
+    }
   }, [router])
 
   return {
@@ -48,9 +53,14 @@ export function useReadyNavigation() {
             await utils.channel.get.fetch({id: last}, { staleTime: 5000 })
             channelId = last
           }
-        }
+        },
+        () => `Workspace > ${slug}`
       )
     },
-    toChannel: (slug: string, channelId: string) => go(`/client/${slug}/channel/${channelId}`, () => utils.channel.get.fetch({id: channelId}, { staleTime: 5000 })),
+    toChannel: (slug: string, channelId: string) => go(
+      `/client/${slug}/channel/${channelId}`,
+      () => utils.channel.get.fetch({id: channelId}, { staleTime: 5000 }),
+      () => `Channel > ${utils.channel.get.getData({id: channelId})?.name ?? channelId.slice(0, 8)}`
+    ),
   }
 }

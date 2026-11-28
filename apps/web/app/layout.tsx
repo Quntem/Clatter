@@ -5,6 +5,7 @@ import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@workspace/ui/lib/utils";
 import { TooltipProvider } from "@workspace/ui/components/tooltip";
 import { DevAuthBadge } from "@/components/dev-auth-badge";
+import { DebugOverlay } from "@/components/debug-overlay";
 
 const figtree = Figtree({
   subsets: ["latin"],
@@ -33,6 +34,7 @@ export default function RootLayout({
       <body>
         <ThemeProvider><TooltipProvider>{children}</TooltipProvider></ThemeProvider>
         <DevAuthBadge />
+        <DebugOverlay />
       </body>
     </html>
   )

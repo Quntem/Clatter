@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
 import "./splash.css"
+import { logTiming } from "@/lib/debug"
 
 let splashEpoch: number | null = null
 const splashPhase = () => splashEpoch === null ? 0 : (performance.now() - splashEpoch) % 1800
@@ -61,8 +62,11 @@ export function ClientSplash() {
 
   const dataReady = !workspaces.isPending && (!slug || !workspace.isPending)
   useEffect(() => {
-    if (minElapsed && dataReady) setDone(true)
-  }, [minElapsed, dataReady])
+    if (minElapsed && dataReady && !done) {
+      setDone(true)
+      logTiming("App ready", performance.now(), "since page load, including 600ms of minimum splash time")
+    }
+  }, [minElapsed, dataReady, done])
 
   return <SplashScreen visible={!done} />
 }

@@ -1,4 +1,4 @@
-import { CodeIcon, InfoIcon, Layers3Icon, LogOutIcon, MessageSquareIcon, MonitorIcon, MoonIcon, Palette, SearchIcon, SettingsIcon, SunIcon, UserIcon, XIcon } from "lucide-react"
+import { Bug, CodeIcon, InfoIcon, Layers3Icon, LogOutIcon, MessageSquareIcon, MonitorIcon, MoonIcon, Palette, SearchIcon, SettingsIcon, SunIcon, UserIcon, XIcon } from "lucide-react"
 import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar"
 import { useAuthContext } from "@/lib/auth"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
@@ -14,9 +14,11 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { setWorkspaceTheme, useWorkspaceTheme, WorkspaceTheme } from "@/lib/workspaceTheme"
 import { useReadyNavigation } from "@/lib/queries"
 import { signOutDevAccount } from "@/lib/devAuth"
+import { setDebugEnabled, useDebugEnabled } from "@/lib/debug"
 
 export function ClientHeader() {
     const theme = useTheme()
+    const debugEnabled = useDebugEnabled()
     const auth = useAuthContext()
     const workspaces = trpc.workspace.list.useQuery()
     const router = useRouter()
@@ -120,6 +122,9 @@ export function ClientHeader() {
                                 </MenubarRadioGroup>
                             </MenubarSubContent>
                         </MenubarSub>}
+                        <MenubarCheckboxItem checked={debugEnabled} onCheckedChange={checked => setDebugEnabled(checked)}>
+                            <Bug size={16} />Debug
+                        </MenubarCheckboxItem>
                     </MenubarGroup>
                 </MenubarContent>
             </MenubarMenu>
