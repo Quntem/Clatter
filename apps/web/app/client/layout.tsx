@@ -15,7 +15,7 @@ export default function ClientLayout({children}: {children: React.ReactNode}) {
                 <div className="flex flex-col fixed top-0 left-0 w-dvw h-dvh bg-background">
                     <title>Client - Clatter</title>
                     <ClientHeader />
-                    <div className="flex-1 flex flex-row">
+                    <div className="flex-1 min-h-0 flex flex-row">
                         <WorkspaceSwitcherSidebar />
                         {children}
                     </div>

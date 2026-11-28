@@ -1,5 +1,4 @@
 "use client"
-import { keepPreviousData, skipToken } from "@tanstack/react-query";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@workspace/ui/components/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@workspace/ui/components/dialog";
@@ -11,7 +10,7 @@ import { Autocomplete, AutocompleteContent, AutocompleteEmpty, AutocompleteInput
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select";
 import { Separator } from "@workspace/ui/components/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
-import { ClockIcon, CrownIcon, EyeIcon, FingerprintIcon, HandshakeIcon, HashIcon, InfoIcon, Layers3Icon, LockIcon, LogOutIcon, MessageSquareIcon, MoreHorizontalIcon, MoreVerticalIcon, PlusIcon, SearchIcon, TrashIcon, UserIcon, UserPlusIcon, UsersIcon } from "lucide-react";
+import { CrownIcon, EyeIcon, FingerprintIcon, HandshakeIcon, HashIcon, InfoIcon, Layers3Icon, LockIcon, LogOutIcon, MessageSquareIcon, MoreVerticalIcon, PlusIcon, SearchIcon, TrashIcon, UserIcon, UserPlusIcon, UsersIcon } from "lucide-react";
 import { use, useState } from "react";
 import { useChannel, useMembership, useWorkspace } from "@/lib/queries";
 
@@ -35,7 +34,7 @@ export default function({children, params}: {children: React.ReactNode, params: 
         }
     })
     return <div className="flex flex-col w-full h-full">
-        <div className="h-[50px] w-full border-b-1 px-2 flex flex-row items-center">
+        <div className="h-12.5 w-full border-b px-2 flex flex-row items-center">
             <Dialog>
                 <DialogTrigger render={<Button variant={"ghost"}>
                     {settled && channel.data && (channel.data.workspaceId !== workspace.data?.id || channel.data.externalConnections.length > 0) ? <HandshakeIcon /> : channel.data?.visibility == "PRIVATE" ? <LockIcon /> : channel.data?.visibility == "DIRECT" ? <UserIcon /> : <HashIcon />}
@@ -46,7 +45,7 @@ export default function({children, params}: {children: React.ReactNode, params: 
                         <DialogTitle>#{channel?.data?.name || ""}</DialogTitle>
                     </DialogHeader>
                     <Tabs className="gap-0">
-                        <div className="flex fles-row w-full h-auto border-b-1 px-2">
+                        <div className="flex fles-row w-full h-auto border-b px-2">
                             <TabsList variant={"line"}>
                                 <TabsTrigger value={"about"}>
                                     <InfoIcon />
@@ -199,7 +198,7 @@ export default function({children, params}: {children: React.ReactNode, params: 
                 </DropdownMenuContent>
             </DropdownMenu>
         </div>
-        <div className="flex-1">
+        <div className="flex-1 min-h-0">
             {children}
         </div>
     </div>

@@ -6,7 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/component
 import { Separator } from "@workspace/ui/components/separator";
 import { EmojiPicker, EmojiPickerContent, EmojiPickerFooter, EmojiPickerSearch } from "@workspace/ui/components/ui/emoji-picker";
 import { CornerUpLeft, Eye, PlusIcon, Send, SmileIcon, SquareDashed, SquareDashedX, Trash2, User, X } from "lucide-react";
-import React, { use, useEffect, useMemo, useRef, useState } from "react";
+import React, { use, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useChannel, useMembership, useWorkspace } from "@/lib/queries";
 import { setLastChannel } from "@/lib/lastChannel";
 import { formatClock, formatMessageTime, useNow } from "@/lib/time";
@@ -35,6 +35,17 @@ export default function({params}: {params: Promise<{workspaceslug: string, chann
     const selectedMessages = useMemo(() => messages.filter(item => selectedIds.has(item.id)), [messages, selectedIds])
     const [pendingDelete, setPendingDelete] = useState<MessageView[]>([])
     const utils = trpc.useUtils()
+    const scrollRef = useRef<HTMLDivElement>(null)
+    const stickToBottom = useRef(true)
+    const scrolledChannel = useRef(channelid)
+    useLayoutEffect(() => {
+        if (scrolledChannel.current !== channelid) {
+            scrolledChannel.current = channelid
+            stickToBottom.current = true
+        }
+        const el = scrollRef.current
+        if (el && stickToBottom.current) el.scrollTop = el.scrollHeight
+    }, [messages.length, channelid, ready])
     const [replyingTo, setReplyingTo] = useState<MessageView | null>(null)
     const inputRef = useRef<HTMLTextAreaElement>(null)
     const markRead = trpc.channel.markRead.useMutation()
@@ -141,6 +152,7 @@ export default function({params}: {params: Promise<{workspaceslug: string, chann
     })
     const sendMessageMutation = trpc.channel.sendMessage.useMutation()
     const submit = () => {
+        stickToBottom.current = true
         sendMessageMutation.mutateAsync({workspaceId: workspace.data?.id, channelId: channelid, inReplyToId: replyingTo?.id, content: {
             blocks: [{
                 type: "text",
@@ -159,7 +171,10 @@ export default function({params}: {params: Promise<{workspaceslug: string, chann
         }
     })
     return <div className="flex h-full w-full flex-col">
-        <div className="flex-1 flex flex-col py-4">
+        <div ref={scrollRef} onScroll={ev => {
+            const el = ev.currentTarget
+            stickToBottom.current = el.scrollHeight- el.scrollTop - el.clientHeight < 80
+        }} className="flex-1 min-h-0 overflow-y-auto flex flex-col py-4">
             <div className="flex-1 flex flex-col px-6 pb-4">
                 <div className="flex-1" />
                 <div className="text-xl mb-1">
