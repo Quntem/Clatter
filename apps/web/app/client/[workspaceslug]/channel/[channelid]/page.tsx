@@ -46,6 +46,15 @@ export default function({params}: {params: Promise<{workspaceslug: string, chann
         const el = scrollRef.current
         if (el && stickToBottom.current) el.scrollTop = el.scrollHeight
     }, [messages.length, channelid, ready])
+    useEffect(() => {
+        const el = scrollRef.current
+        if (!el) return
+        const observer = new ResizeObserver(() => {
+            if (stickToBottom.current) el.scrollTop = el.scrollHeight
+        })
+        observer.observe(el)
+        return () => observer.disconnect()
+    }, [])
     const [replyingTo, setReplyingTo] = useState<MessageView | null>(null)
     const inputRef = useRef<HTMLTextAreaElement>(null)
     const markRead = trpc.channel.markRead.useMutation()
@@ -197,6 +206,7 @@ export default function({params}: {params: Promise<{workspaceslug: string, chann
                     onClearSelection={clearSelection}
                     onDelete={canDeleteFor(item.id) ? () => setPendingDelete(deleteTargets(item.id)) : undefined}
                     onReply={isMember ? () => {
+                        stickToBottom.current = true
                         setReplyingTo(item);
                         inputRef.current?.focus()
                     } : undefined}
