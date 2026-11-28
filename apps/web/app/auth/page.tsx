@@ -18,15 +18,14 @@ function goToKeystone(next: string) {
 }
 
 export default function Page() {
-  const router = useRouter();
   const authState = useAppAuth();
   const [leaving, setLeaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
     if (!authState.loaded || !authState.data?.sessionId) return;
-    router.replace(safeNext(new URLSearchParams(window.location.search).getAll("next").filter(Boolean)[0]));
-  }, [authState, router]);
+    window.location.replace(safeNext(new URLSearchParams(window.location.search).getAll("next").filter(Boolean)[0]));
+  }, [authState]);
 
   useEffect(() => {
     console.log("Auth state:", authState);
@@ -60,7 +59,7 @@ export default function Page() {
         <button onClick={handleSignIn} disabled={busy} className="frame muted flex flex-row gap-2 items-center disabled:opacity-60 disabled:cursor-default">
           {!busy && <img src={"/home/icon/quntem_24x24.png"} height={16} width={16} />} {!authState.loaded ? "Checking session..." : !!authState.data?.sessionId ? "Redirecting..." : leaving ? "Opening KeyStone..." : "Sign in with KeyStone"}
         </button>
-        {DEV_AUTH_ENABLED && <DevAccounts onSignedIn={() => router.replace(safeNext(new URLSearchParams(window.location.search).getAll("next").filter(Boolean)[0]))} />}
+        {DEV_AUTH_ENABLED && <DevAccounts onSignedIn={() => window.location.assign(safeNext(new URLSearchParams(window.location.search).getAll("next").filter(Boolean)[0]))} />}
         {problem && <p role="alert" className="text-sm text-red-500 -mt-6">{problem}</p>}
         {/* Replace this with a video showcasing Clatter with application */}
         <img src={"/home/showcases/placeholder.png"} className="flex-1 min-h-0 max-w-full object-contain rounded-xl outline-0 drop-shadow-2xl transition-all duration-100 ease-in hover:scale-102 hover:outline-background-2 hover:outline-5" />
