@@ -152,7 +152,7 @@ export default function({params}: {params: Promise<{workspaceslug: string, chann
             } else if (event.type === "read") {
                 utils.channel.get.setData({id: channelid}, old => old && {
                     ...old,
-                    members: old.members.map(m => m.userId === event.membershipId ? {...m, lastReadAt: new Date(event.readAt)} : m)
+                    members: old.members.map(m => m.userId === event.membershipId ? {...m, lastReadAt: event.readAt} : m)
                 })
             } else {
                 setLiveMessages(current => [...current, event.message as MessageView])
@@ -161,10 +161,12 @@ export default function({params}: {params: Promise<{workspaceslug: string, chann
     })
     const sendMessageMutation = trpc.channel.sendMessage.useMutation()
     const submit = () => {
+        const workspaceId = workspace.data?.id
+        if (!workspaceId) return
         const text = trimBlankLines(inputContent)
         if (!text) return
         stickToBottom.current = true
-        sendMessageMutation.mutateAsync({workspaceId: workspace.data?.id, channelId: channelid, inReplyToId: replyingTo?.id, content: {
+        sendMessageMutation.mutateAsync({workspaceId, channelId: channelid, inReplyToId: replyingTo?.id, content: {
             blocks: [{
                 type: "text",
                 content: text
