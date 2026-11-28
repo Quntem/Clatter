@@ -9,6 +9,17 @@ import type { Message } from "../generated/prisma/client";
 const ee = new EventEmitter()
 
 type ChannelEvent = | {type: "message", channelId: string, message: Message } | { type: "delete", channelId: string, messageIds: string[] } | { type: "read", channelId: string, membershipId: string, readAt: Date }
+const replyPreview = {
+    select: {
+        id: true,
+        content: true,
+        sentBy: {
+            select: {
+                name: true
+            }
+        }
+    }
+} as const
 
 export const channelsRouter = t.router({
     create: authProcedure
@@ -102,6 +113,7 @@ export const channelsRouter = t.router({
                         ],
                         include: {
                             sentBy: true,
+                            inReplyTo: replyPreview,
                             _count: {
                                 select: {
                                     replies: true
@@ -230,7 +242,7 @@ export const channelsRouter = t.router({
         }),
 
     sendMessage: authProcedure
-        .input(z.object({workspaceId: z.string(), channelId: z.string(), content: z.any()}))
+        .input(z.object({workspaceId: z.string(), channelId: z.string(), content: z.any(), inReplyToId: z.string().optional()}))
         .mutation(async (opts) => {
             const workspace = await prisma.workspace.findUnique({
                 where: {
@@ -312,14 +324,26 @@ export const channelsRouter = t.router({
                 });
             }
 
+            if (opts.input.inReplyToId) {
+                const parent = await prisma.message.findUnique({
+                    where: { id: opts.input.inReplyToId },
+                    select: { channelId: true }
+                })
+                if (!parent || parent.channelId !== channel.id) {
+                    throw new TRPCError({ message: "Can't reply to that message", code: "BAD_REQUEST" })
+                }
+            }
+
             const message = await prisma.message.create({
                 data: {
                     channelId: opts.input.channelId,
                     content: opts.input.content,
-                    sentById: workspaceMembership.id
+                    sentById: workspaceMembership.id,
+                    inReplyToId: opts.input.inReplyToId
                 },
                 include: {
-                    sentBy: true
+                    sentBy: true,
+                    inReplyTo: replyPreview
                 }
             })
 

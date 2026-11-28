@@ -5,8 +5,8 @@ import { InputGroup, InputGroupAddon, InputGroupTextarea } from "@workspace/ui/c
 import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/components/popover";
 import { Separator } from "@workspace/ui/components/separator";
 import { EmojiPicker, EmojiPickerContent, EmojiPickerFooter, EmojiPickerSearch } from "@workspace/ui/components/ui/emoji-picker";
-import { Eye, PlusIcon, SendIcon, SmileIcon, SquareDashed, SquareDashedX, Trash2, User } from "lucide-react";
-import React, { use, useEffect, useMemo, useState } from "react";
+import { CornerUpLeft, Eye, PlusIcon, Send, SmileIcon, SquareDashed, SquareDashedX, Trash2, User, X } from "lucide-react";
+import React, { use, useEffect, useMemo, useRef, useState } from "react";
 import { useChannel, useMembership, useWorkspace } from "@/lib/queries";
 import { setLastChannel } from "@/lib/lastChannel";
 import { formatClock, formatMessageTime, useNow } from "@/lib/time";
@@ -35,9 +35,12 @@ export default function({params}: {params: Promise<{workspaceslug: string, chann
     const selectedMessages = useMemo(() => messages.filter(item => selectedIds.has(item.id)), [messages, selectedIds])
     const [pendingDelete, setPendingDelete] = useState<MessageView[]>([])
     const utils = trpc.useUtils()
+    const [replyingTo, setReplyingTo] = useState<MessageView | null>(null)
+    const inputRef = useRef<HTMLTextAreaElement>(null)
     const markRead = trpc.channel.markRead.useMutation()
     const readReceipts = isMember && !!channel.data?.workspace?.readReceipts
     const latestId = messages[messages.length - 1]?.id
+    useEffect(() => setReplyingTo(null), [channelid])
     useEffect(() => {
         if (!readReceipts || !latestId || document.hidden) return
         markRead.mutate({ channelId: channelid })
@@ -112,11 +115,13 @@ export default function({params}: {params: Promise<{workspaceslug: string, chann
     const channelTitle = !channel.data || channel.isPlaceholderData ? "" : channel.data.visibility !== "DIRECT" ? "#" + channel.data.name : (channel.data.members.filter(item => item.userId !== membership.data?.id)[0]?.membership.name ?? "")
     const removeMessages = (ids: string[]) => {
         const removed = new Set(ids)
+        const detach = <T extends { inReplyToId?: string | null }>(item: T) => item.inReplyToId && removed.has(item.inReplyToId) ? { ...item, inReplyToId: null, inReplyTo: null } : item
         utils.channel.get.setData({id: channelid}, old => old && {
             ...old,
-            messages: old.messages.filter(item => !removed.has(item.id))
+            messages: old.messages.filter(item => !removed.has(item.id)).map(detach)
         })
-        setLiveMessages(current => current.filter(item => !removed.has(item.id)))
+        setLiveMessages(current => current.filter(item => !removed.has(item.id)).map(detach))
+        setReplyingTo(current => current && removed.has(current.id) ? null : current)
         setSelectedIds(current => new Set([...current].filter(id => !removed.has(id))))
         setPendingDelete(current => current.filter(item => !removed.has(item.id)))
     }
@@ -135,6 +140,17 @@ export default function({params}: {params: Promise<{workspaceslug: string, chann
         }
     })
     const sendMessageMutation = trpc.channel.sendMessage.useMutation()
+    const submit = () => {
+        sendMessageMutation.mutateAsync({workspaceId: workspace.data?.id, channelId: channelid, inReplyToId: replyingTo?.id, content: {
+            blocks: [{
+                type: "text",
+                content: inputContent
+            }]
+        }}).then(() => {
+            setInputContent("")
+            setReplyingTo(null)
+        })
+    }
     const deleteMessagesMutation = trpc.channel.deleteMessage.useMutation({
         onSuccess: (_, variables) => {
             removeMessages(variables.messageIds)
@@ -163,6 +179,10 @@ export default function({params}: {params: Promise<{workspaceslug: string, chann
                     onToggleSelect={() => toggleMessage(item.id)}
                     onClearSelection={clearSelection}
                     onDelete={canDeleteFor(item.id) ? () => setPendingDelete(deleteTargets(item.id)) : undefined}
+                    onReply={isMember ? () => {
+                        setReplyingTo(item);
+                        inputRef.current?.focus()
+                    } : undefined}
                 />
             })}
             <div className={`relative w-full px-6 pt-0 ${!ready || isMember ? "" : " border-t"}`}>
@@ -175,19 +195,19 @@ export default function({params}: {params: Promise<{workspaceslug: string, chann
         </div>
         <div className={`w-full p-6 pt-0 ${!ready || isMember ? "" : " border-t"}`}>
             {!ready ? null : isMember ? <InputGroup>
-                <InputGroupTextarea value={inputContent} onChange={ev => setInputContent(ev.target.value)} onKeyDown={(ev) => {
+                {replyingTo && <InputGroupAddon align={"block-start"} className="border-b">
+                    <CornerUpLeft className="size-3.5" />
+                    <span className="text-xs">Replying to <span className="font-medium">{replyingTo.sentBy?.name}</span></span>
+                    <div className="flex-1" />
+                    <Button size={"icon-sm"} variant={"ghost"} title="Cancel reply" onClick={() => setReplyingTo(null)}>
+                        <X />
+                    </Button>
+                </InputGroupAddon>}
+                <InputGroupTextarea ref={inputRef} value={inputContent} onChange={ev => setInputContent(ev.target.value)} onKeyDown={(ev) => {
+                    if (ev.key == "Escape") setReplyingTo(null)
                     if (!ev.shiftKey && ev.key == "Enter") {
                         ev.preventDefault()
-                        sendMessageMutation.mutateAsync({workspaceId: workspace.data?.id, channelId: channelid, content: {
-                            blocks: [
-                                {
-                                    type: "text",
-                                    content: inputContent
-                                }
-                            ]
-                        }}).then(() => {
-                            setInputContent("")
-                        })
+                        submit()
                     }
                 }} rows={1} placeholder={`Message ${channelTitle}`} />
                 <InputGroupAddon className="flex flex-row" align={"block-end"}>
@@ -212,19 +232,8 @@ export default function({params}: {params: Promise<{workspaceslug: string, chann
                         </PopoverContent>
                     </Popover>
                     <div className="flex-1" />
-                    <Button size="icon-sm" onClick={() => {
-                        sendMessageMutation.mutateAsync({workspaceId: workspace.data?.id, channelId: channelid, content: {
-                            blocks: [
-                                {
-                                    type: "text",
-                                    content: inputContent
-                                }
-                            ]
-                        }}).then(() => {
-                            setInputContent("")
-                        })
-                    }}>
-                        <SendIcon />
+                    <Button size="icon-sm" onClick={submit}>
+                        <Send />
                     </Button>
                 </InputGroupAddon>
             </InputGroup> : <JoinChanelRow channel={channel} workspace={workspace} messagesListen={messagesListen} />}
@@ -260,6 +269,14 @@ type MessageView = {
     sentById: string
     sentBy?: { name?: string | null; profilePicture?: string | null }
     content: { blocks?: { type: string; content?: string }[] } | null
+    inReplyToId?: string | null
+    inReplyTo?: {
+        id: string;
+        content: MessageView["content"];
+        sentBy?: {
+            name?: string | null
+        }
+    } | null
 }
 
 function sortMessages(messages: MessageView[]) {
@@ -287,8 +304,9 @@ function JoinChanelRow({channel, workspace, messagesListen}: {channel: {data: an
     </div>
 }
 
-function MessageItem({compact=false, message, selected=false, selectedCount=0, onSelect, onToggleSelect, onClearSelection, onDelete}: {compact?: boolean, message: MessageView, selected?: boolean, selectedCount?: number, onSelect?: (ev: React.MouseEvent) => void, onToggleSelect?: () => void, onClearSelection?: () => void, onDelete?: () => void}) {
+function MessageItem({compact=false, message, selected=false, selectedCount=0, onSelect, onToggleSelect, onClearSelection, onDelete, onReply}: {compact?: boolean, message: MessageView, selected?: boolean, selectedCount?: number, onSelect?: (ev: React.MouseEvent) => void, onToggleSelect?: () => void, onClearSelection?: () => void, onDelete?: () => void, onReply?: () => void}) {
     return <div
+        id={`message-${message.id}`}
         data-selected={selected}
         onClick={onSelect}
         onMouseDown={ev => { if (ev.shiftKey) ev.preventDefault() }}
@@ -297,7 +315,7 @@ function MessageItem({compact=false, message, selected=false, selectedCount=0, o
             selected ? "bg-primary/10" : "hover:bg-black/5"
         )}
     >
-        <MessageToolbar selected={selected} selectedCount={selectedCount} onToggle={onToggleSelect} onClear={onClearSelection} onDelete={onDelete} />
+        <MessageToolbar selected={selected} selectedCount={selectedCount} onToggle={onToggleSelect} onClear={onClearSelection} onDelete={onDelete} onReply={onReply} />
         {compact
             ? <div className="w-10 shrink-0 mt-0.5 text-center text-[10px] leading-5 text-muted-foreground opacity-0 group-hover:opacity-100">
                 <MessageTime date={message.createdAt} clock />
@@ -306,6 +324,7 @@ function MessageItem({compact=false, message, selected=false, selectedCount=0, o
                 {message.sentBy?.profilePicture ? <img src={message.sentBy.profilePicture} /> : <User size={20} />}
             </div>}
         <div className="flex flex-col">
+            {message.inReplyToId != null && <ReplyPreview reply={message.inReplyTo} />}
             {!compact && <div className="flex flex-row items-center gap-2">
                 <div className="font-semibold text-sm">{message.sentBy?.name}</div>
                 <MessageTime date={message.createdAt} className="text-xs text-muted-foreground" />
@@ -322,6 +341,7 @@ function MessageItem({compact=false, message, selected=false, selectedCount=0, o
 }
 
 function shouldCompact(prev: MessageView | undefined, message: MessageView) {
+    if (message.inReplyToId) return false
     if (!prev || prev.sentById !== message.sentById) return false
     return new Date(message.createdAt).getTime() - new Date(prev.createdAt).getTime() < 3600000
 }
@@ -338,12 +358,15 @@ function MessageTime({ date, clock = false, className }: { date: Date | string, 
     </time>
 }
 
-function MessageToolbar({selected, selectedCount, onToggle, onClear, onDelete}: {selected: boolean, selectedCount: number, onToggle?: () => void, onClear?: () => void, onDelete?: () => void}) {
+function MessageToolbar({selected, selectedCount, onToggle, onClear, onDelete, onReply}: {selected: boolean, selectedCount: number, onToggle?: () => void, onClear?: () => void, onDelete?: () => void, onReply?: () => void}) {
     return <div
         onClick={ev => ev.stopPropagation()}
         onMouseDown={ev => ev.stopPropagation()}
         className="absolute -top-4 right-6 z-10 flex flex-row items-center gap-0.5 rounded-md border bg-background p-0.5 shadow-sm opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto"
     >
+        {onReply && <Button size={"icon-sm"} variant={"ghost"} title="Reply" onClick={onReply}>
+            <CornerUpLeft />    
+        </Button>}
         {onDelete && <Button size={"icon-sm"} variant={"ghost"} title={selected && selectedCount > 1 ? `Delete ${selectedCount} messages` : `Delete message`} className={"text-destructive"} onClick={onDelete}>
             <Trash2 />
         </Button>}
@@ -353,5 +376,22 @@ function MessageToolbar({selected, selectedCount, onToggle, onClear, onDelete}: 
         {selectedCount > 0 && <Button size={"icon-sm"} variant={"ghost"} title="Clear selection" onClick={onClear}>
             <SquareDashedX />    
         </Button>}
+    </div>
+}
+
+function ReplyPreview({ reply }: { reply?: MessageView["inReplyTo"] }) {
+    const text = reply?.content?.blocks?.find(block => block.type === "text")?.content
+    return <div
+        onClick={ev => {
+            if (!reply) return
+            ev.stopPropagation()
+            document.getElementById(`message-${reply.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })
+        }}
+        className={cn("mb-0.5 flex flex-row items-center gap-1.5 text-xs text-muted-foreground", reply && "cursor-pointer hover:text-foreground")}
+    >
+        <CornerUpLeft className="size-3 shrink-0" />
+        {reply
+            ? <><span className="font-medium">{reply.sentBy?.name}</span><span className="max-w-96 truncate">{text}</span></>
+            : <span className="italic">Original message was deleted</span>}
     </div>
 }

@@ -186,7 +186,7 @@ model Channel {
 
 model Message {
   id          String              @id @default(uuid())
-  inReplyTo   Message?            @relation("MessageReplies", fields: [inReplyToId], references: [id], onDelete: Cascade)
+  inReplyTo   Message?            @relation("MessageReplies", fields: [inReplyToId], references: [id], onDelete: SetNull)
   inReplyToId String?
   createdAt   DateTime            @default(now())
   updatedAt   DateTime            @default(now()) @updatedAt
