@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { AuthState } from "keystone-lib"
 import { trpc } from "./trpc";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -18,11 +18,15 @@ const authContext = createContext<authContextType>({
 
 export function AuthProvider({children}: {children: React.JSX.Element}) {
     const authState = useAppAuth()
+    const hadSession = useRef(false)
     useEffect(() => {
         if (!authState?.loaded) return
-        if (!authState?.data?.sessionId) {
-            window.location.replace("/auth?next=" + encodeURIComponent(window.location.pathname + window.location.search))
+        if (authState?.data?.sessionId) {
+            hadSession.current = true
+            return
         }
+        const next = hadSession.current ? "" : "?next=" + encodeURIComponent(window.location.pathname + window.location.search)
+        window.location.replace("/auth" + next)
     }, [authState])
     return <authContext.Provider value={{
         authState
