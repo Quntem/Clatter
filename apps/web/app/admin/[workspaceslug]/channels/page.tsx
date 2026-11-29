@@ -1,11 +1,10 @@
 "use client"
 import { skipToken } from "@tanstack/react-query";
 import { Button } from "@workspace/ui/components/button";
-import { CheckIcon, MoreVerticalIcon, PlusCircleIcon, TrashIcon, UserPlusIcon, XIcon } from "lucide-react";
+import { MoreVerticalIcon, PlusCircleIcon, TrashIcon, XIcon } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table"
 import { use, useState } from "react";
 import { trpc } from "@/lib/trpc";
-import { InviteUserDialog } from "@/components/client/inviteUserDialog";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@workspace/ui/components/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog";
 import { Channel } from "@workspace/backend/generated/prisma/client";

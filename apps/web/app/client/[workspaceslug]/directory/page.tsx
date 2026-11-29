@@ -1,13 +1,11 @@
 "use client"
-import { keepPreviousData, skipToken } from "@tanstack/react-query";
 import { InviteUserDialog } from "@/components/client/inviteUserDialog";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@workspace/ui/components/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@workspace/ui/components/item";
 import { Separator } from "@workspace/ui/components/separator";
-import { BookUserIcon, CheckIcon, MessageSquareIcon, MoreVerticalIcon, SearchIcon, UserIcon, UserPlusIcon, UsersIcon, XIcon } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { BookUserIcon, CheckIcon, MessageSquareIcon, MoreVerticalIcon, UserIcon, UserPlusIcon, XIcon } from "lucide-react";
 import { use, useState } from "react";
 import { useMembership, useReadyNavigation, useWorkspace } from "@/lib/queries";
 

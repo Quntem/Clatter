@@ -1,11 +1,11 @@
 "use client";
 
 import { ArrowLeft } from "lucide-react";
-import "../home.css";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAppAuth } from "@/lib/appAuth";
 import { createDevAccount, DEV_AUTH_ENABLED, signInDevAccount, useDevAccounts } from "@/lib/devAuth";
+
+import "../home.css";
 
 function safeNext(raw: string | undefined) {
   if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/client";

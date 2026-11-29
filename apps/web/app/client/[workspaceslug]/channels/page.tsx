@@ -1,15 +1,11 @@
 "use client"
-import { keepPreviousData, skipToken } from "@tanstack/react-query";
-import { InviteUserDialog } from "@/components/client/inviteUserDialog";
 import { CreateChannelDialog } from "@/createChannelDialog";
 import { trpc } from "@/lib/trpc";
-import { ChannelMembership } from "@workspace/backend/generated/prisma/client";
 import { Button } from "@workspace/ui/components/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@workspace/ui/components/item";
 import { Separator } from "@workspace/ui/components/separator";
-import { BookUserIcon, CheckIcon, HandshakeIcon, HashIcon, LockIcon, MessageSquareIcon, MoreVerticalIcon, PlusIcon, SearchIcon, UserIcon, UserPlusIcon, UsersIcon, XIcon } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { HandshakeIcon, HashIcon, LockIcon, MoreVerticalIcon, PlusIcon } from "lucide-react";
 import { use, useState } from "react";
 import { useMembership, useReadyNavigation, useWorkspace } from "@/lib/queries";
 

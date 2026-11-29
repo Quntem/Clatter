@@ -1,6 +1,4 @@
 "use client"
-import { ClientHeader } from "@/components/client/header";
-import { AuthProvider } from "@/lib/auth";
 import { trpc } from "@/lib/trpc";
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@workspace/ui/components/item";
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenuButton, SidebarProvider } from "@workspace/ui/components/sidebar";

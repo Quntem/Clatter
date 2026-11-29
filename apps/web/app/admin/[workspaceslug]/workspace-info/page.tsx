@@ -1,12 +1,9 @@
 "use client"
 import { skipToken } from "@tanstack/react-query";
 import { Button } from "@workspace/ui/components/button";
-import { Check, CheckIcon, Eye, ImageIcon, MoreVerticalIcon, SaveIcon, TextIcon, UserPlusIcon, X, XIcon } from "lucide-react";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table"
+import { Check, Eye, ImageIcon, SaveIcon, TextIcon, X } from "lucide-react";
 import { use, useEffect, useState } from "react";
 import { trpc } from "@/lib/trpc";
-import { InviteUserDialog } from "@/components/client/inviteUserDialog";
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@workspace/ui/components/dropdown-menu";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@workspace/ui/components/item";
 import { Separator } from "@workspace/ui/components/separator";
 import { Input } from "@workspace/ui/components/input";
@@ -15,7 +12,6 @@ export default function AdminHome({params}: {params: Promise<{workspaceslug: str
     const {workspaceslug} = use(params)
     const [workspaceName, setWorkspaceName] = useState<string | null>(null)
     const [workspaceImage, setWorkspaceImage] = useState<string | null>(null)
-    const [inviteUserDialogOpen, setInviteUserDialogOpen] = useState(false)
     const workspace = trpc.workspace.get.useQuery({slug: workspaceslug})
     useEffect(() => {
         if (workspace.data && workspaceName == null && workspaceName == null) {
