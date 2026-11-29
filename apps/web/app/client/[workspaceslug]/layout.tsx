@@ -2,7 +2,7 @@
 import { Button } from "@workspace/ui/components/button";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from "@workspace/ui/components/dropdown-menu";
 import { SidebarHeader, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarMenuButton, SidebarGroupLabel, Sidebar } from "@workspace/ui/components/sidebar";
-import { ChevronDownIcon, UserPlusIcon, WrenchIcon, UsersIcon, ExternalLinkIcon, SettingsIcon, SquarePenIcon, BookUserIcon, HashIcon, LockIcon, HandshakeIcon, ShieldXIcon, InfoIcon } from "lucide-react";
+import { ChevronDownIcon, UserIcon, UserPlusIcon, WrenchIcon, UsersIcon, ExternalLinkIcon, SettingsIcon, SquarePenIcon, BookUserIcon, HashIcon, LockIcon, HandshakeIcon, ShieldXIcon, InfoIcon } from "lucide-react";
 import { use, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthContext } from "@/lib/auth";
