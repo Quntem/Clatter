@@ -1,0 +1,73 @@
+export type ChangeType = "added" | "changed" | "fixed" | "removed"
+
+export type ChangelogEntry = {
+  version: string
+  date: string
+  title?: string
+  changes: {
+    type: ChangeType,
+    text: string
+  }[]
+}
+
+const entries: ChangelogEntry[] = [
+  {
+    version: "v1.0+0-a2",
+    date: "2026-11-29",
+    title: "Second alpha build",
+    changes: [
+      { type: "added", text: "Changelog" },
+      { type: "fixed", text: "Signing out and in with a different account no longer redirects you to the previous account's workspace" },
+      { type: "changed", text: "Improved unauthorized error page" },
+      { type: "added", text: "User mentioning" },
+      { type: "added", text: "Debug mode" }
+    ],
+  },
+  {
+    version: "v1.0+0-a1",
+    date: "2026-11-28",
+    title: "Initial alpha build",
+    changes: [
+      { type: "added", text: "The brand new client, backend, everything" }
+    ],
+  }
+]
+
+export type Stage = "a" | "b" | "p"
+
+export type ParsedVersion = {
+  major: number
+  minor: number
+  hotfix?: number
+  stage?: Stage
+  stageNumber?: number
+}
+
+export function parseVersion(version: string): ParsedVersion {
+  const match = /^v?(\d+)\.(\d+)(?:\+(\d+))?(?:-([abp])(\d+))?$/i.exec(version.trim())
+  if (!match) {
+    throw new Error(`Invalid changelog version "${version}". Expected major.minor[+hotfix][-a|b|p<number>], e.g. "0.1", "0.1+2" or "0.1+0-a1".`)
+  }
+  const [, major, minor, hotfix, stage, stageNumber] = match
+  return {
+    major: Number(major),
+    minor: Number(minor),
+    hotfix: hotfix === undefined ? undefined : Number(hotfix),
+    stage: stage ? stage.toLowerCase() as Stage : undefined,
+    stageNumber: stageNumber === undefined ? undefined : Number(stageNumber),
+  }
+}
+
+export function formatVersion(version: ParsedVersion): string {
+  return `v${version.major}.${version.minor}` + (version.hotfix === undefined ? "" : `+${version.hotfix}`) + (version.stage ? `-${version.stage}${version.stageNumber}` : "")
+}
+
+const stageRank = (version: ParsedVersion) => version.stage === "a" ? 0 : version.stage === "b" ? 1 : version.stage === "p" ? 2 : 3
+
+export function compareVersions(a: ParsedVersion, b: ParsedVersion): number {
+  return a.major - b.major || a.minor - b.minor || (a.hotfix ?? 0) - (b.hotfix ?? 0) || stageRank(a) - stageRank(b) || (a.stageNumber ?? 0) - (b.stageNumber ?? 0)
+}
+
+export const changelog = entries
+  .map(entry => ({ ...entry, parsed: parseVersion(entry.version) }))
+  .sort((a, b) => compareVersions(b.parsed, a.parsed))

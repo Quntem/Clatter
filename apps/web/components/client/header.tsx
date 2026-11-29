@@ -1,4 +1,4 @@
-import { Bug, CodeIcon, InfoIcon, Layers3Icon, LogOutIcon, MessageSquareIcon, MonitorIcon, MoonIcon, Palette, SearchIcon, SettingsIcon, SunIcon, UserIcon, XIcon } from "lucide-react"
+import { Bug, CodeIcon, InfoIcon, Layers3Icon, LogOutIcon, MessageSquareIcon, MonitorIcon, MoonIcon, Palette, ScrollText, SearchIcon, SettingsIcon, SunIcon, UserIcon, XIcon } from "lucide-react"
 import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar"
 import { useAuthContext } from "@/lib/auth"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
@@ -36,8 +36,9 @@ export function ClientHeader() {
         window.addEventListener("clatter:open-search", openSearch)
         return () => window.removeEventListener("clatter:open-search", openSearch)
     }, [])
-    const workspaceSlug = pathname.startsWith("/client/") ? pathname.split("/")[2] : undefined
-    const currentSlug = pathname.split("/")[2]
+    const workspaceSlug = pathname.startsWith("/client/") && pathname !== "/client/changelog" ? pathname.split("/")[2] : undefined
+    const currentSlug = workspaceSlug
+    const changelogPath = workspaceSlug ? `/client/${workspaceSlug}/changelog` : "/client/changelog"
     const workspaceTheme = useWorkspaceTheme(currentSlug)
     const search = trpc.workspace.search.useQuery(
         { slug: workspaceSlug ?? "", query: searchValue.trim() },
@@ -181,6 +182,9 @@ export function ClientHeader() {
             </Command>
         </CommandDialog>
         <div className="flex-1" />
+        <Button variant={"ghost"} size={"sm"} className={"mr-2 " + (pathname === changelogPath ? "bg-foreground/10" : "")} onClick={() => router.push(changelogPath)}>
+            <ScrollText />Changelog
+        </Button>
         <DropdownMenu>
             <Tooltip>
                 <TooltipTrigger render={<DropdownMenuTrigger nativeButton={false} render={<Avatar size={"default"} className="mr-2 size-7">
