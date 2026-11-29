@@ -57,6 +57,37 @@ export default function({params}: {params: Promise<{workspaceslug: string, chann
     }, [])
     const [replyingTo, setReplyingTo] = useState<MessageView | null>(null)
     const inputRef = useRef<HTMLTextAreaElement>(null)
+    const [mentionQuery, setMentionQuery] = useState<{ start: number, text: string } | null>(null)
+    const [mentionIndex, setMentionIndex] = useState(0)
+    const [pendingMentions, setPendingMentions] = useState<{ id: string, name: string }[]>([])
+    const memberNames = useMemo(() => new Map((channel.data?.members ?? []).map(m => [m.userId, m.membership.name] as const)), [channel.data?.members])
+    const mentionOptions = useMemo(() => {
+        if (!mentionQuery) return []
+        const q = mentionQuery.text.toLowerCase()
+        return (channel.data?.members ?? [])
+            .filter(m => m.membership.name.toLowerCase().includes(q))
+            .sort((a, b) => Number(!a.membership.name.toLowerCase().startsWith(q)) - Number(!b.membership.name.toLowerCase().startsWith(q)))
+            .slice(0, 6)
+    }, [mentionQuery, channel.data?.members])
+    useEffect(() => {
+        setPendingMentions([])
+        setMentionQuery(null)
+    }, [channelid])
+    const pickMention = (member: (typeof mentionOptions)[number]) => {
+        if (!mentionQuery) return
+        const caret = inputRef.current?.selectionStart ?? inputContent.length
+        const before = inputContent.slice(0, mentionQuery.start)
+        const insert = `@${member.membership.name} `
+        setInputContent(before + insert + inputContent.slice(caret))
+        setPendingMentions(current => current.some(item => item.id === member.userId) ? current : [...current, { id: member.userId, name: member.membership.name }])
+        setMentionQuery(null)
+        requestAnimationFrame(() => {
+            const el = inputRef.current
+            if (!el) return
+            el.focus()
+            el.setSelectionRange(before.length + insert.length, before.length + insert.length)
+        })
+    }
     const markRead = trpc.channel.markRead.useMutation()
     const readReceipts = isMember && !!channel.data?.workspace?.readReceipts
     const latestId = messages[messages.length - 1]?.id
@@ -163,7 +194,7 @@ export default function({params}: {params: Promise<{workspaceslug: string, chann
     const submit = () => {
         const workspaceId = workspace.data?.id
         if (!workspaceId) return
-        const text = trimBlankLines(inputContent)
+        const text = encodeMentions(trimBlankLines(inputContent), pendingMentions)
         if (!text) return
         stickToBottom.current = true
         sendMessageMutation.mutateAsync({workspaceId, channelId: channelid, inReplyToId: replyingTo?.id, content: {
@@ -174,6 +205,8 @@ export default function({params}: {params: Promise<{workspaceslug: string, chann
         }}).then(() => {
             setInputContent("")
             setReplyingTo(null)
+            setPendingMentions([])
+            setMentionQuery(null)
         })
     }
     const deleteMessagesMutation = trpc.channel.deleteMessage.useMutation({
@@ -203,6 +236,8 @@ export default function({params}: {params: Promise<{workspaceslug: string, chann
                     compact={shouldCompact(messages[index - 1], item)}
                     selected={selectedIds.has(item.id)}
                     selectedCount={selectedIds.size}
+                    viewerId={membership.data?.id}
+                    memberNames={memberNames}
                     onSelect={ev => selectMessage(item.id, ev)}
                     onToggleSelect={() => toggleMessage(item.id)}
                     onClearSelection={clearSelection}
@@ -222,7 +257,13 @@ export default function({params}: {params: Promise<{workspaceslug: string, chann
             {/* <MessageItem />
             <MessageItem compact /> */}
         </div>
-        <div className={`w-full p-6 pt-0 ${!ready || isMember ? "" : " border-t"}`}>
+        <div className={`relative w-full p-6 pt-0 ${!ready || isMember ? "" : " border-t"}`}>
+            {mentionOptions.length > 0 && <div onMouseDown={ev => ev.preventDefault()} className="absolute bottom-full left-6 z-20 mb-1 w-64 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md">
+                {mentionOptions.map((option, index) => <div key={option.userId} onClick={() => pickMention(option)} className={cn("flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1 text-sm", index === mentionIndex && "bg-accent text-accent-foreground")}>
+                    <User size={16} className="shrink-0" />
+                    <span className="truncate">{option.membership.name}</span>
+                </div>)}
+            </div>}
             {!ready ? null : isMember ? <InputGroup>
                 {replyingTo && <InputGroupAddon align={"block-start"} className="border-b">
                     <CornerUpLeft className="size-3.5" />
@@ -232,7 +273,30 @@ export default function({params}: {params: Promise<{workspaceslug: string, chann
                         <X />
                     </Button>
                 </InputGroupAddon>}
-                <InputGroupTextarea ref={inputRef} value={inputContent} onChange={ev => setInputContent(ev.target.value)} onKeyDown={(ev) => {
+                <InputGroupTextarea ref={inputRef} value={inputContent} onChange={ev => {
+                    const value = ev.target.value
+                    const upToCaret = value.slice(0, ev.target.selectionStart)
+                    const match = /(^|\s)@([^\s@]*)$/.exec(upToCaret)
+                    setInputContent(value)
+                    setMentionQuery(match ? { start: upToCaret.length - match[2]!.length - 1, text: match[2]! } : null)
+                    setMentionIndex(0)
+                }} onBlur={() => setMentionQuery(null)} onKeyDown={(ev) => {
+                    if (mentionOptions.length > 0) {
+                        if (ev.key == "ArrowDown" || ev.key == "ArrowUp") {
+                            ev.preventDefault()
+                            setMentionIndex(index => (index + (ev.key == "ArrowDown" ? 1 : -1) + mentionOptions.length) % mentionOptions.length)
+                            return
+                        }
+                        if (ev.key == "Enter" || ev.key == "Tab") {
+                            ev.preventDefault()
+                            pickMention(mentionOptions[mentionIndex] ?? mentionOptions[0]!)
+                            return
+                        }
+                        if (ev.key == "Escape") {
+                            setMentionQuery(null)
+                            return
+                        }
+                    }
                     if (ev.key == "Escape") setReplyingTo(null)
                     if (!ev.shiftKey && ev.key == "Enter") {
                         ev.preventDefault()
@@ -297,7 +361,13 @@ type MessageView = {
     createdAt: Date | string
     sentById: string
     sentBy?: { name?: string | null; profilePicture?: string | null }
-    content: { blocks?: { type: string; content?: string }[] } | null
+    content: {
+        blocks?: {
+            type: string;
+            content?: string
+        }[];
+        mentions?: string[]
+    } | null
     inReplyToId?: string | null
     inReplyTo?: {
         id: string;
@@ -337,7 +407,8 @@ function JoinChanelRow({channel, workspace, messagesListen}: {channel: {data: an
     </div>
 }
 
-function MessageItem({compact=false, message, selected=false, selectedCount=0, onSelect, onToggleSelect, onClearSelection, onDelete, onReply}: {compact?: boolean, message: MessageView, selected?: boolean, selectedCount?: number, onSelect?: (ev: React.MouseEvent) => void, onToggleSelect?: () => void, onClearSelection?: () => void, onDelete?: () => void, onReply?: () => void}) {
+function MessageItem({compact=false, message, selected=false, selectedCount=0, viewerId, memberNames, onSelect, onToggleSelect, onClearSelection, onDelete, onReply}: {compact?: boolean, message: MessageView, selected?: boolean, selectedCount?: number, viewerId?: string, memberNames: Map<string, string>, onSelect?: (ev: React.MouseEvent) => void, onToggleSelect?: () => void, onClearSelection?: () => void, onDelete?: () => void, onReply?: () => void}) {
+    const mentioned = !!viewerId && !!message.content?.mentions?.includes(viewerId)
     return <div
         id={`message-${message.id}`}
         data-selected={selected}
@@ -345,7 +416,8 @@ function MessageItem({compact=false, message, selected=false, selectedCount=0, o
         onMouseDown={ev => { if (ev.shiftKey) ev.preventDefault() }}
         className={cn(
             "group relative w-full px-6 pb-1 pt-1 flex flex-row gap-3 cursor-default",
-            selected ? "bg-primary/10" : "hover:bg-black/5"
+            selected ? "bg-primary/10" : mentioned ? "bg-primary/15 hover:bg-primary/20" : "hover:bg-black/5",
+            mentioned && "shadow-[inset_3px_0_0_var(--primary)]"
         )}
     >
         <MessageToolbar selected={selected} selectedCount={selectedCount} onToggle={onToggleSelect} onClear={onClearSelection} onDelete={onDelete} onReply={onReply} />
@@ -357,7 +429,7 @@ function MessageItem({compact=false, message, selected=false, selectedCount=0, o
                 {message.sentBy?.profilePicture ? <img src={message.sentBy.profilePicture} /> : <User size={20} />}
             </div>}
         <div className="flex flex-col">
-            {message.inReplyToId != null && <ReplyPreview reply={message.inReplyTo} />}
+            {message.inReplyToId != null && <ReplyPreview reply={message.inReplyTo} memberNames={memberNames} />}
             {!compact && <div className="flex flex-row items-center gap-2">
                 <div className="font-semibold text-sm">{message.sentBy?.name}</div>
                 <MessageTime date={message.createdAt} className="text-xs text-muted-foreground" />
@@ -366,7 +438,7 @@ function MessageItem({compact=false, message, selected=false, selectedCount=0, o
             <div>{message?.content?.blocks?.map((block, index) => {
                 console.log(block)
                 if (block.type == "text") {
-                    return <div key={index} className="whitespace-pre-wrap wrap-break-word">{trimBlankLines(block.content ?? "")}</div>
+                    return <div key={index} className="whitespace-pre-wrap wrap-break-word"><MessageText text={trimBlankLines(block.content ?? "")} mentions={message.content?.mentions} viewerId={viewerId} memberNames={memberNames} /></div>
                 }
             })}</div>
         </div>
@@ -412,8 +484,8 @@ function MessageToolbar({selected, selectedCount, onToggle, onClear, onDelete, o
     </div>
 }
 
-function ReplyPreview({ reply }: { reply?: MessageView["inReplyTo"] }) {
-    const text = reply?.content?.blocks?.find(block => block.type === "text")?.content
+function ReplyPreview({ reply, memberNames }: { reply?: MessageView["inReplyTo"], memberNames: Map<string, string> }) {
+    const text = plainMentions(reply?.content?.blocks?.find(block => block.type === "text")?.content ?? "", memberNames)
     return <div
         onClick={ev => {
             if (!reply) return
@@ -427,4 +499,30 @@ function ReplyPreview({ reply }: { reply?: MessageView["inReplyTo"] }) {
             ? <><span className="font-medium">{reply.sentBy?.name}</span><span className="max-w-96 truncate">{text}</span></>
             : <span className="italic">Original message was deleted</span>}
     </div>
+}
+
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
+function MessageText({ text, mentions, viewerId, memberNames }: { text: string, mentions?: string[], viewerId?: string, memberNames: Map<string, string> }) {
+    if (!mentions?.length) return <>{text}</>
+    return <>{text.split(/(<@[0-9a-fA-F-]{36}>)/g).map((part, index) => {
+        const id = /^<@([0-9a-fA-F-]{36})>$/.exec(part)?.[1]
+        if (!id || !mentions.includes(id)) return part
+        return <span key={index} className={cn("rounded px-0.5 font-medium", id === viewerId ? "bg-primary text-primary-foreground" : "bg-primary/20 text-primary")}>
+            @{memberNames.get(id) ?? "unknown"}
+        </span>
+    })}</>
+}
+
+const plainMentions = (text: string, names: Map<string, string>) => text.replace(/<@([0-9a-fA-F-]{36})>/g, (_, id: string) => `@${names.get(id) ?? "unknown"}`)
+
+const encodeMentions = (text: string, mentions: { id: string, name: string }[]) => {
+    if (!mentions.length) return text
+    const ids = new Map<string, string[]>()
+    mentions.forEach(m => ids.set(m.name, [...(ids.get(m.name) ?? []), m.id]))
+    const names = [...ids.keys()].sort((a, b) => b.length - a.length).map(escapeRegExp)
+    return text.replace(new RegExp(`@(${names.join("|")})`, "g"), (_, name: string) => {
+        const queue = ids.get(name)!
+        return `<@${queue.length > 1 ? queue.shift() : queue[0]}>`
+    })
 }

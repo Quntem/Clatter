@@ -334,10 +334,31 @@ export const channelsRouter = t.router({
                 }
             }
 
+            const tokenIds = new Set<string>()
+            for (const block of opts.input.content?.blocks ?? []) {
+                if (block?.type === "text" && typeof block.content === "string") {
+                    for (const match of block.content.matchAll(/<@([0-9a-fA-F-]{36})>/g)) tokenIds.add(match[1]!)
+                }
+            }
+            const mentioned = tokenIds.size ? await prisma.channelMembership.findMany({
+                    where: {
+                        channelId: channel.id,
+                        userId: {
+                            in: [...tokenIds].slice(0, 100)
+                        },
+                        membership: {
+                            deactivated: false
+                        }
+                    },
+                    select: {
+                        userId: true
+                    }
+                }) : []
+
             const message = await prisma.message.create({
                 data: {
                     channelId: opts.input.channelId,
-                    content: opts.input.content,
+                    content: mentioned.length ? {...opts.input.content, mentions: mentioned.map(m => m.userId) } : opts.input.content,
                     sentById: workspaceMembership.id,
                     inReplyToId: opts.input.inReplyToId
                 },
