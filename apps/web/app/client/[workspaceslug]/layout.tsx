@@ -26,16 +26,25 @@ export default function WorkspaceLayout({children, params}: {children: React.Rea
     const membership = useMembership(workspace.data?.id)
     useApplyWorkspaceTheme(workspaceslug)
     if (workspace.isError || membership.isError) {
+        const error = workspace.error ?? membership.error
+        const noAccess = error?.data?.code === "UNAUTHORIZED" || error?.data?.code === "FORBIDDEN"
         return <div className="w-full h-full flex flex-col items-center justify-center">
             <Empty>
                 <EmptyMedia variant={"icon"}>
                     <ShieldXIcon />
                 </EmptyMedia>
                 <EmptyContent>
-                    <EmptyTitle>Error</EmptyTitle>
+                    <EmptyTitle>{noAccess ? "No access to this workspace" : "Error"}</EmptyTitle>
                     <EmptyDescription>
-                        {workspace.error?.message}
+                        {noAccess ? `${auth.authState?.data?.user.email ?? "This account"} isn't an active member of this workspace.` : error?.message}
                     </EmptyDescription>
+                    <div className="flex flex-row gap-2">
+                        <Button variant={"outline"} onClick={() => {
+                            workspace.refetch()
+                            membership.refetch()
+                        }}>Try again</Button>
+                        <Button onClick={() => router.replace("/client")}>Back to workspaces</Button>
+                    </div>
                 </EmptyContent>
             </Empty>
         </div>

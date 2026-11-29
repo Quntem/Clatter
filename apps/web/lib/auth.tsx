@@ -33,7 +33,18 @@ export function AuthProvider({children}: {children: React.JSX.Element}) {
 
 export default function TrpcProvider({children, authState}: {children: React.JSX.Element, authState: AuthState}) {
     const [queryClient] = useState(() => {
-        const client = new QueryClient()
+        const client = new QueryClient({
+            defaultOptions: {
+                queries: {
+                    retry: (failureCount, error) => {
+                        const code = (error as { data?: { code?: string } }).data?.code
+                        if (code === "UNAUTHORIZED" || code === "FORBIDDEN" || code === "NOT_FOUND" || code === "BAD_REQUEST") return false
+                        return failureCount < 3
+                    },
+                    refetchOnWindowFocus: query => query.state.status !== "error"
+                }
+            }
+        })
         watchQueryTimings(client)
         return client
     });
