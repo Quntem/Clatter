@@ -384,7 +384,7 @@ export default function WorkspaceLayout({
                 </SidebarGroup> */}
         </SidebarContent>
         <SidebarFooter className="border-t">
-          <AdBanner />
+          {!membership.data?.user.hideAds && <AdBanner />}
         </SidebarFooter>
       </Sidebar>
       {children}

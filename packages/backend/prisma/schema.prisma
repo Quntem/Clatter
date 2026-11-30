@@ -83,6 +83,7 @@ model User {
   tenantId       String?
   tenant         Tenant?               @relation(fields: [tenantId], references: [id], onDelete: SetNull)
   invites        WorkspaceInvite[]
+  hideAds        Boolean               @default(false)
 }
 
 model WorkspaceGroup {
