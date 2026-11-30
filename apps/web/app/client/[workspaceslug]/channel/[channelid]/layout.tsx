@@ -70,6 +70,7 @@ import {
 } from "lucide-react"
 import { use, useState } from "react"
 import { useChannel, useMembership, useWorkspace } from "@/lib/queries"
+import { LIMITS } from "@workspace/backend/limits"
 
 export default function ({
   children,
@@ -492,6 +493,7 @@ function CreateExternalConnection({
           value={workspaceSlug}
           onChange={(event) => setWorkspaceSlug(event.target.value)}
           placeholder="e.g. acme"
+          maxLength={LIMITS.workspaceSlug}
         />
         {addExternalConnection.error && (
           <p className="text-sm text-destructive">

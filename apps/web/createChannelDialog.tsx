@@ -23,6 +23,7 @@ import { EyeIcon, LockIcon, PlusIcon } from "lucide-react"
 import { useState } from "react"
 import { trpc } from "./lib/trpc"
 import { Input } from "@workspace/ui/components/input"
+import { LIMITS } from "@workspace/backend/limits"
 
 export function CreateChannelDialog({
   open,
@@ -58,6 +59,7 @@ export function CreateChannelDialog({
             placeholder="Channel Name"
             value={channelName}
             onChange={(ev) => setChannelName(ev.target.value)}
+            maxLength={LIMITS.channelName}
           />
         </Field>
         <Field>

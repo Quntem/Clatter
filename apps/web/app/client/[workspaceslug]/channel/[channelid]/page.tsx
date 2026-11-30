@@ -51,6 +51,7 @@ import {
   DialogTitle,
 } from "@workspace/ui/components/dialog"
 import { usePageTitle } from "@/lib/pageTitle"
+import { LIMITS } from "@workspace/backend/limits"
 
 export default function ({
   params,
@@ -512,6 +513,7 @@ export default function ({
               }}
               rows={1}
               placeholder={`Message ${channelTitle}`}
+              maxLength={LIMITS.messageText}
             />
             <InputGroupAddon className="flex flex-row" align={"block-end"}>
               <Popover>

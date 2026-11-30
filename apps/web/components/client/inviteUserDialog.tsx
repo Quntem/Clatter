@@ -1,4 +1,5 @@
 import { trpc } from "@/lib/trpc"
+import { LIMITS } from "@workspace/backend/limits"
 import { Button } from "@workspace/ui/components/button"
 import {
   Dialog,
@@ -40,6 +41,7 @@ export function InviteUserDialog({
             placeholder="Email"
             value={userEmail}
             onChange={(ev) => setUserEmail(ev.target.value)}
+            maxLength={LIMITS.email}
           />
         </Field>
         <DialogFooter>

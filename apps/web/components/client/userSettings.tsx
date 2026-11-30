@@ -1,4 +1,5 @@
 import { trpc } from "@/lib/trpc"
+import { LIMITS } from "@workspace/backend/limits"
 import { Button } from "@workspace/ui/components/button"
 import {
   Dialog,
@@ -50,6 +51,7 @@ export function UserSettingsDialog({
             placeholder="Name"
             value={name ?? ""}
             onChange={(ev) => setName(ev.target.value)}
+            maxLength={LIMITS.displayName}
           />
         </Field>
         <Field>
@@ -58,6 +60,7 @@ export function UserSettingsDialog({
             placeholder="Picture"
             value={picture ?? ""}
             onChange={(ev) => setPicture(ev.target.value)}
+            maxLength={LIMITS.url}
           />
         </Field>
         <DialogFooter>

@@ -44,6 +44,7 @@ import {
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
 import { useReadyNavigation } from "@/lib/queries"
+import { LIMITS } from "@workspace/backend/limits"
 
 export function WorkspaceSwitcherSidebar() {
   const workspaces = trpc.workspace.list.useQuery()
@@ -198,6 +199,7 @@ export function CreateWorkspaceDialog({
               placeholder="Workspace Name"
               value={workspaceName}
               onChange={(event) => setWorkspaceName(event.target.value)}
+              maxLength={LIMITS.workspaceName}
             />
           </Field>
           <Field>
@@ -211,6 +213,7 @@ export function CreateWorkspaceDialog({
                 placeholder="slug"
                 value={workspaceSlug}
                 onChange={(event) => setWorkspaceSlg(event.target.value)}
+                maxLength={LIMITS.workspaceSlug}
               />
             </InputGroup>
           </Field>

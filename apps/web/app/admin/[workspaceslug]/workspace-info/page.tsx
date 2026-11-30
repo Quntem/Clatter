@@ -14,6 +14,7 @@ import {
 } from "@workspace/ui/components/item"
 import { Separator } from "@workspace/ui/components/separator"
 import { Input } from "@workspace/ui/components/input"
+import { LIMITS } from "@workspace/backend/limits"
 
 export default function AdminHome({
   params,
@@ -72,6 +73,7 @@ export default function AdminHome({
             <Input
               value={workspaceImage ?? ""}
               onChange={(ev) => setWorkspaceImage(ev.target.value)}
+              maxLength={LIMITS.url}
             />
           </ItemActions>
         </Item>
@@ -88,6 +90,7 @@ export default function AdminHome({
             <Input
               value={workspaceName ?? ""}
               onChange={(ev) => setWorkspaceName(ev.target.value)}
+              maxLength={LIMITS.workspaceName}
             />
           </ItemActions>
         </Item>

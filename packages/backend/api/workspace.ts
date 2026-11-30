@@ -3,6 +3,7 @@ import { prisma } from "../prisma"
 import { email, z } from "zod"
 import { TRPCError } from "@trpc/server"
 import { ChannelVisibility } from "../generated/prisma/enums"
+import { LIMITS } from "../limits"
 
 function presenceOf(
   member: { status: string; lastSeen: Date; deactivated: boolean },
@@ -122,9 +123,9 @@ export const workspaceRouter = t.router({
   create: authProcedure
     .input(
       z.object({
-        name: z.string().trim().min(1),
-        slug: z.string().trim().min(1),
-        image: z.string().optional(),
+        name: z.string().trim().min(1).max(LIMITS.workspaceName),
+        slug: z.string().trim().min(1).max(LIMITS.workspaceSlug),
+        image: z.string().max(LIMITS.url).optional(),
       })
     )
     .mutation(async (opts) => {
@@ -486,7 +487,7 @@ export const workspaceRouter = t.router({
     }),
 
   invite: authProcedure
-    .input(z.object({ email: z.string(), workspaceId: z.string() }))
+    .input(z.object({ email: z.string().max(LIMITS.email), workspaceId: z.string() }))
     .mutation(async (opts) => {
       const workspace = await prisma.workspace.findUnique({
         where: {
@@ -549,8 +550,8 @@ export const workspaceRouter = t.router({
     .input(
       z.object({
         workspaceId: z.string(),
-        image: z.string().optional(),
-        name: z.string().optional(),
+        image: z.string().max(LIMITS.url).optional(),
+        name: z.string().max(LIMITS.workspaceName).optional(),
         readReceipts: z.boolean().optional(),
       })
     )
@@ -696,7 +697,7 @@ export const workspaceRouter = t.router({
     .input(
       z.object({
         workspaceId: z.string(),
-        email: z.string().trim(),
+        email: z.string().trim().max(LIMITS.email),
       })
     )
     .mutation(async (opts) => {

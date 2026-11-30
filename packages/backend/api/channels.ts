@@ -5,6 +5,7 @@ import { prisma } from "../prisma"
 import { TRPCError } from "@trpc/server"
 import { EventEmitter, on } from "events"
 import type { Message } from "../generated/prisma/client"
+import { LIMITS, messageWithinLimits } from "../limits"
 
 const ee = new EventEmitter()
 
@@ -28,7 +29,7 @@ export const channelsRouter = t.router({
   create: authProcedure
     .input(
       z.object({
-        name: z.string().toLowerCase().regex(/^\S+$/, "Spaces are not allowed"),
+        name: z.string().toLowerCase().regex(/^\S+$/, "Spaces are not allowed").max(LIMITS.channelName),
         visibility: z.enum(ChannelVisibility),
         workspaceId: z.string(),
       })
@@ -264,7 +265,7 @@ export const channelsRouter = t.router({
       z.object({
         workspaceId: z.string(),
         channelId: z.string(),
-        content: z.any(),
+        content: z.any().refine(messageWithinLimits, "Message is too long"),
         inReplyToId: z.string().optional(),
       })
     )
@@ -914,7 +915,7 @@ export const channelsRouter = t.router({
     .input(
       z.object({
         channelId: z.string(),
-        workspaceSlug: z.string().trim().min(1),
+        workspaceSlug: z.string().trim().min(1).max(LIMITS.workspaceSlug),
       })
     )
     .mutation(async (opts) => {
