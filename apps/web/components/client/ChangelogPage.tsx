@@ -55,7 +55,7 @@ export function ChangelogPage() {
               <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-xs font-medium ${typeStyles[change.type].className}`}>
                 {typeStyles[change.type].label}
               </span>
-              <span className="pt-0.5">{change.text}</span>
+              <span>{change.text}</span>
             </li>)}
           </ul>
         </div>)}

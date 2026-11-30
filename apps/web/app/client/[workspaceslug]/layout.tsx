@@ -3,7 +3,7 @@ import { Button } from "@workspace/ui/components/button";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from "@workspace/ui/components/dropdown-menu";
 import { SidebarHeader, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarMenuButton, SidebarGroupLabel, Sidebar } from "@workspace/ui/components/sidebar";
 import { ChevronDownIcon, UserIcon, UserPlusIcon, WrenchIcon, UsersIcon, ExternalLinkIcon, SettingsIcon, SquarePenIcon, BookUserIcon, HashIcon, LockIcon, HandshakeIcon, ShieldXIcon, InfoIcon } from "lucide-react";
-import { use, useState } from "react";
+import { use, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthContext } from "@/lib/auth";
 import { InviteUserDialog } from "@/components/client/inviteUserDialog";
@@ -21,6 +21,15 @@ export default function WorkspaceLayout({children, params}: {children: React.Rea
     const [userSettingsDialogOpen, setUserSettingsDialogOpen] = useState(false)
     const [createChannelDialogOpen, setCreateChannelDialogOpen] = useState(false)
     const [inviteUserDialogOpen, setInviteUserDialogOpen] = useState(false)
+    const [pendingPath, setPendingPath] = useState<string | null>(null)
+    useEffect(() => {
+        setPendingPath(null)
+    }, [pathname])
+    const activePath = pendingPath ?? pathname
+    const goTo = (path: string, navigate: () => unknown) => {
+        setPendingPath(path)
+        navigate()
+    }
     const workspace = useWorkspace(workspaceslug)
     const auth = useAuthContext()
     const nav = useReadyNavigation()
@@ -127,11 +136,11 @@ export default function WorkspaceLayout({children, params}: {children: React.Rea
             <SidebarContent>
                 <SidebarGroup>
                     <SidebarGroupContent className="flex flex-col gap-0">
-                        <SidebarMenuButton onClick={() => router.push(`/client/${workspaceslug}/directory`)} isActive={pathname == `/client/${workspaceslug}/directory`}>
+                        <SidebarMenuButton onClick={() => goTo(`/client/${workspaceslug}/directory`, () => router.push(`/client/${workspaceslug}/directory`))} isActive={activePath == `/client/${workspaceslug}/directory`}>
                             <BookUserIcon />
                             Directory
                         </SidebarMenuButton>
-                        <SidebarMenuButton onClick={() => router.push(`/client/${workspaceslug}/channels`)} isActive={pathname == `/client/${workspaceslug}/channels`}>
+                        <SidebarMenuButton onClick={() => goTo(`/client/${workspaceslug}/channels`, () => router.push(`/client/${workspaceslug}/channels`))} isActive={activePath == `/client/${workspaceslug}/channels`}>
                             <HashIcon />
                             All Channels
                         </SidebarMenuButton>
@@ -143,7 +152,7 @@ export default function WorkspaceLayout({children, params}: {children: React.Rea
                     </SidebarGroupLabel>
                     <SidebarGroupContent>
                         {workspace.data?.channels.filter(channel => channel.visibility !== "DIRECT").map(channel => {
-                            return <SidebarMenuButton key={channel.id} onClick={() => nav.toChannel(workspaceslug, channel.id)} isActive={pathname == `/client/${workspaceslug}/channel/${channel.id}`}>
+                            return <SidebarMenuButton key={channel.id} onClick={() => goTo(`/client/${workspaceslug}/channel/${channel.id}`, () => nav.toChannel(workspaceslug, channel.id))} isActive={activePath == `/client/${workspaceslug}/channel/${channel.id}`}>
                                 {channel.workspaceId !== workspace.data?.id || channel.externalConnections.length > 0 ? <HandshakeIcon /> : channel.visibility == "PRIVATE" ? <LockIcon /> : <HashIcon />}
                                 {channel.name}
                             </SidebarMenuButton>
@@ -168,7 +177,7 @@ export default function WorkspaceLayout({children, params}: {children: React.Rea
                     </SidebarGroupLabel>
                     <SidebarGroupContent>
                         {workspace.data?.channels?.filter(channel => channel.visibility == "DIRECT").map(channel => {
-                            return <SidebarMenuButton key={channel.id} onClick={() => nav.toChannel(workspaceslug, channel.id)} isActive={pathname == `/client/${workspaceslug}/channel/${channel.id}`}>
+                            return <SidebarMenuButton key={channel.id} onClick={() => goTo(`/client/${workspaceslug}/channel/${channel.id}`, () => nav.toChannel(workspaceslug, channel.id))} isActive={activePath == `/client/${workspaceslug}/channel/${channel.id}`}>
                                 <UserIcon />
                                 {channel.members.filter(item => item.userId !== membership.data?.id)[0]?.membership.name}
                             </SidebarMenuButton>
