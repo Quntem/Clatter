@@ -16,7 +16,8 @@ const entries: ChangelogEntry[] = [
     date: "2026-12-06",
     title: "Third alpha build",
     changes: [
-      { type: "added", text: "Dynamic page titles" }
+      { type: "added", text: "Dynamic page titles" },
+      { type: "fixed", text: "Sidebar menu button animation conflicts" }
     ],
   },
   {
