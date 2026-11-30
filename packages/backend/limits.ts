@@ -15,7 +15,7 @@ export const LIMITS = {
   displayName: 100,
   email: 254,
   url: 2048,
-  reactionEmoji: 32,
+  reactionEmoji: 96,
   reactionsPerMessage: 50,
 }
 
