@@ -18,6 +18,7 @@ import {
   SidebarMenuButton,
   SidebarGroupLabel,
   Sidebar,
+  SidebarFooter,
 } from "@workspace/ui/components/sidebar"
 import {
   ChevronDownIcon,
@@ -56,6 +57,7 @@ import {
 } from "@/lib/queries"
 import { useApplyWorkspaceTheme } from "@/lib/workspaceTheme"
 import { usePageTitle } from "@/lib/pageTitle"
+import { AdBanner } from "@/components/client/AdBanner"
 
 export default function WorkspaceLayout({
   children,
@@ -381,6 +383,9 @@ export default function WorkspaceLayout({
                     </SidebarGroupContent>
                 </SidebarGroup> */}
         </SidebarContent>
+        <SidebarFooter className="border-t">
+          <AdBanner />
+        </SidebarFooter>
       </Sidebar>
       {children}
     </div>
