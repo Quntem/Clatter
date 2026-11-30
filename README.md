@@ -1,4 +1,11 @@
-# Clatter
+<p align="center">
+  <img src="https://github.com/Quntem/Clatter/blob/main/apps/web/public/home/icon/regular_64x64.png?raw=true" alt="The Clatter logo" />
+</p>
+
+<h1 align="center">Clatter</h1>
+
+<p align="center"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fclatter.status.phare.io%2Fshield-badges%2Fstatus.json&style=flat)](https://clatter.status.phare.io" /></p>
+
 Clatter is an open source communication platform, like Slack. Built initially for the High Seas YSWS program by Hack Club, we present the brand new system: Clatter *(but better)*!
 
 ## Getting Started
