@@ -80,7 +80,7 @@ export default function ({
       <div className="flex flex-1 flex-col gap-4 p-4">
         <div className={"mx-auto w-full max-w-[70%]"}>
           <div className="pt-2 pb-2 text-lg">Your channels</div>
-          <ItemGroup className="gap-0 overflow-hidden rounded-xl! border-1">
+          <ItemGroup className="gap-0 overflow-hidden rounded-xl! border">
             {workspace.data?.channels
               .filter((item) => item.visibility !== "DIRECT")
               .map((item, index) => {
@@ -136,7 +136,7 @@ export default function ({
           .filter((item) => item.visibility !== "DIRECT").length !== 0 && (
           <div className={"mx-auto w-full max-w-[70%]"}>
             <div className="pt-2 pb-2 text-lg">Available channels</div>
-            <ItemGroup className="gap-0 overflow-hidden rounded-xl! border-1">
+            <ItemGroup className="gap-0 overflow-hidden rounded-xl! border">
               {workspace.data?.availableChannels
                 .filter(
                   (item) =>
@@ -171,7 +171,7 @@ export default function ({
                           </ItemDescription>
                         </ItemContent>
                         <ItemActions onClick={(ev) => ev.stopPropagation()}>
-                          <div className="h-[32px]" />
+                          <div className="h-8" />
                           {/* <DropdownMenu>
                                         <DropdownMenuTrigger render={<Button size="icon" variant={"ghost"}>
                                             <MoreVerticalIcon />

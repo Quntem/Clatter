@@ -211,7 +211,7 @@ export default function ({
                                     Members ({channel.data?.members.length})
                                 </div>
                             </div> */}
-                <ItemGroup className="gap-0 overflow-hidden rounded-lg border-1">
+                <ItemGroup className="gap-0 overflow-hidden rounded-lg border">
                   {channel.data?.members.map((item, index) => {
                     return (
                       <div key={item.id}>
@@ -272,7 +272,7 @@ export default function ({
                     {removeExternalConnection.error.message}
                   </p>
                 )}
-                <ItemGroup className="gap-0 overflow-hidden rounded-lg border-1">
+                <ItemGroup className="gap-0 overflow-hidden rounded-lg border">
                   {channel.data?.externalConnections.map((item, index) => {
                     return (
                       <div key={item.id}>
