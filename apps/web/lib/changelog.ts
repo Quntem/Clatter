@@ -19,7 +19,8 @@ const entries: ChangelogEntry[] = [
       { type: "added", text: "Dynamic page titles" },
       { type: "fixed", text: "Sidebar menu button animation conflicts" },
       { type: "added", text: "User presence" },
-      { type: "changed", text: "Directory now sorts in user presence, then alphabetical order" }
+      { type: "changed", text: "Directory now sorts in user presence, then alphabetical order" },
+      { type: "added", text: "Icons for roles" }
     ],
   },
   {

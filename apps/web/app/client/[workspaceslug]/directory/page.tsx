@@ -11,6 +11,7 @@ import { useMembership, useReadyNavigation, useWorkspace } from "@/lib/queries";
 import { usePageTitle } from "@/lib/pageTitle";
 import { PresenceDot } from "@/components/client/PresenceDot";
 import { presenceOrder } from "@/lib/presence";
+import { RoleIcon } from "@/components/client/RoleIcon";
 
 export default function({params}: {params: Promise<{workspaceslug: string}>}) {
     const {workspaceslug} = use(params)
@@ -68,10 +69,11 @@ export default function({params}: {params: Promise<{workspaceslug: string}>}) {
                                     </ItemTitle>
                                     <ItemDescription>
                                         {item.deactivated ? "Deactivated" : <span className="inline-flex items-center gap-1.5">
-                                            <PresenceDot presence={item.presence} />{item.role}
+                                            <PresenceDot presence={item.presence} />
                                         </span>}
                                     </ItemDescription>
                                 </ItemContent>
+                                <RoleIcon role={item.role} />
                                 <ItemActions>
                                     <DropdownMenu>
                                         <DropdownMenuTrigger render={<Button size="icon" variant={"ghost"}>
