@@ -1,8 +1,8 @@
-"use client";
+"use client"
 
-import { useLayoutEffect, useSyncExternalStore } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react"
 
-export type WorkspaceTheme = "default" | "blue" | "blossom";
+export type WorkspaceTheme = "default" | "blue" | "blossom"
 
 function read(): Record<string, WorkspaceTheme> {
   try {
@@ -23,13 +23,20 @@ function subscribe(listener: () => void) {
 
 export function setWorkspaceTheme(slug: string, theme: WorkspaceTheme) {
   try {
-    localStorage.setItem("clatter-workspace-themes", JSON.stringify({ ...read(), [slug]: theme }))
+    localStorage.setItem(
+      "clatter-workspace-themes",
+      JSON.stringify({ ...read(), [slug]: theme })
+    )
   } catch {}
-  new Set<() => void>().forEach(listener => listener())
+  new Set<() => void>().forEach((listener) => listener())
 }
 
 export function useWorkspaceTheme(slug: string | undefined): WorkspaceTheme {
-  return useSyncExternalStore(subscribe, () => (slug ? read()[slug]: undefined) ?? "default", () => "default")
+  return useSyncExternalStore(
+    subscribe,
+    () => (slug ? read()[slug] : undefined) ?? "default",
+    () => "default"
+  )
 }
 
 export function useApplyWorkspaceTheme(slug: string) {

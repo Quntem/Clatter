@@ -1,20 +1,22 @@
-"use client";
+"use client"
 
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react"
 
-export const DEV_AUTH_ENABLED = process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_DEV_AUTH === "true"
+export const DEV_AUTH_ENABLED =
+  process.env.NODE_ENV !== "production" &&
+  process.env.NEXT_PUBLIC_DEV_AUTH === "true"
 
 export type DevSession = {
-  sessionId: string,
+  sessionId: string
   user: {
-    id: string,
-    name: string,
+    id: string
+    name: string
     email: string
   }
 }
 
 type DevStore = {
-  active: string | null,
+  active: string | null
   accounts: DevSession[]
 }
 
@@ -30,7 +32,7 @@ function readRaw() {
 
 function parse(raw: string | null): DevStore {
   try {
-    return raw ? JSON.parse(raw) : {active: null, accounts: []}
+    return raw ? JSON.parse(raw) : { active: null, accounts: [] }
   } catch {
     return { active: null, accounts: [] }
   }
@@ -39,10 +41,8 @@ function parse(raw: string | null): DevStore {
 function write(store: DevStore) {
   try {
     localStorage.setItem("clatter-dev-auth", JSON.stringify(store))
-  } catch {
-
-  }
-  listeners.forEach(listener => listener())
+  } catch {}
+  listeners.forEach((listener) => listener())
 }
 
 function subscribe(listener: () => void) {
@@ -55,13 +55,22 @@ function subscribe(listener: () => void) {
 }
 
 function useDevStore(): DevStore {
-  const raw = useSyncExternalStore(subscribe, DEV_AUTH_ENABLED ? readRaw : () => null, () => null)
+  const raw = useSyncExternalStore(
+    subscribe,
+    DEV_AUTH_ENABLED ? readRaw : () => null,
+    () => null
+  )
   return useMemo(() => parse(raw), [raw])
 }
 
 export function useDevSession(): DevSession | null {
   const store = useDevStore()
-  return useMemo(() => store.accounts.find(account => account.user.id === store.active) ?? null, [store])
+  return useMemo(
+    () =>
+      store.accounts.find((account) => account.user.id === store.active) ??
+      null,
+    [store]
+  )
 }
 
 export function useDevAccounts(): DevSession[] {
@@ -75,7 +84,10 @@ export function createDevAccount(name: string, activate = true): DevSession {
     user: { id, name, email: `${id}@dev.local` },
   }
   const store = parse(readRaw())
-  write({ active: activate ? id : store.active, accounts: [...store.accounts, session] })
+  write({
+    active: activate ? id : store.active,
+    accounts: [...store.accounts, session],
+  })
   return session
 }
 

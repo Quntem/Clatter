@@ -1,278 +1,519 @@
 "use client"
-import { trpc } from "@/lib/trpc";
-import { Button } from "@workspace/ui/components/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@workspace/ui/components/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu";
-import { Input } from "@workspace/ui/components/input";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@workspace/ui/components/item";
-import { Label } from "@workspace/ui/components/label";
-import { Autocomplete, AutocompleteContent, AutocompleteEmpty, AutocompleteInput, AutocompleteItem, AutocompleteList } from "@workspace/ui/components/reui/autocomplete";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select";
-import { Separator } from "@workspace/ui/components/separator";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
-import { CrownIcon, EyeIcon, FingerprintIcon, HandshakeIcon, HashIcon, InfoIcon, Layers3Icon, LockIcon, LogOutIcon, MessageSquareIcon, MoreVerticalIcon, PlusIcon, SearchIcon, TrashIcon, UserIcon, UserPlusIcon, UsersIcon } from "lucide-react";
-import { use, useState } from "react";
-import { useChannel, useMembership, useWorkspace } from "@/lib/queries";
+import { trpc } from "@/lib/trpc"
+import { Button } from "@workspace/ui/components/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@workspace/ui/components/dialog"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@workspace/ui/components/dropdown-menu"
+import { Input } from "@workspace/ui/components/input"
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from "@workspace/ui/components/item"
+import { Label } from "@workspace/ui/components/label"
+import {
+  Autocomplete,
+  AutocompleteContent,
+  AutocompleteEmpty,
+  AutocompleteInput,
+  AutocompleteItem,
+  AutocompleteList,
+} from "@workspace/ui/components/reui/autocomplete"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@workspace/ui/components/select"
+import { Separator } from "@workspace/ui/components/separator"
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@workspace/ui/components/tabs"
+import {
+  CrownIcon,
+  EyeIcon,
+  FingerprintIcon,
+  HandshakeIcon,
+  HashIcon,
+  InfoIcon,
+  Layers3Icon,
+  LockIcon,
+  LogOutIcon,
+  MessageSquareIcon,
+  MoreVerticalIcon,
+  PlusIcon,
+  SearchIcon,
+  TrashIcon,
+  UserIcon,
+  UserPlusIcon,
+  UsersIcon,
+} from "lucide-react"
+import { use, useState } from "react"
+import { useChannel, useMembership, useWorkspace } from "@/lib/queries"
 
-export default function({children, params}: {children: React.ReactNode, params: Promise<{workspaceslug: string, channelid: string}>}) {
-    const { workspaceslug, channelid } = use(params)
-    const workspace = useWorkspace(workspaceslug)
-    const membership = useMembership(workspace.data?.id)
-    const channel = useChannel(channelid)
-    const settled = !!channel.data && !channel.isPlaceholderData && !workspace.isPlaceholderData && !membership.isPlaceholderData
-    
-    const removeMemberMutaion = trpc.channel.removeUser.useMutation({
-        onSuccess: () => {
-            channel.refetch()
-            workspace.refetch()
-        }
+export default function ({
+  children,
+  params,
+}: {
+  children: React.ReactNode
+  params: Promise<{ workspaceslug: string; channelid: string }>
+}) {
+  const { workspaceslug, channelid } = use(params)
+  const workspace = useWorkspace(workspaceslug)
+  const membership = useMembership(workspace.data?.id)
+  const channel = useChannel(channelid)
+  const settled =
+    !!channel.data &&
+    !channel.isPlaceholderData &&
+    !workspace.isPlaceholderData &&
+    !membership.isPlaceholderData
+
+  const removeMemberMutaion = trpc.channel.removeUser.useMutation({
+    onSuccess: () => {
+      channel.refetch()
+      workspace.refetch()
+    },
+  })
+  const removeExternalConnection =
+    trpc.workspace.removeExternalConnection.useMutation({
+      onSuccess: () => {
+        channel.refetch()
+        workspace.refetch()
+      },
     })
-    const removeExternalConnection = trpc.workspace.removeExternalConnection.useMutation({
-        onSuccess: () => {
-            channel.refetch()
-            workspace.refetch()
-        }
-    })
-    return <div className="flex flex-col w-full h-full">
-        <div className="h-12.5 w-full border-b px-2 flex flex-row items-center">
-            <Dialog>
-                <DialogTrigger render={<Button variant={"ghost"}>
-                    {settled && channel.data && (channel.data.workspaceId !== workspace.data?.id || channel.data.externalConnections.length > 0) ? <HandshakeIcon /> : channel.data?.visibility == "PRIVATE" ? <LockIcon /> : channel.data?.visibility == "DIRECT" ? <UserIcon /> : <HashIcon />}
-                    {!settled ? "" : channel.data?.visibility !== "DIRECT" ? channel.data?.name : channel.data?.members.filter(item => item.userId !== membership.data?.id)[0]?.membership.name}
-                </Button>} />
-                <DialogContent className="p-0 gap-0">
-                    <DialogHeader className="p-4 pb-2">
-                        <DialogTitle>#{channel?.data?.name || ""}</DialogTitle>
-                    </DialogHeader>
-                    <Tabs className="gap-0">
-                        <div className="flex fles-row w-full h-auto border-b px-2">
-                            <TabsList variant={"line"}>
-                                <TabsTrigger value={"about"}>
-                                    <InfoIcon />
-                                    About
-                                </TabsTrigger>
-                                {channel.data?.visibility !== "DIRECT" && <TabsTrigger value={"members"}>
-                                    <UsersIcon />
-                                    Members
-                                </TabsTrigger>}
-                                {channel.data?.visibility !== "DIRECT" && <TabsTrigger value={"external"}>
-                                    <HandshakeIcon />
-                                    External
-                                </TabsTrigger>}
-                            </TabsList>
-                        </div>
-                        <TabsContent value={"about"} className="p-4 flex flex flex-col gap-2">
-                            {/* <div className="flex flex-row items-center">
+  return (
+    <div className="flex h-full w-full flex-col">
+      <div className="flex h-12.5 w-full flex-row items-center border-b px-2">
+        <Dialog>
+          <DialogTrigger
+            render={
+              <Button variant={"ghost"}>
+                {settled &&
+                channel.data &&
+                (channel.data.workspaceId !== workspace.data?.id ||
+                  channel.data.externalConnections.length > 0) ? (
+                  <HandshakeIcon />
+                ) : channel.data?.visibility == "PRIVATE" ? (
+                  <LockIcon />
+                ) : channel.data?.visibility == "DIRECT" ? (
+                  <UserIcon />
+                ) : (
+                  <HashIcon />
+                )}
+                {!settled
+                  ? ""
+                  : channel.data?.visibility !== "DIRECT"
+                    ? channel.data?.name
+                    : channel.data?.members.filter(
+                        (item) => item.userId !== membership.data?.id
+                      )[0]?.membership.name}
+              </Button>
+            }
+          />
+          <DialogContent className="gap-0 p-0">
+            <DialogHeader className="p-4 pb-2">
+              <DialogTitle>#{channel?.data?.name || ""}</DialogTitle>
+            </DialogHeader>
+            <Tabs className="gap-0">
+              <div className="fles-row flex h-auto w-full border-b px-2">
+                <TabsList variant={"line"}>
+                  <TabsTrigger value={"about"}>
+                    <InfoIcon />
+                    About
+                  </TabsTrigger>
+                  {channel.data?.visibility !== "DIRECT" && (
+                    <TabsTrigger value={"members"}>
+                      <UsersIcon />
+                      Members
+                    </TabsTrigger>
+                  )}
+                  {channel.data?.visibility !== "DIRECT" && (
+                    <TabsTrigger value={"external"}>
+                      <HandshakeIcon />
+                      External
+                    </TabsTrigger>
+                  )}
+                </TabsList>
+              </div>
+              <TabsContent value={"about"} className="flex flex-col gap-2 p-4">
+                {/* <div className="flex flex-row items-center">
                                 <div className="text-lg font-medium">
                                     Channel Info
                                 </div>
                             </div> */}
-                            <Item className="p-0">
-                                <ItemMedia variant={"icon"}><FingerprintIcon /></ItemMedia>
-                                <ItemContent>
-                                    <ItemTitle>Channel ID</ItemTitle>
-                                    <ItemDescription>{channel.data?.id}</ItemDescription>
-                                </ItemContent>
-                            </Item>
-                            <Item className="p-0">
-                                <ItemMedia variant={"icon"}><HashIcon /></ItemMedia>
-                                <ItemContent>
-                                    <ItemTitle>Channel Name</ItemTitle>
-                                    <ItemDescription>{channel.data?.name}</ItemDescription>
-                                </ItemContent>
-                            </Item>
-                            <Item className="p-0">
-                                <ItemMedia variant={"icon"}><EyeIcon /></ItemMedia>
-                                <ItemContent>
-                                    <ItemTitle>Channel Visibility</ItemTitle>
-                                    <ItemDescription>{channel.data?.visibility}</ItemDescription>
-                                </ItemContent>
-                            </Item>
-                            <Item className="p-0">
-                                <ItemMedia variant={"icon"}><MessageSquareIcon /></ItemMedia>
-                                <ItemContent>
-                                    <ItemTitle>Message Count</ItemTitle>
-                                    <ItemDescription>{channel.data?.messages.length}</ItemDescription>
-                                </ItemContent>
-                            </Item>
-                        </TabsContent>
-                        <TabsContent value={"members"} className="p-4 flex flex flex-col gap-4">
-                            {/* <div className="flex flex-row items-center">
+                <Item className="p-0">
+                  <ItemMedia variant={"icon"}>
+                    <FingerprintIcon />
+                  </ItemMedia>
+                  <ItemContent>
+                    <ItemTitle>Channel ID</ItemTitle>
+                    <ItemDescription>{channel.data?.id}</ItemDescription>
+                  </ItemContent>
+                </Item>
+                <Item className="p-0">
+                  <ItemMedia variant={"icon"}>
+                    <HashIcon />
+                  </ItemMedia>
+                  <ItemContent>
+                    <ItemTitle>Channel Name</ItemTitle>
+                    <ItemDescription>{channel.data?.name}</ItemDescription>
+                  </ItemContent>
+                </Item>
+                <Item className="p-0">
+                  <ItemMedia variant={"icon"}>
+                    <EyeIcon />
+                  </ItemMedia>
+                  <ItemContent>
+                    <ItemTitle>Channel Visibility</ItemTitle>
+                    <ItemDescription>
+                      {channel.data?.visibility}
+                    </ItemDescription>
+                  </ItemContent>
+                </Item>
+                <Item className="p-0">
+                  <ItemMedia variant={"icon"}>
+                    <MessageSquareIcon />
+                  </ItemMedia>
+                  <ItemContent>
+                    <ItemTitle>Message Count</ItemTitle>
+                    <ItemDescription>
+                      {channel.data?.messages.length}
+                    </ItemDescription>
+                  </ItemContent>
+                </Item>
+              </TabsContent>
+              <TabsContent
+                value={"members"}
+                className="flex flex-col gap-4 p-4"
+              >
+                {/* <div className="flex flex-row items-center">
                                 <div className="text-lg font-medium">
                                     Members ({channel.data?.members.length})
                                 </div>
                             </div> */}
-                            <ItemGroup className="rounded-lg border-1 overflow-hidden gap-0">
-                                {channel.data?.members.map((item, index) => {
-                                    return <div key={item.id}>
-                                        {index !== 0 && <Separator />}
-                                        <Item className="hover:bg-foreground/5 rounded-none py-1 flex">
-                                            <ItemMedia variant={"icon"}>
-                                                <UserIcon />
-                                            </ItemMedia>
-                                            <ItemContent>
-                                                <ItemTitle>{item.membership.name}: {item.role}</ItemTitle>
-                                            </ItemContent>
-                                            <ItemActions>
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger render={<Button size="icon" variant={"ghost"}>
-                                                        <MoreVerticalIcon />
-                                                    </Button>} />
-                                                    <DropdownMenuContent>
-                                                        <DropdownMenuItem variant="destructive" onClick={() => {
-                                                            removeMemberMutaion.mutate({membershipId: item.id})
-                                                        }}>
-                                                            <TrashIcon /> Remove
-                                                        </DropdownMenuItem>
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
-                                            </ItemActions>
-                                        </Item>
-                                    </div>
-                                })}
-                            </ItemGroup>
-                            <AddUserToChannel channel={channel} workspaceslug={workspaceslug} />
-                        </TabsContent>
-                        <TabsContent value={"external"} className="p-4 flex flex flex-col gap-4">
-                            {/* <div className="flex flex-row items-center">
+                <ItemGroup className="gap-0 overflow-hidden rounded-lg border-1">
+                  {channel.data?.members.map((item, index) => {
+                    return (
+                      <div key={item.id}>
+                        {index !== 0 && <Separator />}
+                        <Item className="flex rounded-none py-1 hover:bg-foreground/5">
+                          <ItemMedia variant={"icon"}>
+                            <UserIcon />
+                          </ItemMedia>
+                          <ItemContent>
+                            <ItemTitle>
+                              {item.membership.name}: {item.role}
+                            </ItemTitle>
+                          </ItemContent>
+                          <ItemActions>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger
+                                render={
+                                  <Button size="icon" variant={"ghost"}>
+                                    <MoreVerticalIcon />
+                                  </Button>
+                                }
+                              />
+                              <DropdownMenuContent>
+                                <DropdownMenuItem
+                                  variant="destructive"
+                                  onClick={() => {
+                                    removeMemberMutaion.mutate({
+                                      membershipId: item.id,
+                                    })
+                                  }}
+                                >
+                                  <TrashIcon /> Remove
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </ItemActions>
+                        </Item>
+                      </div>
+                    )
+                  })}
+                </ItemGroup>
+                <AddUserToChannel
+                  channel={channel}
+                  workspaceslug={workspaceslug}
+                />
+              </TabsContent>
+              <TabsContent
+                value={"external"}
+                className="flex flex-col gap-4 p-4"
+              >
+                {/* <div className="flex flex-row items-center">
                                 <div className="text-lg font-medium">
                                     Members ({channel.data?.members.length})
                                 </div>
                             </div> */}
-                            {removeExternalConnection.error && <p className="text-sm text-destructive">{removeExternalConnection.error.message}</p>}
-                            <ItemGroup className="rounded-lg border-1 overflow-hidden gap-0">
-                                {channel.data?.externalConnections.map((item, index) => {
-                                    return <div key={item.id}>
-                                        {index !== 0 && <Separator />}
-                                        <Item className="hover:bg-foreground/5 rounded-none py-1 flex">
-                                            <ItemMedia variant={"icon"}>
-                                                <Layers3Icon />
-                                            </ItemMedia>
-                                            <ItemContent>
-                                                <ItemTitle>{item.workspace.name}</ItemTitle>
-                                                <ItemDescription>{item.accepted ? "Connected" : "Invite pending"}</ItemDescription>
-                                            </ItemContent>
-                                            <ItemActions>
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger render={<Button size="icon" variant={"ghost"}>
-                                                        <MoreVerticalIcon />
-                                                    </Button>} />
-                                                    <DropdownMenuContent>
-                                                        <DropdownMenuItem variant="destructive" onClick={() => {
-                                                            removeExternalConnection.mutate({connectionId: item.id})
-                                                        }}>
-                                                            <TrashIcon /> Remove
-                                                        </DropdownMenuItem>
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
-                                            </ItemActions>
-                                        </Item>
-                                    </div>
-                                })}
-                            </ItemGroup>
-                            <CreateExternalConnection channel={channel} />
-                        </TabsContent>
-                    </Tabs>
-                </DialogContent>
-            </Dialog>
-            {/* <p className="text-sm text-muted-foreground ml-2">Channel Description</p> */}
-            <div className="flex-1" />
-            <Button variant={"ghost"} size="icon" disabled={!channel.data} onClick={() => {
-                window.dispatchEvent(new CustomEvent("clatter:open-search", {
-                    detail: { query: `channel:${channel.data?.name ?? ""} ` }
-                }))
-            }}>
-                <SearchIcon />
-            </Button>
-            <DropdownMenu>
-                <DropdownMenuTrigger render={<Button size="icon" variant={"ghost"}>
-                    <MoreVerticalIcon />
-                </Button>} />
-                <DropdownMenuContent className="w-auto">
-                    <DropdownMenuItem variant="destructive" onClick={() => {
-                        const memberId = channel.data?.members.find(member => member.membership.userId == membership.data?.userId)?.id
-                        if (memberId) removeMemberMutaion.mutate({membershipId: memberId})
-                    }}>
-                        <LogOutIcon /> Leave Channel
-                    </DropdownMenuItem>
-                </DropdownMenuContent>
-            </DropdownMenu>
-        </div>
-        <div className="flex-1 min-h-0">
-            {children}
-        </div>
+                {removeExternalConnection.error && (
+                  <p className="text-sm text-destructive">
+                    {removeExternalConnection.error.message}
+                  </p>
+                )}
+                <ItemGroup className="gap-0 overflow-hidden rounded-lg border-1">
+                  {channel.data?.externalConnections.map((item, index) => {
+                    return (
+                      <div key={item.id}>
+                        {index !== 0 && <Separator />}
+                        <Item className="flex rounded-none py-1 hover:bg-foreground/5">
+                          <ItemMedia variant={"icon"}>
+                            <Layers3Icon />
+                          </ItemMedia>
+                          <ItemContent>
+                            <ItemTitle>{item.workspace.name}</ItemTitle>
+                            <ItemDescription>
+                              {item.accepted ? "Connected" : "Invite pending"}
+                            </ItemDescription>
+                          </ItemContent>
+                          <ItemActions>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger
+                                render={
+                                  <Button size="icon" variant={"ghost"}>
+                                    <MoreVerticalIcon />
+                                  </Button>
+                                }
+                              />
+                              <DropdownMenuContent>
+                                <DropdownMenuItem
+                                  variant="destructive"
+                                  onClick={() => {
+                                    removeExternalConnection.mutate({
+                                      connectionId: item.id,
+                                    })
+                                  }}
+                                >
+                                  <TrashIcon /> Remove
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </ItemActions>
+                        </Item>
+                      </div>
+                    )
+                  })}
+                </ItemGroup>
+                <CreateExternalConnection channel={channel} />
+              </TabsContent>
+            </Tabs>
+          </DialogContent>
+        </Dialog>
+        {/* <p className="text-sm text-muted-foreground ml-2">Channel Description</p> */}
+        <div className="flex-1" />
+        <Button
+          variant={"ghost"}
+          size="icon"
+          disabled={!channel.data}
+          onClick={() => {
+            window.dispatchEvent(
+              new CustomEvent("clatter:open-search", {
+                detail: { query: `channel:${channel.data?.name ?? ""} ` },
+              })
+            )
+          }}
+        >
+          <SearchIcon />
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button size="icon" variant={"ghost"}>
+                <MoreVerticalIcon />
+              </Button>
+            }
+          />
+          <DropdownMenuContent className="w-auto">
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => {
+                const memberId = channel.data?.members.find(
+                  (member) =>
+                    member.membership.userId == membership.data?.userId
+                )?.id
+                if (memberId)
+                  removeMemberMutaion.mutate({ membershipId: memberId })
+              }}
+            >
+              <LogOutIcon /> Leave Channel
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      <div className="min-h-0 flex-1">{children}</div>
     </div>
+  )
 }
 
-function AddUserToChannel({channel, workspaceslug}: {channel: {data: any; refetch: () => Promise<unknown>}, workspaceslug: string}) {
-    const workspace = trpc.workspace.get.useQuery({slug: workspaceslug})
-    const [user, setUser] = useState("")
-    const [role, setRole] = useState<"ADMIN" | "MEMBER" | null>("MEMBER")
-    const [dialogOpen, setDialogOpen] = useState(false)
-    const addUserMigration = trpc.channel.addUser.useMutation({
-        onSuccess: () => {
-            channel.refetch()
-            setDialogOpen(false)
+function AddUserToChannel({
+  channel,
+  workspaceslug,
+}: {
+  channel: { data: any; refetch: () => Promise<unknown> }
+  workspaceslug: string
+}) {
+  const workspace = trpc.workspace.get.useQuery({ slug: workspaceslug })
+  const [user, setUser] = useState("")
+  const [role, setRole] = useState<"ADMIN" | "MEMBER" | null>("MEMBER")
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const addUserMigration = trpc.channel.addUser.useMutation({
+    onSuccess: () => {
+      channel.refetch()
+      setDialogOpen(false)
+    },
+  })
+  return (
+    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <DialogTrigger
+        render={
+          <Button>
+            <UserPlusIcon />
+            Add User
+          </Button>
         }
-    })
-    return <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogTrigger render={<Button><UserPlusIcon />Add User</Button>} />
-        <DialogContent>
-            <DialogHeader>
-                <DialogTitle>Invite User to #{channel.data?.name}</DialogTitle>
-            </DialogHeader>
-            <Autocomplete value={user} onValueChange={setUser} items={workspace.data?.memberships.map(item => {return {label: item.name, value: item.id}})} filter={(item, query) => {return item.label.toLowerCase().includes(query.toLowerCase())}}>
-                <AutocompleteInput placeholder="Search..." />
-                <AutocompleteContent>
-                    <AutocompleteEmpty>No users found.</AutocompleteEmpty>
-                    <AutocompleteList>
-                    {(item) => <AutocompleteItem key={item.value} value={item.value}><UserIcon />{item.label}</AutocompleteItem>}
-                    </AutocompleteList>
-                </AutocompleteContent>
-            </Autocomplete>
-            <Select value={role} onValueChange={setRole}>
-                <SelectTrigger className="w-full"><SelectValue placeholder="Role" /></SelectTrigger>
-                <SelectContent>
-                    <SelectGroup>
-                        <SelectItem value="MEMBER"><UserIcon />Member</SelectItem>
-                        <SelectItem value="ADMIN"><CrownIcon />Admin</SelectItem>
-                    </SelectGroup>
-                </SelectContent>
-            </Select>
-            <DialogFooter>
-                <Button onClick={() => {
-                    console.log(user)
-                    if (channel.data) addUserMigration.mutate({userId: user, channelId: channel.data.id, role: role ?? "MEMBER"})
-                }}><PlusIcon />Add User</Button>
-            </DialogFooter>
-        </DialogContent>
+      />
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Invite User to #{channel.data?.name}</DialogTitle>
+        </DialogHeader>
+        <Autocomplete
+          value={user}
+          onValueChange={setUser}
+          items={workspace.data?.memberships.map((item) => {
+            return { label: item.name, value: item.id }
+          })}
+          filter={(item, query) => {
+            return item.label.toLowerCase().includes(query.toLowerCase())
+          }}
+        >
+          <AutocompleteInput placeholder="Search..." />
+          <AutocompleteContent>
+            <AutocompleteEmpty>No users found.</AutocompleteEmpty>
+            <AutocompleteList>
+              {(item) => (
+                <AutocompleteItem key={item.value} value={item.value}>
+                  <UserIcon />
+                  {item.label}
+                </AutocompleteItem>
+              )}
+            </AutocompleteList>
+          </AutocompleteContent>
+        </Autocomplete>
+        <Select value={role} onValueChange={setRole}>
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder="Role" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              <SelectItem value="MEMBER">
+                <UserIcon />
+                Member
+              </SelectItem>
+              <SelectItem value="ADMIN">
+                <CrownIcon />
+                Admin
+              </SelectItem>
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+        <DialogFooter>
+          <Button
+            onClick={() => {
+              console.log(user)
+              if (channel.data)
+                addUserMigration.mutate({
+                  userId: user,
+                  channelId: channel.data.id,
+                  role: role ?? "MEMBER",
+                })
+            }}
+          >
+            <PlusIcon />
+            Add User
+          </Button>
+        </DialogFooter>
+      </DialogContent>
     </Dialog>
+  )
 }
 
-function CreateExternalConnection({channel}: {channel: {data: any; refetch: () => Promise<unknown>}}) {
-    const [workspaceSlug, setWorkspaceSlug] = useState("")
-    const [dialogOpen, setDialogOpen] = useState(false)
-    const addExternalConnection = trpc.channel.addExternalConnection.useMutation({
-        onSuccess: () => {
-            channel.refetch()
-            setWorkspaceSlug("")
-            setDialogOpen(false)
+function CreateExternalConnection({
+  channel,
+}: {
+  channel: { data: any; refetch: () => Promise<unknown> }
+}) {
+  const [workspaceSlug, setWorkspaceSlug] = useState("")
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const addExternalConnection = trpc.channel.addExternalConnection.useMutation({
+    onSuccess: () => {
+      channel.refetch()
+      setWorkspaceSlug("")
+      setDialogOpen(false)
+    },
+  })
+  return (
+    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <DialogTrigger
+        render={
+          <Button>
+            <HandshakeIcon />
+            Invite Workspace
+          </Button>
         }
-    })
-    return <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogTrigger render={<Button><HandshakeIcon />Invite Workspace</Button>} />
-        <DialogContent>
-            <DialogHeader>
-                <DialogTitle>Invite a workspace to #{channel.data?.name}</DialogTitle>
-            </DialogHeader>
-            <Label htmlFor="external-workspace-slug">Workspace slug</Label>
-            <Input id="external-workspace-slug" value={workspaceSlug} onChange={event => setWorkspaceSlug(event.target.value)} placeholder="e.g. acme" />
-            {addExternalConnection.error && <p className="text-sm text-destructive">{addExternalConnection.error.message}</p>}
-            <DialogFooter>
-                <Button disabled={!workspaceSlug.trim() || addExternalConnection.isPending} onClick={() => {
-                    if (channel.data) addExternalConnection.mutate({channelId: channel.data.id, workspaceSlug})
-                }}><PlusIcon />Send Invite</Button>
-            </DialogFooter>
-        </DialogContent>
+      />
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Invite a workspace to #{channel.data?.name}</DialogTitle>
+        </DialogHeader>
+        <Label htmlFor="external-workspace-slug">Workspace slug</Label>
+        <Input
+          id="external-workspace-slug"
+          value={workspaceSlug}
+          onChange={(event) => setWorkspaceSlug(event.target.value)}
+          placeholder="e.g. acme"
+        />
+        {addExternalConnection.error && (
+          <p className="text-sm text-destructive">
+            {addExternalConnection.error.message}
+          </p>
+        )}
+        <DialogFooter>
+          <Button
+            disabled={!workspaceSlug.trim() || addExternalConnection.isPending}
+            onClick={() => {
+              if (channel.data)
+                addExternalConnection.mutate({
+                  channelId: channel.data.id,
+                  workspaceSlug,
+                })
+            }}
+          >
+            <PlusIcon />
+            Send Invite
+          </Button>
+        </DialogFooter>
+      </DialogContent>
     </Dialog>
+  )
 }

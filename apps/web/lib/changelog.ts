@@ -5,7 +5,7 @@ export type ChangelogEntry = {
   date: string
   title?: string
   changes: {
-    type: ChangeType,
+    type: ChangeType
     text: string
   }[]
 }
@@ -19,8 +19,11 @@ const entries: ChangelogEntry[] = [
       { type: "added", text: "Dynamic page titles" },
       { type: "fixed", text: "Sidebar menu button animation conflicts" },
       { type: "added", text: "User presence" },
-      { type: "changed", text: "Directory now sorts in user presence, then alphabetical order" },
-      { type: "added", text: "Icons for roles" }
+      {
+        type: "changed",
+        text: "Directory now sorts in user presence, then alphabetical order",
+      },
+      { type: "added", text: "Icons for roles" },
     ],
   },
   {
@@ -29,10 +32,13 @@ const entries: ChangelogEntry[] = [
     title: "Second alpha build",
     changes: [
       { type: "added", text: "Changelog" },
-      { type: "fixed", text: "Signing out and in with a different account no longer redirects you to the previous account's workspace" },
+      {
+        type: "fixed",
+        text: "Signing out and in with a different account no longer redirects you to the previous account's workspace",
+      },
       { type: "changed", text: "Improved unauthorized error page" },
       { type: "added", text: "User mentioning" },
-      { type: "added", text: "Debug mode" }
+      { type: "added", text: "Debug mode" },
     ],
   },
   {
@@ -40,9 +46,9 @@ const entries: ChangelogEntry[] = [
     date: "2026-11-23",
     title: "Initial alpha build",
     changes: [
-      { type: "added", text: "The brand new client, backend, everything" }
+      { type: "added", text: "The brand new client, backend, everything" },
     ],
-  }
+  },
 ]
 
 export type Stage = "a" | "b" | "p"
@@ -56,30 +62,51 @@ export type ParsedVersion = {
 }
 
 export function parseVersion(version: string): ParsedVersion {
-  const match = /^v?(\d+)\.(\d+)(?:\+(\d+))?(?:-([abp])(\d+))?$/i.exec(version.trim())
+  const match = /^v?(\d+)\.(\d+)(?:\+(\d+))?(?:-([abp])(\d+))?$/i.exec(
+    version.trim()
+  )
   if (!match) {
-    throw new Error(`Invalid changelog version "${version}". Expected major.minor[+hotfix][-a|b|p<number>], e.g. "0.1", "0.1+2" or "0.1+0-a1".`)
+    throw new Error(
+      `Invalid changelog version "${version}". Expected major.minor[+hotfix][-a|b|p<number>], e.g. "0.1", "0.1+2" or "0.1+0-a1".`
+    )
   }
   const [, major, minor, hotfix, stage, stageNumber] = match
   return {
     major: Number(major),
     minor: Number(minor),
     hotfix: hotfix === undefined ? undefined : Number(hotfix),
-    stage: stage ? stage.toLowerCase() as Stage : undefined,
+    stage: stage ? (stage.toLowerCase() as Stage) : undefined,
     stageNumber: stageNumber === undefined ? undefined : Number(stageNumber),
   }
 }
 
 export function formatVersion(version: ParsedVersion): string {
-  return `v${version.major}.${version.minor}` + (version.hotfix === undefined ? "" : `+${version.hotfix}`) + (version.stage ? `-${version.stage}${version.stageNumber}` : "")
+  return (
+    `v${version.major}.${version.minor}` +
+    (version.hotfix === undefined ? "" : `+${version.hotfix}`) +
+    (version.stage ? `-${version.stage}${version.stageNumber}` : "")
+  )
 }
 
-const stageRank = (version: ParsedVersion) => version.stage === "a" ? 0 : version.stage === "b" ? 1 : version.stage === "p" ? 2 : 3
+const stageRank = (version: ParsedVersion) =>
+  version.stage === "a"
+    ? 0
+    : version.stage === "b"
+      ? 1
+      : version.stage === "p"
+        ? 2
+        : 3
 
 export function compareVersions(a: ParsedVersion, b: ParsedVersion): number {
-  return a.major - b.major || a.minor - b.minor || (a.hotfix ?? 0) - (b.hotfix ?? 0) || stageRank(a) - stageRank(b) || (a.stageNumber ?? 0) - (b.stageNumber ?? 0)
+  return (
+    a.major - b.major ||
+    a.minor - b.minor ||
+    (a.hotfix ?? 0) - (b.hotfix ?? 0) ||
+    stageRank(a) - stageRank(b) ||
+    (a.stageNumber ?? 0) - (b.stageNumber ?? 0)
+  )
 }
 
 export const changelog = entries
-  .map(entry => ({ ...entry, parsed: parseVersion(entry.version) }))
+  .map((entry) => ({ ...entry, parsed: parseVersion(entry.version) }))
   .sort((a, b) => compareVersions(b.parsed, a.parsed))

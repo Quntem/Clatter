@@ -2,10 +2,10 @@ import { Geist_Mono, Figtree } from "next/font/google"
 
 import "@workspace/ui/globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
-import { cn } from "@workspace/ui/lib/utils";
-import { TooltipProvider } from "@workspace/ui/components/tooltip";
-import { DevAuthBadge } from "@/components/dev-auth-badge";
-import { DebugOverlay } from "@/components/debug-overlay";
+import { cn } from "@workspace/ui/lib/utils"
+import { TooltipProvider } from "@workspace/ui/components/tooltip"
+import { DevAuthBadge } from "@/components/dev-auth-badge"
+import { DebugOverlay } from "@/components/debug-overlay"
 
 const figtree = Figtree({
   subsets: ["latin"],
@@ -26,13 +26,24 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn("antialiased", fontMono.variable, "font-sans", figtree.variable)}
+      className={cn(
+        "antialiased",
+        fontMono.variable,
+        "font-sans",
+        figtree.variable
+      )}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: `(function(){try{var m=location.pathname.match(/^\\/client\\/([^\\/]+)/);if(!m)return;var t=JSON.parse(localStorage.getItem("clatter-workspace-themes")||"{}")[decodeURIComponent(m[1])];if(t&&t!=="default")document.documentElement.setAttribute("data-workspace-theme",t)}catch(e){}})()` }} />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var m=location.pathname.match(/^\\/client\\/([^\\/]+)/);if(!m)return;var t=JSON.parse(localStorage.getItem("clatter-workspace-themes")||"{}")[decodeURIComponent(m[1])];if(t&&t!=="default")document.documentElement.setAttribute("data-workspace-theme",t)}catch(e){}})()`,
+          }}
+        />
       </head>
       <body>
-        <ThemeProvider><TooltipProvider>{children}</TooltipProvider></ThemeProvider>
+        <ThemeProvider>
+          <TooltipProvider>{children}</TooltipProvider>
+        </ThemeProvider>
         <DevAuthBadge />
         <DebugOverlay />
       </body>

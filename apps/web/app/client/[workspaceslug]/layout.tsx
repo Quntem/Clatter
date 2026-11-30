@@ -1,164 +1,318 @@
 "use client"
-import { Button } from "@workspace/ui/components/button";
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from "@workspace/ui/components/dropdown-menu";
-import { SidebarHeader, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarMenuButton, SidebarGroupLabel, Sidebar } from "@workspace/ui/components/sidebar";
-import { ChevronDownIcon, UserIcon, UserPlusIcon, WrenchIcon, UsersIcon, ExternalLinkIcon, SettingsIcon, SquarePenIcon, BookUserIcon, HashIcon, LockIcon, HandshakeIcon, ShieldXIcon, InfoIcon } from "lucide-react";
-import { use, useEffect, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
-import { useAuthContext } from "@/lib/auth";
-import { InviteUserDialog } from "@/components/client/inviteUserDialog";
-import { Empty, EmptyContent, EmptyDescription, EmptyMedia, EmptyTitle } from "@workspace/ui/components/empty"
-import { CreateChannelDialog } from "@/createChannelDialog";
-import { UserSettingsDialog } from "@/components/client/userSettings";
-import { useMembership, useReadyNavigation, useWorkspace, useWorkspaceHeartbeat } from "@/lib/queries";
-import { useApplyWorkspaceTheme } from "@/lib/workspaceTheme";
-import { usePageTitle } from "@/lib/pageTitle";
+import { Button } from "@workspace/ui/components/button"
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuSubContent,
+} from "@workspace/ui/components/dropdown-menu"
+import {
+  SidebarHeader,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarMenuButton,
+  SidebarGroupLabel,
+  Sidebar,
+} from "@workspace/ui/components/sidebar"
+import {
+  ChevronDownIcon,
+  UserIcon,
+  UserPlusIcon,
+  WrenchIcon,
+  UsersIcon,
+  ExternalLinkIcon,
+  SettingsIcon,
+  SquarePenIcon,
+  BookUserIcon,
+  HashIcon,
+  LockIcon,
+  HandshakeIcon,
+  ShieldXIcon,
+  InfoIcon,
+} from "lucide-react"
+import { use, useEffect, useState } from "react"
+import { usePathname, useRouter } from "next/navigation"
+import { useAuthContext } from "@/lib/auth"
+import { InviteUserDialog } from "@/components/client/inviteUserDialog"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyMedia,
+  EmptyTitle,
+} from "@workspace/ui/components/empty"
+import { CreateChannelDialog } from "@/createChannelDialog"
+import { UserSettingsDialog } from "@/components/client/userSettings"
+import {
+  useMembership,
+  useReadyNavigation,
+  useWorkspace,
+  useWorkspaceHeartbeat,
+} from "@/lib/queries"
+import { useApplyWorkspaceTheme } from "@/lib/workspaceTheme"
+import { usePageTitle } from "@/lib/pageTitle"
 
-export default function WorkspaceLayout({children, params}: {children: React.ReactNode, params: Promise<{workspaceslug: string}>}) {
-    const router = useRouter()
-    const pathname = usePathname()
-    const { workspaceslug } = use(params)
-    const [userSettingsDialogOpen, setUserSettingsDialogOpen] = useState(false)
-    const [createChannelDialogOpen, setCreateChannelDialogOpen] = useState(false)
-    const [inviteUserDialogOpen, setInviteUserDialogOpen] = useState(false)
-    const [pendingPath, setPendingPath] = useState<string | null>(null)
-    useEffect(() => {
-        setPendingPath(null)
-    }, [pathname])
-    const activePath = pendingPath ?? pathname
-    const goTo = (path: string, navigate: () => unknown) => {
-        setPendingPath(path)
-        navigate()
-    }
-    const workspace = useWorkspace(workspaceslug)
-    const auth = useAuthContext()
-    const nav = useReadyNavigation()
-    const membership = useMembership(workspace.data?.id)
-    useApplyWorkspaceTheme(workspaceslug)
-    useWorkspaceHeartbeat(workspace.data?.id)
-    usePageTitle(workspace.isError || membership.isError ? "Unknown" : false)
-    if (workspace.isError || membership.isError) {
-        const error = workspace.error ?? membership.error
-        const noAccess = error?.data?.code === "UNAUTHORIZED" || error?.data?.code === "FORBIDDEN"
-        return <div className="w-full h-full flex flex-col items-center justify-center">
-            <Empty>
-                <EmptyMedia variant={"icon"}>
-                    <ShieldXIcon />
-                </EmptyMedia>
-                <EmptyContent>
-                    <EmptyTitle>{noAccess ? "No access to this workspace" : "Error"}</EmptyTitle>
-                    <EmptyDescription>
-                        {noAccess ? `${auth.authState?.data?.user.email ?? "This account"} isn't an active member of this workspace.` : error?.message}
-                    </EmptyDescription>
-                    <div className="flex flex-row gap-2">
-                        <Button variant={"outline"} onClick={() => {
-                            workspace.refetch()
-                            membership.refetch()
-                        }}>Try again</Button>
-                        <Button onClick={() => router.replace("/client")}>Back to workspaces</Button>
-                    </div>
-                </EmptyContent>
-            </Empty>
-        </div>
-    }
-    return <div className="flex-1 min-h-0 flex flex-row">
-        <UserSettingsDialog open={userSettingsDialogOpen} setOpen={setUserSettingsDialogOpen} workspace={workspace} />
-        <CreateChannelDialog open={createChannelDialogOpen} setOpen={setCreateChannelDialogOpen} workspace={workspace} />
-        <InviteUserDialog open={inviteUserDialogOpen} setOpen={setInviteUserDialogOpen} workspace={workspace} />
-        <Sidebar collapsible="none" className="border-r w-75 shrink-0">
-            <SidebarHeader className="h-12.5 border-b flex flex-row">
-                <DropdownMenu>
-                    <DropdownMenuTrigger render={<Button variant={"ghost"}>
-                        {workspace.data?.name}<ChevronDownIcon />
-                    </Button>} />
-                    <DropdownMenuContent className="w-auto" align={"start"}>
-                        <DropdownMenuItem disabled={membership.data?.role == "MEMBER"} onClick={() => setInviteUserDialogOpen(true)}>
-                            <UserPlusIcon />Invite User
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuSub>
-                            <DropdownMenuSubTrigger>
-                                <WrenchIcon />Server Admin
-                            </DropdownMenuSubTrigger>
-                            <DropdownMenuSubContent>
-                                <DropdownMenuItem disabled={membership.data?.role == "MEMBER"} onClick={() => router.push(`/admin/${workspaceslug}/external-connections`)}>
-                                    <HandshakeIcon />External Connections
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => {
-                                    window.open("/admin/" + workspaceslug + "/channels", "_blank")
-                                }}>
-                                    <HashIcon />
-                                    Channels
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => {
-                                    window.open("/admin/" + workspaceslug + "/workspace-info", "_blank")
-                                }}>
-                                    <InfoIcon />
-                                    Workspace Info
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => {
-                                    window.open("/admin/" + workspaceslug + "/users", "_blank")
-                                }}>
-                                    <UsersIcon />
-                                    Users
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={() => {
-                                    window.open("/admin/" + workspaceslug, "_blank")
-                                }}>
-                                    <ExternalLinkIcon />Admin Center
-                                </DropdownMenuItem>
-                            </DropdownMenuSubContent>
-                        </DropdownMenuSub>
-                        <DropdownMenuItem onClick={() => setUserSettingsDialogOpen(true)}>
-                            <SettingsIcon />User Settings
-                        </DropdownMenuItem>
-                        {/* <DropdownMenuSeparator />
+export default function WorkspaceLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode
+  params: Promise<{ workspaceslug: string }>
+}) {
+  const router = useRouter()
+  const pathname = usePathname()
+  const { workspaceslug } = use(params)
+  const [userSettingsDialogOpen, setUserSettingsDialogOpen] = useState(false)
+  const [createChannelDialogOpen, setCreateChannelDialogOpen] = useState(false)
+  const [inviteUserDialogOpen, setInviteUserDialogOpen] = useState(false)
+  const [pendingPath, setPendingPath] = useState<string | null>(null)
+  useEffect(() => {
+    setPendingPath(null)
+  }, [pathname])
+  const activePath = pendingPath ?? pathname
+  const goTo = (path: string, navigate: () => unknown) => {
+    setPendingPath(path)
+    navigate()
+  }
+  const workspace = useWorkspace(workspaceslug)
+  const auth = useAuthContext()
+  const nav = useReadyNavigation()
+  const membership = useMembership(workspace.data?.id)
+  useApplyWorkspaceTheme(workspaceslug)
+  useWorkspaceHeartbeat(workspace.data?.id)
+  usePageTitle(workspace.isError || membership.isError ? "Unknown" : false)
+  if (workspace.isError || membership.isError) {
+    const error = workspace.error ?? membership.error
+    const noAccess =
+      error?.data?.code === "UNAUTHORIZED" || error?.data?.code === "FORBIDDEN"
+    return (
+      <div className="flex h-full w-full flex-col items-center justify-center">
+        <Empty>
+          <EmptyMedia variant={"icon"}>
+            <ShieldXIcon />
+          </EmptyMedia>
+          <EmptyContent>
+            <EmptyTitle>
+              {noAccess ? "No access to this workspace" : "Error"}
+            </EmptyTitle>
+            <EmptyDescription>
+              {noAccess
+                ? `${auth.authState?.data?.user.email ?? "This account"} isn't an active member of this workspace.`
+                : error?.message}
+            </EmptyDescription>
+            <div className="flex flex-row gap-2">
+              <Button
+                variant={"outline"}
+                onClick={() => {
+                  workspace.refetch()
+                  membership.refetch()
+                }}
+              >
+                Try again
+              </Button>
+              <Button onClick={() => router.replace("/client")}>
+                Back to workspaces
+              </Button>
+            </div>
+          </EmptyContent>
+        </Empty>
+      </div>
+    )
+  }
+  return (
+    <div className="flex min-h-0 flex-1 flex-row">
+      <UserSettingsDialog
+        open={userSettingsDialogOpen}
+        setOpen={setUserSettingsDialogOpen}
+        workspace={workspace}
+      />
+      <CreateChannelDialog
+        open={createChannelDialogOpen}
+        setOpen={setCreateChannelDialogOpen}
+        workspace={workspace}
+      />
+      <InviteUserDialog
+        open={inviteUserDialogOpen}
+        setOpen={setInviteUserDialogOpen}
+        workspace={workspace}
+      />
+      <Sidebar collapsible="none" className="w-75 shrink-0 border-r">
+        <SidebarHeader className="flex h-12.5 flex-row border-b">
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button variant={"ghost"}>
+                  {workspace.data?.name}
+                  <ChevronDownIcon />
+                </Button>
+              }
+            />
+            <DropdownMenuContent className="w-auto" align={"start"}>
+              <DropdownMenuItem
+                disabled={membership.data?.role == "MEMBER"}
+                onClick={() => setInviteUserDialogOpen(true)}
+              >
+                <UserPlusIcon />
+                Invite User
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <WrenchIcon />
+                  Server Admin
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  <DropdownMenuItem
+                    disabled={membership.data?.role == "MEMBER"}
+                    onClick={() =>
+                      router.push(
+                        `/admin/${workspaceslug}/external-connections`
+                      )
+                    }
+                  >
+                    <HandshakeIcon />
+                    External Connections
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      window.open(
+                        "/admin/" + workspaceslug + "/channels",
+                        "_blank"
+                      )
+                    }}
+                  >
+                    <HashIcon />
+                    Channels
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      window.open(
+                        "/admin/" + workspaceslug + "/workspace-info",
+                        "_blank"
+                      )
+                    }}
+                  >
+                    <InfoIcon />
+                    Workspace Info
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      window.open(
+                        "/admin/" + workspaceslug + "/users",
+                        "_blank"
+                      )
+                    }}
+                  >
+                    <UsersIcon />
+                    Users
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => {
+                      window.open("/admin/" + workspaceslug, "_blank")
+                    }}
+                  >
+                    <ExternalLinkIcon />
+                    Admin Center
+                  </DropdownMenuItem>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+              <DropdownMenuItem onClick={() => setUserSettingsDialogOpen(true)}>
+                <SettingsIcon />
+                User Settings
+              </DropdownMenuItem>
+              {/* <DropdownMenuSeparator />
                         <DropdownMenuItem variant="destructive">
                             <LogOutIcon />Log Out
                         </DropdownMenuItem> */}
-                    </DropdownMenuContent>
-                </DropdownMenu>
-                <div className="flex-1" />
-                <DropdownMenu>
-                    <DropdownMenuTrigger render={<Button size={"icon"} variant={"ghost"}>
-                        <SquarePenIcon />
-                    </Button>} />
-                    <DropdownMenuContent className="w-full">
-                        {/* <DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <div className="flex-1" />
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button size={"icon"} variant={"ghost"}>
+                  <SquarePenIcon />
+                </Button>
+              }
+            />
+            <DropdownMenuContent className="w-full">
+              {/* <DropdownMenuItem>
                             <PencilIcon /> Compose
                         </DropdownMenuItem> */}
-                        <DropdownMenuItem onClick={() => setCreateChannelDialogOpen(true)}>
-                            <HashIcon /> Create Channel
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
-            </SidebarHeader>
-            <SidebarContent>
-                <SidebarGroup>
-                    <SidebarGroupContent className="flex flex-col gap-0">
-                        <SidebarMenuButton onClick={() => goTo(`/client/${workspaceslug}/directory`, () => router.push(`/client/${workspaceslug}/directory`))} isActive={activePath == `/client/${workspaceslug}/directory`}>
-                            <BookUserIcon />
-                            Directory
-                        </SidebarMenuButton>
-                        <SidebarMenuButton onClick={() => goTo(`/client/${workspaceslug}/channels`, () => router.push(`/client/${workspaceslug}/channels`))} isActive={activePath == `/client/${workspaceslug}/channels`}>
-                            <HashIcon />
-                            All Channels
-                        </SidebarMenuButton>
-                    </SidebarGroupContent>
-                </SidebarGroup>
-                <SidebarGroup>
-                    <SidebarGroupLabel>
-                        Channels
-                    </SidebarGroupLabel>
-                    <SidebarGroupContent>
-                        {workspace.data?.channels.filter(channel => channel.visibility !== "DIRECT").map(channel => {
-                            return <SidebarMenuButton key={channel.id} onClick={() => goTo(`/client/${workspaceslug}/channel/${channel.id}`, () => nav.toChannel(workspaceslug, channel.id))} isActive={activePath == `/client/${workspaceslug}/channel/${channel.id}`}>
-                                {channel.workspaceId !== workspace.data?.id || channel.externalConnections.length > 0 ? <HandshakeIcon /> : channel.visibility == "PRIVATE" ? <LockIcon /> : <HashIcon />}
-                                {channel.name}
-                            </SidebarMenuButton>
-                        })}
-                        {/* <SidebarMenuButton>
+              <DropdownMenuItem
+                onClick={() => setCreateChannelDialogOpen(true)}
+              >
+                <HashIcon /> Create Channel
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </SidebarHeader>
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarGroupContent className="flex flex-col gap-0">
+              <SidebarMenuButton
+                onClick={() =>
+                  goTo(`/client/${workspaceslug}/directory`, () =>
+                    router.push(`/client/${workspaceslug}/directory`)
+                  )
+                }
+                isActive={activePath == `/client/${workspaceslug}/directory`}
+              >
+                <BookUserIcon />
+                Directory
+              </SidebarMenuButton>
+              <SidebarMenuButton
+                onClick={() =>
+                  goTo(`/client/${workspaceslug}/channels`, () =>
+                    router.push(`/client/${workspaceslug}/channels`)
+                  )
+                }
+                isActive={activePath == `/client/${workspaceslug}/channels`}
+              >
+                <HashIcon />
+                All Channels
+              </SidebarMenuButton>
+            </SidebarGroupContent>
+          </SidebarGroup>
+          <SidebarGroup>
+            <SidebarGroupLabel>Channels</SidebarGroupLabel>
+            <SidebarGroupContent>
+              {workspace.data?.channels
+                .filter((channel) => channel.visibility !== "DIRECT")
+                .map((channel) => {
+                  return (
+                    <SidebarMenuButton
+                      key={channel.id}
+                      onClick={() =>
+                        goTo(
+                          `/client/${workspaceslug}/channel/${channel.id}`,
+                          () => nav.toChannel(workspaceslug, channel.id)
+                        )
+                      }
+                      isActive={
+                        activePath ==
+                        `/client/${workspaceslug}/channel/${channel.id}`
+                      }
+                    >
+                      {channel.workspaceId !== workspace.data?.id ||
+                      channel.externalConnections.length > 0 ? (
+                        <HandshakeIcon />
+                      ) : channel.visibility == "PRIVATE" ? (
+                        <LockIcon />
+                      ) : (
+                        <HashIcon />
+                      )}
+                      {channel.name}
+                    </SidebarMenuButton>
+                  )
+                })}
+              {/* <SidebarMenuButton>
                             <HashIcon />
                             channel-1
                         </SidebarMenuButton>
@@ -170,20 +324,38 @@ export default function WorkspaceLayout({children, params}: {children: React.Rea
                             <HandshakeIcon />
                             shared-channel
                         </SidebarMenuButton> */}
-                    </SidebarGroupContent>
-                </SidebarGroup>
-                <SidebarGroup>
-                    <SidebarGroupLabel>
-                        Direct Messages
-                    </SidebarGroupLabel>
-                    <SidebarGroupContent>
-                        {workspace.data?.channels?.filter(channel => channel.visibility == "DIRECT").map(channel => {
-                            return <SidebarMenuButton key={channel.id} onClick={() => goTo(`/client/${workspaceslug}/channel/${channel.id}`, () => nav.toChannel(workspaceslug, channel.id))} isActive={activePath == `/client/${workspaceslug}/channel/${channel.id}`}>
-                                <UserIcon />
-                                {channel.members.filter(item => item.userId !== membership.data?.id)[0]?.membership.name}
-                            </SidebarMenuButton>
-                        })}
-                        {/* <SidebarMenuButton>
+            </SidebarGroupContent>
+          </SidebarGroup>
+          <SidebarGroup>
+            <SidebarGroupLabel>Direct Messages</SidebarGroupLabel>
+            <SidebarGroupContent>
+              {workspace.data?.channels
+                ?.filter((channel) => channel.visibility == "DIRECT")
+                .map((channel) => {
+                  return (
+                    <SidebarMenuButton
+                      key={channel.id}
+                      onClick={() =>
+                        goTo(
+                          `/client/${workspaceslug}/channel/${channel.id}`,
+                          () => nav.toChannel(workspaceslug, channel.id)
+                        )
+                      }
+                      isActive={
+                        activePath ==
+                        `/client/${workspaceslug}/channel/${channel.id}`
+                      }
+                    >
+                      <UserIcon />
+                      {
+                        channel.members.filter(
+                          (item) => item.userId !== membership.data?.id
+                        )[0]?.membership.name
+                      }
+                    </SidebarMenuButton>
+                  )
+                })}
+              {/* <SidebarMenuButton>
                             <UserIcon />
                             User
                         </SidebarMenuButton>
@@ -191,9 +363,9 @@ export default function WorkspaceLayout({children, params}: {children: React.Rea
                             <UserShield />
                             External User
                         </SidebarMenuButton> */}
-                    </SidebarGroupContent>
-                </SidebarGroup>
-                {/* <SidebarGroup>
+            </SidebarGroupContent>
+          </SidebarGroup>
+          {/* <SidebarGroup>
                     <SidebarGroupLabel>
                         Apps
                     </SidebarGroupLabel>
@@ -208,8 +380,9 @@ export default function WorkspaceLayout({children, params}: {children: React.Rea
                         </SidebarMenuButton>
                     </SidebarGroupContent>
                 </SidebarGroup> */}
-            </SidebarContent>
-        </Sidebar>
-        {children}
+        </SidebarContent>
+      </Sidebar>
+      {children}
     </div>
+  )
 }

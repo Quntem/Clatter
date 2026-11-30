@@ -12,8 +12,9 @@ export function getLastChannel(slug: string): string | undefined {
 
 export function setLastChannel(slug: string, channelId: string) {
   try {
-    localStorage.setItem("clatter-last-channel", JSON.stringify({ ...read(), [slug]: channelId }))
-  } catch {
-    
-  }
+    localStorage.setItem(
+      "clatter-last-channel",
+      JSON.stringify({ ...read(), [slug]: channelId })
+    )
+  } catch {}
 }

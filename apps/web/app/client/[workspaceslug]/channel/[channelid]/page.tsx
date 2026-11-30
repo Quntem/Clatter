@@ -1,523 +1,972 @@
 "use client"
-import { trpc } from "@/lib/trpc";
-import { Button } from "@workspace/ui/components/button";
-import { InputGroup, InputGroupAddon, InputGroupTextarea } from "@workspace/ui/components/input-group";
-import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/components/popover";
-import { Separator } from "@workspace/ui/components/separator";
-import { EmojiPicker, EmojiPickerContent, EmojiPickerFooter, EmojiPickerSearch } from "@workspace/ui/components/ui/emoji-picker";
-import { CornerUpLeft, Eye, PlusIcon, Send, SmileIcon, SquareDashed, SquareDashedX, Trash2, User, X } from "lucide-react";
-import React, { use, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useChannel, useMembership, useWorkspace } from "@/lib/queries";
-import { setLastChannel } from "@/lib/lastChannel";
-import { formatClock, formatMessageTime, useNow } from "@/lib/time";
-import { cn } from "@workspace/ui/lib/utils";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog";
-import { usePageTitle } from "@/lib/pageTitle";
+import { trpc } from "@/lib/trpc"
+import { Button } from "@workspace/ui/components/button"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupTextarea,
+} from "@workspace/ui/components/input-group"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@workspace/ui/components/popover"
+import { Separator } from "@workspace/ui/components/separator"
+import {
+  EmojiPicker,
+  EmojiPickerContent,
+  EmojiPickerFooter,
+  EmojiPickerSearch,
+} from "@workspace/ui/components/ui/emoji-picker"
+import {
+  CornerUpLeft,
+  Eye,
+  PlusIcon,
+  Send,
+  SmileIcon,
+  SquareDashed,
+  SquareDashedX,
+  Trash2,
+  User,
+  X,
+} from "lucide-react"
+import React, {
+  use,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
+import { useChannel, useMembership, useWorkspace } from "@/lib/queries"
+import { setLastChannel } from "@/lib/lastChannel"
+import { formatClock, formatMessageTime, useNow } from "@/lib/time"
+import { cn } from "@workspace/ui/lib/utils"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@workspace/ui/components/dialog"
+import { usePageTitle } from "@/lib/pageTitle"
 
-export default function({params}: {params: Promise<{workspaceslug: string, channelid: string}>}) {
-    const { workspaceslug, channelid } = use(params)
-    const workspace = useWorkspace(workspaceslug)
-    const membership = useMembership(workspace.data?.id)
-    const channel = useChannel(channelid)
-    const ready = !!workspace.data && !!channel.data && !workspace.isPlaceholderData && !channel.isPlaceholderData
-    const isMember = ready && !!workspace.data?.channels.some(item => item.id === channel.data?.id)
-    const [liveMessages, setLiveMessages] = useState<MessageView[]>([])
-    const [inputContent, setInputContent] = useState("")
-    const channelMessages = channel.data?.messages
-    const channelLoaded = !!channel.data
-    useEffect(() => {
-        if (channelLoaded) setLastChannel(workspaceslug, channelid)
-    }, [channelLoaded, workspaceslug, channelid])
-    const messages = useMemo(() => {
-        const fetched = (channelMessages ?? []) as MessageView[]
-        return channel.isPlaceholderData ? [] : sortMessages([...fetched, ...liveMessages])
-    }, [channelMessages, channel.isPlaceholderData, liveMessages])
-    const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
-    const selectedMessages = useMemo(() => messages.filter(item => selectedIds.has(item.id)), [messages, selectedIds])
-    const [pendingDelete, setPendingDelete] = useState<MessageView[]>([])
-    const utils = trpc.useUtils()
-    const scrollRef = useRef<HTMLDivElement>(null)
-    const stickToBottom = useRef(true)
-    const scrolledChannel = useRef(channelid)
-    useLayoutEffect(() => {
-        if (scrolledChannel.current !== channelid) {
-            scrolledChannel.current = channelid
-            stickToBottom.current = true
+export default function ({
+  params,
+}: {
+  params: Promise<{ workspaceslug: string; channelid: string }>
+}) {
+  const { workspaceslug, channelid } = use(params)
+  const workspace = useWorkspace(workspaceslug)
+  const membership = useMembership(workspace.data?.id)
+  const channel = useChannel(channelid)
+  const ready =
+    !!workspace.data &&
+    !!channel.data &&
+    !workspace.isPlaceholderData &&
+    !channel.isPlaceholderData
+  const isMember =
+    ready &&
+    !!workspace.data?.channels.some((item) => item.id === channel.data?.id)
+  const [liveMessages, setLiveMessages] = useState<MessageView[]>([])
+  const [inputContent, setInputContent] = useState("")
+  const channelMessages = channel.data?.messages
+  const channelLoaded = !!channel.data
+  useEffect(() => {
+    if (channelLoaded) setLastChannel(workspaceslug, channelid)
+  }, [channelLoaded, workspaceslug, channelid])
+  const messages = useMemo(() => {
+    const fetched = (channelMessages ?? []) as MessageView[]
+    return channel.isPlaceholderData
+      ? []
+      : sortMessages([...fetched, ...liveMessages])
+  }, [channelMessages, channel.isPlaceholderData, liveMessages])
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const selectedMessages = useMemo(
+    () => messages.filter((item) => selectedIds.has(item.id)),
+    [messages, selectedIds]
+  )
+  const [pendingDelete, setPendingDelete] = useState<MessageView[]>([])
+  const utils = trpc.useUtils()
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const stickToBottom = useRef(true)
+  const scrolledChannel = useRef(channelid)
+  useLayoutEffect(() => {
+    if (scrolledChannel.current !== channelid) {
+      scrolledChannel.current = channelid
+      stickToBottom.current = true
+    }
+    const el = scrollRef.current
+    if (el && stickToBottom.current) el.scrollTop = el.scrollHeight
+  }, [messages.length, channelid, ready])
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    const observer = new ResizeObserver(() => {
+      if (stickToBottom.current) el.scrollTop = el.scrollHeight
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+  const [replyingTo, setReplyingTo] = useState<MessageView | null>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+  const [mentionQuery, setMentionQuery] = useState<{
+    start: number
+    text: string
+  } | null>(null)
+  const [mentionIndex, setMentionIndex] = useState(0)
+  const [pendingMentions, setPendingMentions] = useState<
+    { id: string; name: string }[]
+  >([])
+  const memberNames = useMemo(
+    () =>
+      new Map(
+        (channel.data?.members ?? []).map(
+          (m) => [m.userId, m.membership.name] as const
+        )
+      ),
+    [channel.data?.members]
+  )
+  const mentionOptions = useMemo(() => {
+    if (!mentionQuery) return []
+    const q = mentionQuery.text.toLowerCase()
+    return (channel.data?.members ?? [])
+      .filter((m) => m.membership.name.toLowerCase().includes(q))
+      .sort(
+        (a, b) =>
+          Number(!a.membership.name.toLowerCase().startsWith(q)) -
+          Number(!b.membership.name.toLowerCase().startsWith(q))
+      )
+      .slice(0, 6)
+  }, [mentionQuery, channel.data?.members])
+  useEffect(() => {
+    setPendingMentions([])
+    setMentionQuery(null)
+  }, [channelid])
+  const pickMention = (member: (typeof mentionOptions)[number]) => {
+    if (!mentionQuery) return
+    const caret = inputRef.current?.selectionStart ?? inputContent.length
+    const before = inputContent.slice(0, mentionQuery.start)
+    const insert = `@${member.membership.name} `
+    setInputContent(before + insert + inputContent.slice(caret))
+    setPendingMentions((current) =>
+      current.some((item) => item.id === member.userId)
+        ? current
+        : [...current, { id: member.userId, name: member.membership.name }]
+    )
+    setMentionQuery(null)
+    requestAnimationFrame(() => {
+      const el = inputRef.current
+      if (!el) return
+      el.focus()
+      el.setSelectionRange(
+        before.length + insert.length,
+        before.length + insert.length
+      )
+    })
+  }
+  const markRead = trpc.channel.markRead.useMutation()
+  const readReceipts = isMember && !!channel.data?.workspace?.readReceipts
+  const latestId = messages[messages.length - 1]?.id
+  useEffect(() => setReplyingTo(null), [channelid])
+  useEffect(() => {
+    if (!readReceipts || !latestId || document.hidden) return
+    markRead.mutate({ channelId: channelid })
+  }, [readReceipts, latestId, channelid])
+  useEffect(() => {
+    if (!readReceipts) return
+    const onVisible = () => {
+      if (!document.hidden) markRead.mutate({ channelId: channelid })
+    }
+    document.addEventListener("visibilitychange", onVisible)
+    return () => document.removeEventListener("visibilitychange", onVisible)
+  }, [readReceipts, channelid])
+  const seenBy = useMemo(() => {
+    const last = messages[messages.length - 1]
+    if (!readReceipts || !last) return []
+    const sent = new Date(last.createdAt).getTime()
+    return (channel.data?.members ?? [])
+      .filter(
+        (m) =>
+          m.userId !== last.sentById &&
+          m.userId !== membership.data?.id &&
+          m.lastReadAt &&
+          new Date(m.lastReadAt).getTime() >= sent
+      )
+      .map((m) => m.membership.name)
+  }, [messages, channel.data, readReceipts, membership.data?.id])
+  const [anchorId, setAnchorId] = useState<string | null>(null)
+  const clearSelection = () => {
+    setSelectedIds(new Set())
+    setAnchorId(null)
+  }
+  const deleteTargets = (id: string) =>
+    selectedIds.has(id)
+      ? selectedMessages
+      : messages.filter((item) => item.id === id)
+  const canDeleteFor = (id: string) =>
+    deleteTargets(id).every((item) => item.sentById === membership.data?.id)
+  const selectMessage = (id: string, ev: React.MouseEvent) => {
+    if (window.getSelection()?.toString()) return
+    const multi = ev.ctrlKey || ev.metaKey
+    if (ev.shiftKey && anchorId) {
+      const from = messages.findIndex((item) => item.id === anchorId)
+      const to = messages.findIndex((item) => item.id === id)
+      if (from !== -1 && to !== -1) {
+        const [start, end] = from < to ? [from, to] : [to, from]
+        setSelectedIds(
+          new Set(messages.slice(start, end + 1).map((item) => item.id))
+        )
+        return
+      }
+    }
+    setSelectedIds((current) => {
+      const next = new Set(multi ? current : [])
+      if (current.has(id) && (multi || current.size === 1)) {
+        next.delete(id)
+      } else {
+        next.add(id)
+      }
+      return next
+    })
+    setAnchorId(id)
+  }
+  const toggleMessage = (id: string) => {
+    setSelectedIds((current) => {
+      const next = new Set(current)
+      if (next.has(id)) {
+        next.delete(id)
+      } else {
+        next.add(id)
+      }
+      return next
+    })
+    setAnchorId(id)
+  }
+  useEffect(() => {
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") {
+        clearSelection()
+      }
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  })
+  const channelTitle =
+    !channel.data || channel.isPlaceholderData
+      ? ""
+      : channel.data.visibility !== "DIRECT"
+        ? "#" + channel.data.name
+        : (channel.data.members.filter(
+            (item) => item.userId !== membership.data?.id
+          )[0]?.membership.name ?? "")
+  usePageTitle(channelTitle, workspace.data?.name)
+  const removeMessages = (ids: string[]) => {
+    const removed = new Set(ids)
+    const detach = <T extends { inReplyToId?: string | null }>(item: T) =>
+      item.inReplyToId && removed.has(item.inReplyToId)
+        ? { ...item, inReplyToId: null, inReplyTo: null }
+        : item
+    utils.channel.get.setData(
+      { id: channelid },
+      (old) =>
+        old && {
+          ...old,
+          messages: old.messages
+            .filter((item) => !removed.has(item.id))
+            .map(detach),
         }
-        const el = scrollRef.current
-        if (el && stickToBottom.current) el.scrollTop = el.scrollHeight
-    }, [messages.length, channelid, ready])
-    useEffect(() => {
-        const el = scrollRef.current
-        if (!el) return
-        const observer = new ResizeObserver(() => {
-            if (stickToBottom.current) el.scrollTop = el.scrollHeight
-        })
-        observer.observe(el)
-        return () => observer.disconnect()
-    }, [])
-    const [replyingTo, setReplyingTo] = useState<MessageView | null>(null)
-    const inputRef = useRef<HTMLTextAreaElement>(null)
-    const [mentionQuery, setMentionQuery] = useState<{ start: number, text: string } | null>(null)
-    const [mentionIndex, setMentionIndex] = useState(0)
-    const [pendingMentions, setPendingMentions] = useState<{ id: string, name: string }[]>([])
-    const memberNames = useMemo(() => new Map((channel.data?.members ?? []).map(m => [m.userId, m.membership.name] as const)), [channel.data?.members])
-    const mentionOptions = useMemo(() => {
-        if (!mentionQuery) return []
-        const q = mentionQuery.text.toLowerCase()
-        return (channel.data?.members ?? [])
-            .filter(m => m.membership.name.toLowerCase().includes(q))
-            .sort((a, b) => Number(!a.membership.name.toLowerCase().startsWith(q)) - Number(!b.membership.name.toLowerCase().startsWith(q)))
-            .slice(0, 6)
-    }, [mentionQuery, channel.data?.members])
-    useEffect(() => {
+    )
+    setLiveMessages((current) =>
+      current.filter((item) => !removed.has(item.id)).map(detach)
+    )
+    setReplyingTo((current) =>
+      current && removed.has(current.id) ? null : current
+    )
+    setSelectedIds(
+      (current) => new Set([...current].filter((id) => !removed.has(id)))
+    )
+    setPendingDelete((current) =>
+      current.filter((item) => !removed.has(item.id))
+    )
+  }
+  const messagesListen = trpc.channel.listenMessages.useSubscription(
+    { channelId: channelid },
+    {
+      onData: (event) => {
+        if (event.type === "delete") {
+          removeMessages(event.messageIds)
+        } else if (event.type === "read") {
+          utils.channel.get.setData(
+            { id: channelid },
+            (old) =>
+              old && {
+                ...old,
+                members: old.members.map((m) =>
+                  m.userId === event.membershipId
+                    ? { ...m, lastReadAt: event.readAt }
+                    : m
+                ),
+              }
+          )
+        } else {
+          setLiveMessages((current) => [
+            ...current,
+            event.message as MessageView,
+          ])
+        }
+      },
+    }
+  )
+  const sendMessageMutation = trpc.channel.sendMessage.useMutation()
+  const submit = () => {
+    const workspaceId = workspace.data?.id
+    if (!workspaceId) return
+    const text = encodeMentions(trimBlankLines(inputContent), pendingMentions)
+    if (!text) return
+    stickToBottom.current = true
+    sendMessageMutation
+      .mutateAsync({
+        workspaceId,
+        channelId: channelid,
+        inReplyToId: replyingTo?.id,
+        content: {
+          blocks: [
+            {
+              type: "text",
+              content: text,
+            },
+          ],
+        },
+      })
+      .then(() => {
+        setInputContent("")
+        setReplyingTo(null)
         setPendingMentions([])
         setMentionQuery(null)
-    }, [channelid])
-    const pickMention = (member: (typeof mentionOptions)[number]) => {
-        if (!mentionQuery) return
-        const caret = inputRef.current?.selectionStart ?? inputContent.length
-        const before = inputContent.slice(0, mentionQuery.start)
-        const insert = `@${member.membership.name} `
-        setInputContent(before + insert + inputContent.slice(caret))
-        setPendingMentions(current => current.some(item => item.id === member.userId) ? current : [...current, { id: member.userId, name: member.membership.name }])
-        setMentionQuery(null)
-        requestAnimationFrame(() => {
-            const el = inputRef.current
-            if (!el) return
-            el.focus()
-            el.setSelectionRange(before.length + insert.length, before.length + insert.length)
-        })
-    }
-    const markRead = trpc.channel.markRead.useMutation()
-    const readReceipts = isMember && !!channel.data?.workspace?.readReceipts
-    const latestId = messages[messages.length - 1]?.id
-    useEffect(() => setReplyingTo(null), [channelid])
-    useEffect(() => {
-        if (!readReceipts || !latestId || document.hidden) return
-        markRead.mutate({ channelId: channelid })
-    }, [readReceipts, latestId, channelid])
-    useEffect(() => {
-        if (!readReceipts) return
-        const onVisible = () => {
-            if (!document.hidden) markRead.mutate({ channelId: channelid })
-        }
-        document.addEventListener("visibilitychange", onVisible)
-        return () => document.removeEventListener("visibilitychange", onVisible)
-    }, [readReceipts, channelid])
-    const seenBy = useMemo(() => {
-        const last = messages[messages.length - 1]
-        if (!readReceipts || !last) return []
-        const sent = new Date(last.createdAt).getTime()
-        return (channel.data?.members ?? [])
-            .filter(m => m.userId !== last.sentById && m.userId !== membership.data?.id && m.lastReadAt && new Date(m.lastReadAt).getTime() >= sent)
-            .map(m => m.membership.name)
-    }, [messages, channel.data, readReceipts, membership.data?.id])
-    const [anchorId, setAnchorId] = useState<string | null>(null)
-    const clearSelection = () => {
-        setSelectedIds(new Set())
-        setAnchorId(null)
-    }
-    const deleteTargets = (id: string) => selectedIds.has(id) ? selectedMessages : messages.filter(item => item.id === id)
-    const canDeleteFor = (id: string) => deleteTargets(id).every(item => item.sentById === membership.data?.id)
-    const selectMessage = (id: string, ev: React.MouseEvent) => {
-        if (window.getSelection()?.toString()) return
-        const multi = ev.ctrlKey || ev.metaKey
-        if (ev.shiftKey && anchorId) {
-            const from = messages.findIndex(item => item.id === anchorId)
-            const to = messages.findIndex(item => item.id === id)
-            if (from !== -1 && to !== -1) {
-                const [start, end] = from < to ? [from, to] : [to, from]
-                setSelectedIds(new Set(messages.slice(start, end + 1).map(item => item.id)))
-                return
-            }
-        }
-        setSelectedIds(current => {
-            const next = new Set(multi ? current : [])
-            if (current.has(id) && (multi || current.size === 1)) {
-                next.delete(id)
-            } else {
-                next.add(id)
-            }
-            return next
-        })
-        setAnchorId(id)
-    }
-    const toggleMessage = (id: string) => {
-        setSelectedIds(current => {
-            const next = new Set(current)
-            if (next.has(id)) {
-                next.delete(id)
-            } else {
-                next.add(id)
-            }
-            return next
-        })
-        setAnchorId(id)
-    }
-    useEffect(() => {
-        const onKeyDown = (ev: KeyboardEvent) => {
-            if (ev.key === "Escape") {
-                clearSelection()
-            }
-        }
-        window.addEventListener("keydown", onKeyDown)
-        return () => window.removeEventListener("keydown", onKeyDown)
-    })
-    const channelTitle = !channel.data || channel.isPlaceholderData ? "" : channel.data.visibility !== "DIRECT" ? "#" + channel.data.name : (channel.data.members.filter(item => item.userId !== membership.data?.id)[0]?.membership.name ?? "")
-    usePageTitle(channelTitle, workspace.data?.name)
-    const removeMessages = (ids: string[]) => {
-        const removed = new Set(ids)
-        const detach = <T extends { inReplyToId?: string | null }>(item: T) => item.inReplyToId && removed.has(item.inReplyToId) ? { ...item, inReplyToId: null, inReplyTo: null } : item
-        utils.channel.get.setData({id: channelid}, old => old && {
-            ...old,
-            messages: old.messages.filter(item => !removed.has(item.id)).map(detach)
-        })
-        setLiveMessages(current => current.filter(item => !removed.has(item.id)).map(detach))
-        setReplyingTo(current => current && removed.has(current.id) ? null : current)
-        setSelectedIds(current => new Set([...current].filter(id => !removed.has(id))))
-        setPendingDelete(current => current.filter(item => !removed.has(item.id)))
-    }
-    const messagesListen = trpc.channel.listenMessages.useSubscription({channelId: channelid}, {
-        onData: (event) => {
-            if (event.type === "delete") {
-                removeMessages(event.messageIds)
-            } else if (event.type === "read") {
-                utils.channel.get.setData({id: channelid}, old => old && {
-                    ...old,
-                    members: old.members.map(m => m.userId === event.membershipId ? {...m, lastReadAt: event.readAt} : m)
-                })
-            } else {
-                setLiveMessages(current => [...current, event.message as MessageView])
-            }
-        }
-    })
-    const sendMessageMutation = trpc.channel.sendMessage.useMutation()
-    const submit = () => {
-        const workspaceId = workspace.data?.id
-        if (!workspaceId) return
-        const text = encodeMentions(trimBlankLines(inputContent), pendingMentions)
-        if (!text) return
-        stickToBottom.current = true
-        sendMessageMutation.mutateAsync({workspaceId, channelId: channelid, inReplyToId: replyingTo?.id, content: {
-            blocks: [{
-                type: "text",
-                content: text
-            }]
-        }}).then(() => {
-            setInputContent("")
-            setReplyingTo(null)
-            setPendingMentions([])
-            setMentionQuery(null)
-        })
-    }
-    const deleteMessagesMutation = trpc.channel.deleteMessage.useMutation({
-        onSuccess: (_, variables) => {
-            removeMessages(variables.messageIds)
-            clearSelection()
-            setPendingDelete([])
-        }
-    })
-    return <div className="flex h-full w-full flex-col">
-        <div ref={scrollRef} onScroll={ev => {
-            const el = ev.currentTarget
-            stickToBottom.current = el.scrollHeight- el.scrollTop - el.clientHeight < 80
-        }} className="flex-1 min-h-0 overflow-y-auto flex flex-col py-4">
-            <div className="flex-1 flex flex-col px-6 pb-4">
+      })
+  }
+  const deleteMessagesMutation = trpc.channel.deleteMessage.useMutation({
+    onSuccess: (_, variables) => {
+      removeMessages(variables.messageIds)
+      clearSelection()
+      setPendingDelete([])
+    },
+  })
+  return (
+    <div className="flex h-full w-full flex-col">
+      <div
+        ref={scrollRef}
+        onScroll={(ev) => {
+          const el = ev.currentTarget
+          stickToBottom.current =
+            el.scrollHeight - el.scrollTop - el.clientHeight < 80
+        }}
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto py-4"
+      >
+        <div className="flex flex-1 flex-col px-6 pb-4">
+          <div className="flex-1" />
+          <div className="mb-1 text-xl">{channelTitle}</div>
+          <div className="mb-4">
+            This is the start of this{" "}
+            {channel.data?.visibility !== "DIRECT" ? "channel" : "conversation"}
+          </div>
+          <Separator />
+        </div>
+        {messages?.map((item, index) => {
+          return (
+            <MessageItem
+              key={item.id}
+              message={item}
+              compact={shouldCompact(messages[index - 1], item)}
+              selected={selectedIds.has(item.id)}
+              selectedCount={selectedIds.size}
+              viewerId={membership.data?.id}
+              memberNames={memberNames}
+              onSelect={(ev) => selectMessage(item.id, ev)}
+              onToggleSelect={() => toggleMessage(item.id)}
+              onClearSelection={clearSelection}
+              onDelete={
+                canDeleteFor(item.id)
+                  ? () => setPendingDelete(deleteTargets(item.id))
+                  : undefined
+              }
+              onReply={
+                isMember
+                  ? () => {
+                      stickToBottom.current = true
+                      setReplyingTo(item)
+                      inputRef.current?.focus()
+                    }
+                  : undefined
+              }
+            />
+          )
+        })}
+        <div
+          className={`relative w-full px-6 pt-0 ${!ready || isMember ? "" : "border-t"}`}
+        >
+          {seenBy.length > 0 && (
+            <div className="pointer-events-none absolute right-6 bottom-full flex flex-row items-center gap-1 text-xs leading-4 text-muted-foreground">
+              <Eye size={12} />{" "}
+              {seenBy.length > 3
+                ? `${seenBy.slice(0, 3).join(", ")} +${seenBy.length - 3}`
+                : seenBy.join(", ")}
+            </div>
+          )}
+        </div>
+      </div>
+      <div
+        className={`relative w-full p-6 pt-0 ${!ready || isMember ? "" : "border-t"}`}
+      >
+        {mentionOptions.length > 0 && (
+          <div
+            onMouseDown={(ev) => ev.preventDefault()}
+            className="absolute bottom-full left-6 z-20 mb-1 w-64 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+          >
+            {mentionOptions.map((option, index) => (
+              <div
+                key={option.userId}
+                onClick={() => pickMention(option)}
+                className={cn(
+                  "flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1 text-sm",
+                  index === mentionIndex && "bg-accent text-accent-foreground"
+                )}
+              >
+                <User size={16} className="shrink-0" />
+                <span className="truncate">{option.membership.name}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        {!ready ? null : isMember ? (
+          <InputGroup>
+            {replyingTo && (
+              <InputGroupAddon align={"block-start"} className="border-b">
+                <CornerUpLeft className="size-3.5" />
+                <span className="text-xs">
+                  Replying to{" "}
+                  <span className="font-medium">{replyingTo.sentBy?.name}</span>
+                </span>
                 <div className="flex-1" />
-                <div className="text-xl mb-1">
-                    {channelTitle}
-                </div>
-                <div className="mb-4">This is the start of this {channel.data?.visibility !== "DIRECT" ? "channel" : "conversation"}</div>
-                <Separator />
-            </div>
-            {messages?.map((item, index) => {
-                return <MessageItem
-                    key={item.id}
-                    message={item}
-                    compact={shouldCompact(messages[index - 1], item)}
-                    selected={selectedIds.has(item.id)}
-                    selectedCount={selectedIds.size}
-                    viewerId={membership.data?.id}
-                    memberNames={memberNames}
-                    onSelect={ev => selectMessage(item.id, ev)}
-                    onToggleSelect={() => toggleMessage(item.id)}
-                    onClearSelection={clearSelection}
-                    onDelete={canDeleteFor(item.id) ? () => setPendingDelete(deleteTargets(item.id)) : undefined}
-                    onReply={isMember ? () => {
-                        stickToBottom.current = true
-                        setReplyingTo(item);
-                        inputRef.current?.focus()
-                    } : undefined}
+                <Button
+                  size={"icon-sm"}
+                  variant={"ghost"}
+                  title="Cancel reply"
+                  onClick={() => setReplyingTo(null)}
+                >
+                  <X />
+                </Button>
+              </InputGroupAddon>
+            )}
+            <InputGroupTextarea
+              ref={inputRef}
+              value={inputContent}
+              onChange={(ev) => {
+                const value = ev.target.value
+                const upToCaret = value.slice(0, ev.target.selectionStart)
+                const match = /(^|\s)@([^\s@]*)$/.exec(upToCaret)
+                setInputContent(value)
+                setMentionQuery(
+                  match
+                    ? {
+                        start: upToCaret.length - match[2]!.length - 1,
+                        text: match[2]!,
+                      }
+                    : null
+                )
+                setMentionIndex(0)
+              }}
+              onBlur={() => setMentionQuery(null)}
+              onKeyDown={(ev) => {
+                if (mentionOptions.length > 0) {
+                  if (ev.key == "ArrowDown" || ev.key == "ArrowUp") {
+                    ev.preventDefault()
+                    setMentionIndex(
+                      (index) =>
+                        (index +
+                          (ev.key == "ArrowDown" ? 1 : -1) +
+                          mentionOptions.length) %
+                        mentionOptions.length
+                    )
+                    return
+                  }
+                  if (ev.key == "Enter" || ev.key == "Tab") {
+                    ev.preventDefault()
+                    pickMention(
+                      mentionOptions[mentionIndex] ?? mentionOptions[0]!
+                    )
+                    return
+                  }
+                  if (ev.key == "Escape") {
+                    setMentionQuery(null)
+                    return
+                  }
+                }
+                if (ev.key == "Escape") setReplyingTo(null)
+                if (!ev.shiftKey && ev.key == "Enter") {
+                  ev.preventDefault()
+                  submit()
+                }
+              }}
+              rows={1}
+              placeholder={`Message ${channelTitle}`}
+            />
+            <InputGroupAddon className="flex flex-row" align={"block-end"}>
+              <Popover>
+                <PopoverTrigger
+                  render={
+                    <Button size="icon-sm" variant={"ghost"}>
+                      <SmileIcon />
+                    </Button>
+                  }
                 />
-            })}
-            <div className={`relative w-full px-6 pt-0 ${!ready || isMember ? "" : " border-t"}`}>
-                {seenBy.length > 0 && <div className="pointer-events-none absolute bottom-full right-6 text-xs leading-4 flex flex-row items-center gap-1 text-muted-foreground">
-                    <Eye size={12} /> {seenBy.length > 3 ? `${seenBy.slice(0, 3).join(", ")} +${seenBy.length - 3}` : seenBy.join(", ")}
-                </div>}
+                <PopoverContent className={"w-fit p-0"}>
+                  <EmojiPicker
+                    className="h-85.5"
+                    onEmojiSelect={({ emoji }) => {
+                      setInputContent(inputContent + emoji)
+                    }}
+                  >
+                    <EmojiPickerSearch />
+                    <EmojiPickerContent />
+                    <EmojiPickerFooter />
+                  </EmojiPicker>
+                </PopoverContent>
+              </Popover>
+              <div className="flex-1" />
+              <Button size="icon-sm" onClick={submit}>
+                <Send />
+              </Button>
+            </InputGroupAddon>
+          </InputGroup>
+        ) : (
+          <JoinChanelRow
+            channel={channel}
+            workspace={workspace}
+            messagesListen={messagesListen}
+          />
+        )}
+      </div>
+      <Dialog
+        open={pendingDelete.length > 0}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete([])
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              Delete{" "}
+              {pendingDelete.length === 1
+                ? "message"
+                : `${pendingDelete.length} messages`}
+              ?
+            </DialogTitle>
+            <DialogDescription>This can't be undone.</DialogDescription>
+          </DialogHeader>
+          {deleteMessagesMutation.error && (
+            <div className="text-sm text-destructive">
+              {deleteMessagesMutation.error.message}
             </div>
-        </div>
-        <div className={`relative w-full p-6 pt-0 ${!ready || isMember ? "" : " border-t"}`}>
-            {mentionOptions.length > 0 && <div onMouseDown={ev => ev.preventDefault()} className="absolute bottom-full left-6 z-20 mb-1 w-64 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md">
-                {mentionOptions.map((option, index) => <div key={option.userId} onClick={() => pickMention(option)} className={cn("flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1 text-sm", index === mentionIndex && "bg-accent text-accent-foreground")}>
-                    <User size={16} className="shrink-0" />
-                    <span className="truncate">{option.membership.name}</span>
-                </div>)}
-            </div>}
-            {!ready ? null : isMember ? <InputGroup>
-                {replyingTo && <InputGroupAddon align={"block-start"} className="border-b">
-                    <CornerUpLeft className="size-3.5" />
-                    <span className="text-xs">Replying to <span className="font-medium">{replyingTo.sentBy?.name}</span></span>
-                    <div className="flex-1" />
-                    <Button size={"icon-sm"} variant={"ghost"} title="Cancel reply" onClick={() => setReplyingTo(null)}>
-                        <X />
-                    </Button>
-                </InputGroupAddon>}
-                <InputGroupTextarea ref={inputRef} value={inputContent} onChange={ev => {
-                    const value = ev.target.value
-                    const upToCaret = value.slice(0, ev.target.selectionStart)
-                    const match = /(^|\s)@([^\s@]*)$/.exec(upToCaret)
-                    setInputContent(value)
-                    setMentionQuery(match ? { start: upToCaret.length - match[2]!.length - 1, text: match[2]! } : null)
-                    setMentionIndex(0)
-                }} onBlur={() => setMentionQuery(null)} onKeyDown={(ev) => {
-                    if (mentionOptions.length > 0) {
-                        if (ev.key == "ArrowDown" || ev.key == "ArrowUp") {
-                            ev.preventDefault()
-                            setMentionIndex(index => (index + (ev.key == "ArrowDown" ? 1 : -1) + mentionOptions.length) % mentionOptions.length)
-                            return
-                        }
-                        if (ev.key == "Enter" || ev.key == "Tab") {
-                            ev.preventDefault()
-                            pickMention(mentionOptions[mentionIndex] ?? mentionOptions[0]!)
-                            return
-                        }
-                        if (ev.key == "Escape") {
-                            setMentionQuery(null)
-                            return
-                        }
-                    }
-                    if (ev.key == "Escape") setReplyingTo(null)
-                    if (!ev.shiftKey && ev.key == "Enter") {
-                        ev.preventDefault()
-                        submit()
-                    }
-                }} rows={1} placeholder={`Message ${channelTitle}`} />
-                <InputGroupAddon className="flex flex-row" align={"block-end"}>
-                    <Popover>
-                        <PopoverTrigger render={<Button size="icon-sm" variant={"ghost"}>
-                            <SmileIcon />
-                        </Button>} />
-                        <PopoverContent className={"p-0 w-fit"}>
-                            <EmojiPicker
-                                className="h-85.5"
-                                onEmojiSelect={({ emoji }) => {
-                                    setInputContent(inputContent + emoji)
-                                }}
-                            >
-                                <EmojiPickerSearch />
-                                <EmojiPickerContent />
-                                <EmojiPickerFooter />
-                            </EmojiPicker>
-                        </PopoverContent>
-                    </Popover>
-                    <div className="flex-1" />
-                    <Button size="icon-sm" onClick={submit}>
-                        <Send />
-                    </Button>
-                </InputGroupAddon>
-            </InputGroup> : <JoinChanelRow channel={channel} workspace={workspace} messagesListen={messagesListen} />}
-        </div>
-        <Dialog open={pendingDelete.length > 0} onOpenChange={open => { if (!open) setPendingDelete([]) }}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Delete {pendingDelete.length === 1 ? "message" : `${pendingDelete.length} messages`}?</DialogTitle>
-                    <DialogDescription>This can't be undone.</DialogDescription>
-                </DialogHeader>
-                {deleteMessagesMutation.error && <div className="text-sm text-destructive">{deleteMessagesMutation.error.message}</div>}
-                <DialogFooter>
-                    <Button variant={"ghost"} onClick={() => setPendingDelete([])}>Cancel</Button>
-                    <Button
-                        variant={"destructive"}
-                        disabled={deleteMessagesMutation.isPending}
-                        onClick={() => deleteMessagesMutation.mutate({
-                            channelId: channelid,
-                            messageIds: pendingDelete.map(item => item.id)
-                        })}
-                    >
-                        Delete
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+          )}
+          <DialogFooter>
+            <Button variant={"ghost"} onClick={() => setPendingDelete([])}>
+              Cancel
+            </Button>
+            <Button
+              variant={"destructive"}
+              disabled={deleteMessagesMutation.isPending}
+              onClick={() =>
+                deleteMessagesMutation.mutate({
+                  channelId: channelid,
+                  messageIds: pendingDelete.map((item) => item.id),
+                })
+              }
+            >
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
+  )
 }
 
 type MessageView = {
+  id: string
+  createdAt: Date | string
+  sentById: string
+  sentBy?: { name?: string | null; profilePicture?: string | null }
+  content: {
+    blocks?: {
+      type: string
+      content?: string
+    }[]
+    mentions?: string[]
+  } | null
+  inReplyToId?: string | null
+  inReplyTo?: {
     id: string
-    createdAt: Date | string
-    sentById: string
-    sentBy?: { name?: string | null; profilePicture?: string | null }
-    content: {
-        blocks?: {
-            type: string;
-            content?: string
-        }[];
-        mentions?: string[]
-    } | null
-    inReplyToId?: string | null
-    inReplyTo?: {
-        id: string;
-        content: MessageView["content"];
-        sentBy?: {
-            name?: string | null
-        }
-    } | null
+    content: MessageView["content"]
+    sentBy?: {
+      name?: string | null
+    }
+  } | null
 }
 
-const trimBlankLines = (text: string) => text
-    .replace(/^(?:[ \t]*\r?\n)+/, "")
-    .replace(/(?:\r?\n[ \t]*)+$/, "")
+const trimBlankLines = (text: string) =>
+  text.replace(/^(?:[ \t]*\r?\n)+/, "").replace(/(?:\r?\n[ \t]*)+$/, "")
 
 function sortMessages(messages: MessageView[]) {
-    return [...new Map(messages.map(message => [message.id, message])).values()].sort((a, b) =>
-        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime() || a.id.localeCompare(b.id)
-    )
+  return [
+    ...new Map(messages.map((message) => [message.id, message])).values(),
+  ].sort(
+    (a, b) =>
+      new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime() ||
+      a.id.localeCompare(b.id)
+  )
 }
 
-function JoinChanelRow({channel, workspace, messagesListen}: {channel: {data: any; refetch: () => Promise<unknown>}, workspace: {data: any; refetch: () => Promise<unknown>}, messagesListen: {reset: () => void}}) {
-    const joinChannelMutation = trpc.channel.joinPublicChannel.useMutation({
-        onSuccess: () => {
-            channel.refetch()
-            workspace.refetch()
-            messagesListen.reset()
-        }
-    })
-    return <div className="flex flex-row pt-6 w-full items-center">
-        <div className="text-lg">#{channel?.data?.name}</div>
-        <div className="flex-1" />
-        <Button onClick={() => {
-            joinChannelMutation.mutate({channelId: channel?.data?.id, workspaceId: workspace.data?.id })
-        }}>
-            <PlusIcon />Join
-        </Button>
+function JoinChanelRow({
+  channel,
+  workspace,
+  messagesListen,
+}: {
+  channel: { data: any; refetch: () => Promise<unknown> }
+  workspace: { data: any; refetch: () => Promise<unknown> }
+  messagesListen: { reset: () => void }
+}) {
+  const joinChannelMutation = trpc.channel.joinPublicChannel.useMutation({
+    onSuccess: () => {
+      channel.refetch()
+      workspace.refetch()
+      messagesListen.reset()
+    },
+  })
+  return (
+    <div className="flex w-full flex-row items-center pt-6">
+      <div className="text-lg">#{channel?.data?.name}</div>
+      <div className="flex-1" />
+      <Button
+        onClick={() => {
+          joinChannelMutation.mutate({
+            channelId: channel?.data?.id,
+            workspaceId: workspace.data?.id,
+          })
+        }}
+      >
+        <PlusIcon />
+        Join
+      </Button>
     </div>
+  )
 }
 
-function MessageItem({compact=false, message, selected=false, selectedCount=0, viewerId, memberNames, onSelect, onToggleSelect, onClearSelection, onDelete, onReply}: {compact?: boolean, message: MessageView, selected?: boolean, selectedCount?: number, viewerId?: string, memberNames: Map<string, string>, onSelect?: (ev: React.MouseEvent) => void, onToggleSelect?: () => void, onClearSelection?: () => void, onDelete?: () => void, onReply?: () => void}) {
-    const mentioned = !!viewerId && !!message.content?.mentions?.includes(viewerId)
-    return <div
-        id={`message-${message.id}`}
-        data-selected={selected}
-        onClick={onSelect}
-        onMouseDown={ev => { if (ev.shiftKey) ev.preventDefault() }}
-        className={cn(
-            "group relative w-full px-6 pb-1 pt-1 flex flex-row gap-3 cursor-default",
-            selected ? "bg-primary/10" : mentioned ? "bg-primary/15 hover:bg-primary/20" : "hover:bg-black/5",
-            mentioned && "shadow-[inset_3px_0_0_var(--primary)]"
-        )}
+function MessageItem({
+  compact = false,
+  message,
+  selected = false,
+  selectedCount = 0,
+  viewerId,
+  memberNames,
+  onSelect,
+  onToggleSelect,
+  onClearSelection,
+  onDelete,
+  onReply,
+}: {
+  compact?: boolean
+  message: MessageView
+  selected?: boolean
+  selectedCount?: number
+  viewerId?: string
+  memberNames: Map<string, string>
+  onSelect?: (ev: React.MouseEvent) => void
+  onToggleSelect?: () => void
+  onClearSelection?: () => void
+  onDelete?: () => void
+  onReply?: () => void
+}) {
+  const mentioned =
+    !!viewerId && !!message.content?.mentions?.includes(viewerId)
+  return (
+    <div
+      id={`message-${message.id}`}
+      data-selected={selected}
+      onClick={onSelect}
+      onMouseDown={(ev) => {
+        if (ev.shiftKey) ev.preventDefault()
+      }}
+      className={cn(
+        "group relative flex w-full cursor-default flex-row gap-3 px-6 pt-1 pb-1",
+        selected
+          ? "bg-primary/10"
+          : mentioned
+            ? "bg-primary/15 hover:bg-primary/20"
+            : "hover:bg-black/5",
+        mentioned && "shadow-[inset_3px_0_0_var(--primary)]"
+      )}
     >
-        <MessageToolbar selected={selected} selectedCount={selectedCount} onToggle={onToggleSelect} onClear={onClearSelection} onDelete={onDelete} onReply={onReply} />
-        {compact
-            ? <div className="w-10 shrink-0 mt-0.5 text-center text-[10px] leading-5 text-muted-foreground opacity-0 group-hover:opacity-100">
-                <MessageTime date={message.createdAt} clock />
-            </div>
-            : <div className="h-10 w-10 rounded-md border bg-muted mt-0.5 flex flex-col items-center justify-center overflow-hidden">
-                {message.sentBy?.profilePicture ? <img src={message.sentBy.profilePicture} /> : <User size={20} />}
-            </div>}
-        <div className="flex flex-col">
-            {message.inReplyToId != null && <ReplyPreview reply={message.inReplyTo} memberNames={memberNames} />}
-            {!compact && <div className="flex flex-row items-center gap-2">
-                <div className="font-semibold text-sm">{message.sentBy?.name}</div>
-                <MessageTime date={message.createdAt} className="text-xs text-muted-foreground" />
-            </div>}
-            <div>{message?.content?.blocks?.map((block, index) => {
-                if (block.type == "text") {
-                    return <div key={index} className="whitespace-pre-wrap wrap-break-word"><MessageText text={trimBlankLines(block.content ?? "")} mentions={message.content?.mentions} viewerId={viewerId} memberNames={memberNames} /></div>
-                }
-            })}</div>
+      <MessageToolbar
+        selected={selected}
+        selectedCount={selectedCount}
+        onToggle={onToggleSelect}
+        onClear={onClearSelection}
+        onDelete={onDelete}
+        onReply={onReply}
+      />
+      {compact ? (
+        <div className="mt-0.5 w-10 shrink-0 text-center text-[10px] leading-5 text-muted-foreground opacity-0 group-hover:opacity-100">
+          <MessageTime date={message.createdAt} clock />
         </div>
+      ) : (
+        <div className="mt-0.5 flex h-10 w-10 flex-col items-center justify-center overflow-hidden rounded-md border bg-muted">
+          {message.sentBy?.profilePicture ? (
+            <img src={message.sentBy.profilePicture} />
+          ) : (
+            <User size={20} />
+          )}
+        </div>
+      )}
+      <div className="flex flex-col">
+        {message.inReplyToId != null && (
+          <ReplyPreview reply={message.inReplyTo} memberNames={memberNames} />
+        )}
+        {!compact && (
+          <div className="flex flex-row items-center gap-2">
+            <div className="text-sm font-semibold">{message.sentBy?.name}</div>
+            <MessageTime
+              date={message.createdAt}
+              className="text-xs text-muted-foreground"
+            />
+          </div>
+        )}
+        <div>
+          {message?.content?.blocks?.map((block, index) => {
+            if (block.type == "text") {
+              return (
+                <div
+                  key={index}
+                  className="wrap-break-word whitespace-pre-wrap"
+                >
+                  <MessageText
+                    text={trimBlankLines(block.content ?? "")}
+                    mentions={message.content?.mentions}
+                    viewerId={viewerId}
+                    memberNames={memberNames}
+                  />
+                </div>
+              )
+            }
+          })}
+        </div>
+      </div>
     </div>
+  )
 }
 
 function shouldCompact(prev: MessageView | undefined, message: MessageView) {
-    if (message.inReplyToId) return false
-    if (!prev || prev.sentById !== message.sentById) return false
-    return new Date(message.createdAt).getTime() - new Date(prev.createdAt).getTime() < 3600000
+  if (message.inReplyToId) return false
+  if (!prev || prev.sentById !== message.sentById) return false
+  return (
+    new Date(message.createdAt).getTime() - new Date(prev.createdAt).getTime() <
+    3600000
+  )
 }
 
-function MessageTime({ date, clock = false, className }: { date: Date | string, clock?: boolean, className?: string }) {
-    const now = useNow()
-    const value = new Date(date)
-    return <time
-        dateTime={value.toISOString()}
-        title={value.toLocaleString([], { dateStyle: "full", timeStyle: "medium" })}
-        className={className}
+function MessageTime({
+  date,
+  clock = false,
+  className,
+}: {
+  date: Date | string
+  clock?: boolean
+  className?: string
+}) {
+  const now = useNow()
+  const value = new Date(date)
+  return (
+    <time
+      dateTime={value.toISOString()}
+      title={value.toLocaleString([], {
+        dateStyle: "full",
+        timeStyle: "medium",
+      })}
+      className={className}
     >
-        {clock ? formatClock(value) : formatMessageTime(value, now)}
+      {clock ? formatClock(value) : formatMessageTime(value, now)}
     </time>
+  )
 }
 
-function MessageToolbar({selected, selectedCount, onToggle, onClear, onDelete, onReply}: {selected: boolean, selectedCount: number, onToggle?: () => void, onClear?: () => void, onDelete?: () => void, onReply?: () => void}) {
-    return <div
-        onClick={ev => ev.stopPropagation()}
-        onMouseDown={ev => ev.stopPropagation()}
-        className="absolute -top-4 right-6 z-10 flex flex-row items-center gap-0.5 rounded-md border bg-background p-0.5 shadow-sm opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto"
+function MessageToolbar({
+  selected,
+  selectedCount,
+  onToggle,
+  onClear,
+  onDelete,
+  onReply,
+}: {
+  selected: boolean
+  selectedCount: number
+  onToggle?: () => void
+  onClear?: () => void
+  onDelete?: () => void
+  onReply?: () => void
+}) {
+  return (
+    <div
+      onClick={(ev) => ev.stopPropagation()}
+      onMouseDown={(ev) => ev.stopPropagation()}
+      className="pointer-events-none absolute -top-4 right-6 z-10 flex flex-row items-center gap-0.5 rounded-md border bg-background p-0.5 opacity-0 shadow-sm group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100"
     >
-        {onReply && <Button size={"icon-sm"} variant={"ghost"} title="Reply" onClick={onReply}>
-            <CornerUpLeft />    
-        </Button>}
-        {onDelete && <Button size={"icon-sm"} variant={"ghost"} title={selected && selectedCount > 1 ? `Delete ${selectedCount} messages` : `Delete message`} className={"text-destructive"} onClick={onDelete}>
-            <Trash2 />
-        </Button>}
-        <Button size={"icon-sm"} variant={"ghost"} title={selected ? "Deselect" : "Select"} onClick={onToggle}>
-            <SquareDashed className={selected ? "text-primary" : undefined} />
+      {onReply && (
+        <Button
+          size={"icon-sm"}
+          variant={"ghost"}
+          title="Reply"
+          onClick={onReply}
+        >
+          <CornerUpLeft />
         </Button>
-        {selectedCount > 0 && <Button size={"icon-sm"} variant={"ghost"} title="Clear selection" onClick={onClear}>
-            <SquareDashedX />    
-        </Button>}
+      )}
+      {onDelete && (
+        <Button
+          size={"icon-sm"}
+          variant={"ghost"}
+          title={
+            selected && selectedCount > 1
+              ? `Delete ${selectedCount} messages`
+              : `Delete message`
+          }
+          className={"text-destructive"}
+          onClick={onDelete}
+        >
+          <Trash2 />
+        </Button>
+      )}
+      <Button
+        size={"icon-sm"}
+        variant={"ghost"}
+        title={selected ? "Deselect" : "Select"}
+        onClick={onToggle}
+      >
+        <SquareDashed className={selected ? "text-primary" : undefined} />
+      </Button>
+      {selectedCount > 0 && (
+        <Button
+          size={"icon-sm"}
+          variant={"ghost"}
+          title="Clear selection"
+          onClick={onClear}
+        >
+          <SquareDashedX />
+        </Button>
+      )}
     </div>
+  )
 }
 
-function ReplyPreview({ reply, memberNames }: { reply?: MessageView["inReplyTo"], memberNames: Map<string, string> }) {
-    const text = plainMentions(reply?.content?.blocks?.find(block => block.type === "text")?.content ?? "", memberNames)
-    return <div
-        onClick={ev => {
-            if (!reply) return
-            ev.stopPropagation()
-            document.getElementById(`message-${reply.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })
-        }}
-        className={cn("mb-0.5 flex flex-row items-center gap-1.5 text-xs text-muted-foreground", reply && "cursor-pointer hover:text-foreground")}
+function ReplyPreview({
+  reply,
+  memberNames,
+}: {
+  reply?: MessageView["inReplyTo"]
+  memberNames: Map<string, string>
+}) {
+  const text = plainMentions(
+    reply?.content?.blocks?.find((block) => block.type === "text")?.content ??
+      "",
+    memberNames
+  )
+  return (
+    <div
+      onClick={(ev) => {
+        if (!reply) return
+        ev.stopPropagation()
+        document
+          .getElementById(`message-${reply.id}`)
+          ?.scrollIntoView({ behavior: "smooth", block: "center" })
+      }}
+      className={cn(
+        "mb-0.5 flex flex-row items-center gap-1.5 text-xs text-muted-foreground",
+        reply && "cursor-pointer hover:text-foreground"
+      )}
     >
-        <CornerUpLeft className="size-3 shrink-0" />
-        {reply
-            ? <><span className="font-medium">{reply.sentBy?.name}</span><span className="max-w-96 truncate">{text}</span></>
-            : <span className="italic">Original message was deleted</span>}
+      <CornerUpLeft className="size-3 shrink-0" />
+      {reply ? (
+        <>
+          <span className="font-medium">{reply.sentBy?.name}</span>
+          <span className="max-w-96 truncate">{text}</span>
+        </>
+      ) : (
+        <span className="italic">Original message was deleted</span>
+      )}
     </div>
+  )
 }
 
-const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+const escapeRegExp = (value: string) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
-function MessageText({ text, mentions, viewerId, memberNames }: { text: string, mentions?: string[], viewerId?: string, memberNames: Map<string, string> }) {
-    if (!mentions?.length) return <>{text}</>
-    return <>{text.split(/(<@[0-9a-fA-F-]{36}>)/g).map((part, index) => {
+function MessageText({
+  text,
+  mentions,
+  viewerId,
+  memberNames,
+}: {
+  text: string
+  mentions?: string[]
+  viewerId?: string
+  memberNames: Map<string, string>
+}) {
+  if (!mentions?.length) return <>{text}</>
+  return (
+    <>
+      {text.split(/(<@[0-9a-fA-F-]{36}>)/g).map((part, index) => {
         const id = /^<@([0-9a-fA-F-]{36})>$/.exec(part)?.[1]
         if (!id || !mentions.includes(id)) return part
-        return <span key={index} className={cn("rounded px-0.5 font-medium", id === viewerId ? "bg-primary text-primary-foreground" : "bg-primary/20 text-primary")}>
+        return (
+          <span
+            key={index}
+            className={cn(
+              "rounded px-0.5 font-medium",
+              id === viewerId
+                ? "bg-primary text-primary-foreground"
+                : "bg-primary/20 text-primary"
+            )}
+          >
             @{memberNames.get(id) ?? "unknown"}
-        </span>
-    })}</>
+          </span>
+        )
+      })}
+    </>
+  )
 }
 
-const plainMentions = (text: string, names: Map<string, string>) => text.replace(/<@([0-9a-fA-F-]{36})>/g, (_, id: string) => `@${names.get(id) ?? "unknown"}`)
+const plainMentions = (text: string, names: Map<string, string>) =>
+  text.replace(
+    /<@([0-9a-fA-F-]{36})>/g,
+    (_, id: string) => `@${names.get(id) ?? "unknown"}`
+  )
 
-const encodeMentions = (text: string, mentions: { id: string, name: string }[]) => {
-    if (!mentions.length) return text
-    const ids = new Map<string, string[]>()
-    mentions.forEach(m => ids.set(m.name, [...(ids.get(m.name) ?? []), m.id]))
-    const names = [...ids.keys()].sort((a, b) => b.length - a.length).map(escapeRegExp)
-    return text.replace(new RegExp(`@(${names.join("|")})`, "g"), (_, name: string) => {
-        const queue = ids.get(name)!
-        return `<@${queue.length > 1 ? queue.shift() : queue[0]}>`
-    })
+const encodeMentions = (
+  text: string,
+  mentions: { id: string; name: string }[]
+) => {
+  if (!mentions.length) return text
+  const ids = new Map<string, string[]>()
+  mentions.forEach((m) => ids.set(m.name, [...(ids.get(m.name) ?? []), m.id]))
+  const names = [...ids.keys()]
+    .sort((a, b) => b.length - a.length)
+    .map(escapeRegExp)
+  return text.replace(
+    new RegExp(`@(${names.join("|")})`, "g"),
+    (_, name: string) => {
+      const queue = ids.get(name)!
+      return `<@${queue.length > 1 ? queue.shift() : queue[0]}>`
+    }
+  )
 }

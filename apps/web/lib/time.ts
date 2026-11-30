@@ -1,13 +1,13 @@
-"use client";
+"use client"
 
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react"
 
 const listeners = new Set<() => void>()
 let timer: ReturnType<typeof setInterval> | undefined
 
 function subscribe(listener: () => void) {
   listeners.add(listener)
-  if (!timer) timer = setInterval(() => listeners.forEach(l => l()), 15000)
+  if (!timer) timer = setInterval(() => listeners.forEach((l) => l()), 15000)
   return () => {
     listeners.delete(listener)
     if (!listeners.size && timer) {
@@ -20,7 +20,7 @@ function subscribe(listener: () => void) {
 const currentMinute = () => Math.floor(Date.now() / 60000) * 60000
 
 export function useNow() {
-  return useSyncExternalStore(subscribe, currentMinute, currentMinute);
+  return useSyncExternalStore(subscribe, currentMinute, currentMinute)
 }
 
 export function formatClock(date: Date) {
@@ -39,7 +39,8 @@ export function formatMessageTime(date: Date, now: number) {
 
   if (days <= 0) return `Today at ${time}`
   if (days === 1) return `Yesterday at ${time}`
-  if (days < 7) return `${date.toLocaleDateString([], { weekday: "short" })} ${time}`
+  if (days < 7)
+    return `${date.toLocaleDateString([], { weekday: "short" })} ${time}`
   const sameYear = new Date(now).getFullYear() === date.getFullYear()
   return `${date.toLocaleDateString([], { month: "short", day: "numeric", year: sameYear ? undefined : "numeric" })} ${time}`
 }
