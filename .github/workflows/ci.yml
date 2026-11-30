@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+  NEXT_PUBLIC_APP_ID: ci
+  NEXT_PUBLIC_KEYSTONE_URL: https://keystoneapi.qplus.cloud
+  NEXT_PUBLIC_KEYSTONE_FRONTEND_URL: https://keystone.qplus.cloud
+
+jobs:
+  check:
+    name: Lint, typecheck, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      
+      - name: Cache Turbo
+        uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-
+      
+      - run: bun install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: bunx prisma generate --config prisma7.config.ts
+        working-directory: packages/backend
+      
+      - run: bun run lint
+      - run: bun run typecheck
+      - run: bun run build
+  
+  format:
+    name: Prettier
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      
+      - run: bun install --frozen-lockfile
+
+      - run: bunx prettier --check "apps/**/*.{ts,tsx}" "packages/**/*.{ts,tsx}"
