@@ -1,5 +1,12 @@
 export const DEFAULT_REACTIONS = ["👍", "👀", "🆗"]
 
+export const encodeEmoji = (emoji: string) =>
+  Array.from(emoji, (c) => c.codePointAt(0)!.toString(16)).join("-")
+export const decodeEmoji = (key: string) =>
+  /^[0-9a-f]+(-[0-9a-f]+)*$/.test(key)
+    ? String.fromCodePoint(...key.split("-").map((h) => parseInt(h, 16)))
+    : key
+
 function read(): Record<string, number> {
   try {
     return JSON.parse(localStorage.getItem("clatter:reaction-usage") ?? "{}")
@@ -9,8 +16,13 @@ function read(): Record<string, number> {
 }
 
 export function topReactions(count = 3) {
-  const ranked = Object.entries(read()).sort((a, b) => b[1] - a[1]).map(([emoji]) => emoji)
-  return [...ranked, ...DEFAULT_REACTIONS.filter(emoji => !ranked.includes(emoji))].slice(0, count)
+  const ranked = Object.entries(read())
+    .sort((a, b) => b[1] - a[1])
+    .map(([emoji]) => emoji)
+  return [
+    ...ranked,
+    ...DEFAULT_REACTIONS.filter((emoji) => !ranked.includes(emoji)),
+  ].slice(0, count)
 }
 
 export function recordReaction(emoji: string) {

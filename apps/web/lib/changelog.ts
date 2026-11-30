@@ -24,7 +24,8 @@ const entries: ChangelogEntry[] = [
         text: "Directory now sorts in user presence, then alphabetical order",
       },
       { type: "added", text: "Icons for roles" },
-      { type: "added", text: "Ads" }
+      { type: "added", text: "Ads" },
+      { type: "added", text: "Reactions" },
     ],
   },
   {

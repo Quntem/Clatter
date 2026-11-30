@@ -487,7 +487,9 @@ export const workspaceRouter = t.router({
     }),
 
   invite: authProcedure
-    .input(z.object({ email: z.string().max(LIMITS.email), workspaceId: z.string() }))
+    .input(
+      z.object({ email: z.string().max(LIMITS.email), workspaceId: z.string() })
+    )
     .mutation(async (opts) => {
       const workspace = await prisma.workspace.findUnique({
         where: {
