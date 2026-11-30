@@ -156,6 +156,7 @@ export default function ({
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             onClick={() => {
+                              if (!workspace.data) return
                               createWorkspace
                                 .mutateAsync({
                                   workspaceId: workspace.data.id,
