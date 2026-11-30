@@ -18,7 +18,8 @@ const entries: ChangelogEntry[] = [
     changes: [
       { type: "added", text: "Dynamic page titles" },
       { type: "fixed", text: "Sidebar menu button animation conflicts" },
-      { type: "added", text: "User presence" }
+      { type: "added", text: "User presence" },
+      { type: "changed", text: "Directory now sorts in user presence, then alphabetical order" }
     ],
   },
   {

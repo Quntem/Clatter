@@ -6,16 +6,18 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@workspace/ui/components/item";
 import { Separator } from "@workspace/ui/components/separator";
 import { BookUserIcon, CheckIcon, MessageSquareIcon, MoreVerticalIcon, UserIcon, UserPlusIcon, XIcon } from "lucide-react";
-import { use, useEffect, useState } from "react";
+import { use, useEffect, useMemo, useState } from "react";
 import { useMembership, useReadyNavigation, useWorkspace } from "@/lib/queries";
 import { usePageTitle } from "@/lib/pageTitle";
 import { PresenceDot } from "@/components/client/PresenceDot";
+import { presenceOrder } from "@/lib/presence";
 
 export default function({params}: {params: Promise<{workspaceslug: string}>}) {
     const {workspaceslug} = use(params)
     const nav = useReadyNavigation()
     const workspace = useWorkspace(workspaceslug)
     usePageTitle("Directory", workspace.data?.name)
+    const members = useMemo(() => [...(workspace.data?.memberships ?? [])].sort((a, b) => presenceOrder[a.presence] - presenceOrder[b.presence] || a.name.localeCompare(b.name, undefined, { sensitivity: "base" })), [workspace.data?.memberships])
     const { refetch } = workspace
     useEffect(() => {
         const interval = setInterval(() => refetch(), 30000)
@@ -53,7 +55,7 @@ export default function({params}: {params: Promise<{workspaceslug: string}>}) {
         <div className="flex-1 p-4">
             <div className={"max-w-[70%] mx-auto"}>
                 <ItemGroup className="gap-0 rounded-xl! border overflow-hidden">
-                    {workspace.data?.memberships.map((item, index) => {
+                    {members.map((item, index) => {
                         return <div key={index}>
                             {index !== 0 && <Separator />}
                             <Item className="hover:bg-foreground/5 rounded-none py-1 flex">
