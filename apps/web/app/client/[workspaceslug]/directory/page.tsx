@@ -9,7 +9,7 @@ import { BookUserIcon, CheckIcon, MessageSquareIcon, MoreVerticalIcon, UserIcon,
 import { use, useEffect, useState } from "react";
 import { useMembership, useReadyNavigation, useWorkspace } from "@/lib/queries";
 import { usePageTitle } from "@/lib/pageTitle";
-import { presenceLabel } from "@/lib/presence";
+import { PresenceDot } from "@/components/client/PresenceDot";
 
 export default function({params}: {params: Promise<{workspaceslug: string}>}) {
     const {workspaceslug} = use(params)
@@ -60,12 +60,14 @@ export default function({params}: {params: Promise<{workspaceslug: string}>}) {
                                 <ItemMedia variant={"icon"} className="pt-1.5">
                                     <UserIcon />
                                 </ItemMedia>
-                                <ItemContent className="flex flex-row">
+                                <ItemContent className="flex flex-row gap-2">
                                     <ItemTitle>
-                                        {item.name}:
+                                        {item.name}
                                     </ItemTitle>
                                     <ItemDescription>
-                                        {item.deactivated ? "Deactivated" : `${presenceLabel[item.presence]} • ${item.role}`}
+                                        {item.deactivated ? "Deactivated" : <span className="inline-flex items-center gap-1.5">
+                                            <PresenceDot presence={item.presence} />{item.role}
+                                        </span>}
                                     </ItemDescription>
                                 </ItemContent>
                                 <ItemActions>
