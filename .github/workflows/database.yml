@@ -1,0 +1,71 @@
+name: Database
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/backend/prisma/**"
+      - "packages/backend/prisma7.config.ts"
+      - "packages/backend/package.json"
+      - ".github/workflows/database.yml"
+  pull_request:
+    paths:
+      - "packages/backend/prisma/**"
+      - "packages/backend/prisma7.config.ts"
+      - "packages/backend/package.json"
+      - ".github/workflows/database.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  migrations:
+    name: Migrations match schema
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: clatter
+          POSTGRES_PASSWORD: clatter
+          POSTGRES_DB: clatter
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U clatter"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://clatter:clatter@localhost:5432/clatter
+    defaults:
+      run:
+        working-directory: packages/backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      
+      - run: bun install --frozen-lockfile
+        working-directory: .
+      
+      - name: Validate schema
+        run: bunx prisma validate --config prisma7.config.ts
+
+      - name: Apply migrations to empty database
+        run: bunx prisma migrate deploy --config prisma7.config.ts
+
+      - name: Check for schema drift
+        run: >-
+          bunx prisma migrate diff
+          --config prisma7.config.ts
+          --from-config-datasource
+          --to-schema prisma/schema.prisma
+          --exit-code
