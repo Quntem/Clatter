@@ -10,7 +10,7 @@ import { InviteUserDialog } from "@/components/client/inviteUserDialog";
 import { Empty, EmptyContent, EmptyDescription, EmptyMedia, EmptyTitle } from "@workspace/ui/components/empty"
 import { CreateChannelDialog } from "@/createChannelDialog";
 import { UserSettingsDialog } from "@/components/client/userSettings";
-import { useMembership, useReadyNavigation, useWorkspace } from "@/lib/queries";
+import { useMembership, useReadyNavigation, useWorkspace, useWorkspaceHeartbeat } from "@/lib/queries";
 import { useApplyWorkspaceTheme } from "@/lib/workspaceTheme";
 import { usePageTitle } from "@/lib/pageTitle";
 
@@ -35,6 +35,7 @@ export default function WorkspaceLayout({children, params}: {children: React.Rea
     const nav = useReadyNavigation()
     const membership = useMembership(workspace.data?.id)
     useApplyWorkspaceTheme(workspaceslug)
+    useWorkspaceHeartbeat(workspace.data?.id)
     usePageTitle(workspace.isError || membership.isError ? "Unknown" : false)
     if (workspace.isError || membership.isError) {
         const error = workspace.error ?? membership.error

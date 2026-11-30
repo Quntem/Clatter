@@ -6,15 +6,21 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@workspace/ui/components/item";
 import { Separator } from "@workspace/ui/components/separator";
 import { BookUserIcon, CheckIcon, MessageSquareIcon, MoreVerticalIcon, UserIcon, UserPlusIcon, XIcon } from "lucide-react";
-import { use, useState } from "react";
+import { use, useEffect, useState } from "react";
 import { useMembership, useReadyNavigation, useWorkspace } from "@/lib/queries";
 import { usePageTitle } from "@/lib/pageTitle";
+import { presenceLabel } from "@/lib/presence";
 
 export default function({params}: {params: Promise<{workspaceslug: string}>}) {
     const {workspaceslug} = use(params)
     const nav = useReadyNavigation()
     const workspace = useWorkspace(workspaceslug)
     usePageTitle("Directory", workspace.data?.name)
+    const { refetch } = workspace
+    useEffect(() => {
+        const interval = setInterval(() => refetch(), 30000)
+        return () => clearInterval(interval)
+    }, [refetch])
     const [inviteUserDialogOpen, setInviteUserDialogOpen] = useState(false)
     const membership = useMembership(workspace.data?.id)
     const createWorkspace = trpc.channel.createOrGetDirectMessage.useMutation()
@@ -59,7 +65,7 @@ export default function({params}: {params: Promise<{workspaceslug: string}>}) {
                                         {item.name}:
                                     </ItemTitle>
                                     <ItemDescription>
-                                        {item.deactivated ? "Deactivated" : `${item.status} • ${item.role}`}
+                                        {item.deactivated ? "Deactivated" : `${presenceLabel[item.presence]} • ${item.role}`}
                                     </ItemDescription>
                                 </ItemContent>
                                 <ItemActions>

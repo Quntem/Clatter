@@ -256,8 +256,6 @@ export default function({params}: {params: Promise<{workspaceslug: string, chann
                     <Eye size={12} /> {seenBy.length > 3 ? `${seenBy.slice(0, 3).join(", ")} +${seenBy.length - 3}` : seenBy.join(", ")}
                 </div>}
             </div>
-            {/* <MessageItem />
-            <MessageItem compact /> */}
         </div>
         <div className={`relative w-full p-6 pt-0 ${!ready || isMember ? "" : " border-t"}`}>
             {mentionOptions.length > 0 && <div onMouseDown={ev => ev.preventDefault()} className="absolute bottom-full left-6 z-20 mb-1 w-64 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md">
@@ -306,9 +304,6 @@ export default function({params}: {params: Promise<{workspaceslug: string, chann
                     }
                 }} rows={1} placeholder={`Message ${channelTitle}`} />
                 <InputGroupAddon className="flex flex-row" align={"block-end"}>
-                    {/* <Button size="icon-sm">
-                        <PlusIcon />
-                    </Button> */}
                     <Popover>
                         <PopoverTrigger render={<Button size="icon-sm" variant={"ghost"}>
                             <SmileIcon />
@@ -435,10 +430,8 @@ function MessageItem({compact=false, message, selected=false, selectedCount=0, v
             {!compact && <div className="flex flex-row items-center gap-2">
                 <div className="font-semibold text-sm">{message.sentBy?.name}</div>
                 <MessageTime date={message.createdAt} className="text-xs text-muted-foreground" />
-                {/* <CrownIcon size="12" /> */}
             </div>}
             <div>{message?.content?.blocks?.map((block, index) => {
-                console.log(block)
                 if (block.type == "text") {
                     return <div key={index} className="whitespace-pre-wrap wrap-break-word"><MessageText text={trimBlankLines(block.content ?? "")} mentions={message.content?.mentions} viewerId={viewerId} memberNames={memberNames} /></div>
                 }

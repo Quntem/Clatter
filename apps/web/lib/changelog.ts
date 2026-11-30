@@ -17,7 +17,8 @@ const entries: ChangelogEntry[] = [
     title: "Third alpha build",
     changes: [
       { type: "added", text: "Dynamic page titles" },
-      { type: "fixed", text: "Sidebar menu button animation conflicts" }
+      { type: "fixed", text: "Sidebar menu button animation conflicts" },
+      { type: "added", text: "User presence" }
     ],
   },
   {

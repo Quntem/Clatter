@@ -4,6 +4,13 @@ import { email, z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { ChannelVisibility } from "../generated/prisma/enums";
 
+function presenceOf(member: { status: string, lastSeen: Date, deactivated: boolean }, isSelf: boolean) {
+    {/* TODO: add appear offline, adding this line just for the future */}
+    if (member.deactivated || member.status === "appearOffline") return "offline" as const
+    if (!isSelf && Date.now() - member.lastSeen.getTime() > 90000) return "offline" as const
+    return member.status === "away" ? "away" as const : member.status === "busy" ? "busy" as const : "online" as const
+}
+
 export const workspaceRouter = t.router({
     list: authProcedure
         .query(async (opts) => {
@@ -227,6 +234,10 @@ export const workspaceRouter = t.router({
 
             return {
                 ...workspace,
+                memberships: workspace.memberships.map(member => ({
+                    ...member,
+                    presence: presenceOf(member, member.userId === opts.ctx.user.id)
+                })),
                 channels: [...channels, ...joinedConnectedChannels],
                 availableChannels: [...availableChannels, ...availableConnectedChannels]
             };
@@ -473,6 +484,21 @@ export const workspaceRouter = t.router({
             })
 
             return update
+        }),
+
+    heartbeat: authProcedure
+        .input(z.object({workspaceId: z.string()}))
+        .mutation(async (opts) => {
+            await prisma.workspaceMembership.updateMany({
+                where: {
+                    userId: opts.ctx.user.id,
+                    workspaceId: opts.input.workspaceId,
+                    deactivated: false
+                },
+                data: {
+                    lastSeen: new Date()
+                }
+            })
         }),
 
     getMembership: authProcedure

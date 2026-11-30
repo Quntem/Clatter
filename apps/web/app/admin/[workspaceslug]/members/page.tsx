@@ -9,6 +9,7 @@ import { InviteUserDialog } from "@/components/client/inviteUserDialog";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@workspace/ui/components/dropdown-menu";
 import { DEV_AUTH_ENABLED } from "@/lib/devAuth";
 import { AddTestUserDialog } from "@/components/client/addTestUserDialog";
+import { presenceLabel } from "@/lib/presence";
 
 export default function AdminHome({params}: {params: Promise<{workspaceslug: string}>}) {
     const {workspaceslug} = use(params)
@@ -61,7 +62,7 @@ export default function AdminHome({params}: {params: Promise<{workspaceslug: str
                                 {item.role}
                             </TableCell>
                             <TableCell>
-                                {item.status}
+                                {presenceLabel[item.presence]}
                             </TableCell>
                             <TableCell>
                                 {item.deactivated ? "Deactivated" : "Active"}

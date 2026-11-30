@@ -6,7 +6,7 @@ import type { UseTRPCQueryResult } from "@trpc/react-query/shared";
 import type { AppRouter, RouterOutputs } from "@workspace/backend/router";
 import { trpc } from "./trpc";
 import { useRouter } from "next/navigation";
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { getLastChannel } from "./lastChannel";
 import { beginNav, navLoaded } from "./debug";
 
@@ -22,6 +22,23 @@ export function useMembership(workspaceId: string | undefined): QueryResult<Rout
 
 export function useChannel(channelId: string): QueryResult<RouterOutputs["channel"]["get"]> {
   return trpc.channel.get.useQuery({id: channelId}, { staleTime: 5000 })
+}
+
+export function useWorkspaceHeartbeat(workspaceId: string | undefined) {
+  const { mutate } = trpc.workspace.heartbeat.useMutation()
+  useEffect(() => {
+    if (!workspaceId) return
+    const beat = () => {
+      if (!document.hidden) mutate({ workspaceId })
+    }
+    beat()
+    const interval = setInterval(beat, 30000)
+    document.addEventListener("visibilitychange", beat)
+    return () => {
+      clearInterval(interval)
+      document.removeEventListener("visibilitychange", beat)
+    }
+  }, [workspaceId, mutate])
 }
 
 let navToken = 0
