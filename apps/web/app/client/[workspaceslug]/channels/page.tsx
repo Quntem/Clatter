@@ -8,10 +8,12 @@ import { Separator } from "@workspace/ui/components/separator";
 import { HandshakeIcon, HashIcon, LockIcon, MoreVerticalIcon, PlusIcon } from "lucide-react";
 import { use, useState } from "react";
 import { useMembership, useReadyNavigation, useWorkspace } from "@/lib/queries";
+import { usePageTitle } from "@/lib/pageTitle";
 
 export default function({params}: {params: Promise<{workspaceslug: string}>}) {
     const {workspaceslug} = use(params)
     const workspace = useWorkspace(workspaceslug)
+    usePageTitle("Channels", workspace.data?.name)
     const [createChannelDialogOpen, setCreateChannelDialogOpen] = useState(false)
     const membership = useMembership(workspace.data?.id)
     const nav = useReadyNavigation()

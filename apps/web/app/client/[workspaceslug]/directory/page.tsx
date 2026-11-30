@@ -8,11 +8,13 @@ import { Separator } from "@workspace/ui/components/separator";
 import { BookUserIcon, CheckIcon, MessageSquareIcon, MoreVerticalIcon, UserIcon, UserPlusIcon, XIcon } from "lucide-react";
 import { use, useState } from "react";
 import { useMembership, useReadyNavigation, useWorkspace } from "@/lib/queries";
+import { usePageTitle } from "@/lib/pageTitle";
 
 export default function({params}: {params: Promise<{workspaceslug: string}>}) {
     const {workspaceslug} = use(params)
     const nav = useReadyNavigation()
     const workspace = useWorkspace(workspaceslug)
+    usePageTitle("Directory", workspace.data?.name)
     const [inviteUserDialogOpen, setInviteUserDialogOpen] = useState(false)
     const membership = useMembership(workspace.data?.id)
     const createWorkspace = trpc.channel.createOrGetDirectMessage.useMutation()

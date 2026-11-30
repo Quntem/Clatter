@@ -12,6 +12,7 @@ import { CreateChannelDialog } from "@/createChannelDialog";
 import { UserSettingsDialog } from "@/components/client/userSettings";
 import { useMembership, useReadyNavigation, useWorkspace } from "@/lib/queries";
 import { useApplyWorkspaceTheme } from "@/lib/workspaceTheme";
+import { usePageTitle } from "@/lib/pageTitle";
 
 export default function WorkspaceLayout({children, params}: {children: React.ReactNode, params: Promise<{workspaceslug: string}>}) {
     const router = useRouter()
@@ -25,6 +26,7 @@ export default function WorkspaceLayout({children, params}: {children: React.Rea
     const nav = useReadyNavigation()
     const membership = useMembership(workspace.data?.id)
     useApplyWorkspaceTheme(workspaceslug)
+    usePageTitle(workspace.isError || membership.isError ? "Unknown" : false)
     if (workspace.isError || membership.isError) {
         const error = workspace.error ?? membership.error
         const noAccess = error?.data?.code === "UNAUTHORIZED" || error?.data?.code === "FORBIDDEN"

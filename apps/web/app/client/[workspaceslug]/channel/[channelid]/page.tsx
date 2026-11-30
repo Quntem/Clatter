@@ -12,6 +12,7 @@ import { setLastChannel } from "@/lib/lastChannel";
 import { formatClock, formatMessageTime, useNow } from "@/lib/time";
 import { cn } from "@workspace/ui/lib/utils";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog";
+import { usePageTitle } from "@/lib/pageTitle";
 
 export default function({params}: {params: Promise<{workspaceslug: string, channelid: string}>}) {
     const { workspaceslug, channelid } = use(params)
@@ -164,6 +165,7 @@ export default function({params}: {params: Promise<{workspaceslug: string, chann
         return () => window.removeEventListener("keydown", onKeyDown)
     })
     const channelTitle = !channel.data || channel.isPlaceholderData ? "" : channel.data.visibility !== "DIRECT" ? "#" + channel.data.name : (channel.data.members.filter(item => item.userId !== membership.data?.id)[0]?.membership.name ?? "")
+    usePageTitle(channelTitle, workspace.data?.name)
     const removeMessages = (ids: string[]) => {
         const removed = new Set(ids)
         const detach = <T extends { inReplyToId?: string | null }>(item: T) => item.inReplyToId && removed.has(item.inReplyToId) ? { ...item, inReplyToId: null, inReplyTo: null } : item

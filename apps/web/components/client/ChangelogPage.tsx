@@ -1,6 +1,7 @@
 "use client"
 
 import { changelog, ChangeType, formatVersion } from "@/lib/changelog"
+import { usePageTitle } from "@/lib/pageTitle"
 import { Button } from "@workspace/ui/components/button"
 import { ScrollText } from "lucide-react"
 
@@ -29,6 +30,7 @@ function formatDate(date: string) {
 }
 
 export function ChangelogPage() {
+  usePageTitle("Changelog")
   return <div className="flex flex-col w-full h-full">
     <div className="h-12.5 w-full border-b px-2 flex flex-row items-center shrink-0">
       <Button variant={"ghost"}>
