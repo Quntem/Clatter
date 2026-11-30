@@ -24,6 +24,7 @@ import {
   PlusIcon,
   Send,
   SmileIcon,
+  SmilePlus,
   SquareDashed,
   SquareDashedX,
   Trash2,
@@ -52,6 +53,7 @@ import {
 } from "@workspace/ui/components/dialog"
 import { usePageTitle } from "@/lib/pageTitle"
 import { LIMITS } from "@workspace/backend/limits"
+import { DEFAULT_REACTIONS, recordReaction, topReactions } from "@/lib/reactionUsage"
 
 export default function ({
   params,
@@ -292,6 +294,23 @@ export default function ({
       current.filter((item) => !removed.has(item.id))
     )
   }
+  const applyReactions = (messageId: string, reactions: Record<string, string[]>) => {
+    const patch = <T extends { id: string }>(item: T) => item.id === messageId ? { ...item, reactions } : item
+    utils.channel.get.setData({id: channelid}, old => old && { ...old, messages: old.messages.map(patch) })
+    setLiveMessages(current => current.map(patch))
+  }
+  const toggleReactionMutation = trpc.channel.toggleReaction.useMutation({
+    onSuccess: (res, vars) => applyReactions(vars.messageId, res.reactions),
+    onError: (err) => console.error("reaction failed:", err.message),
+  })
+  const [quickReactions, setQuickReactions] = useState(DEFAULT_REACTIONS)
+  useEffect(() => setQuickReactions(topReactions()), [])
+  const react = (messageId: string, emoji: string) => {
+    const workspaceId = workspace.data?.id
+    if (!workspaceId) return
+    toggleReactionMutation.mutate({workspaceId, channelId: channelid, messageId, emoji})
+    setQuickReactions(recordReaction(emoji))
+  }
   const messagesListen = trpc.channel.listenMessages.useSubscription(
     { channelId: channelid },
     {
@@ -311,6 +330,8 @@ export default function ({
                 ),
               }
           )
+        } else if (event.type === "reaction") {
+          applyReactions(event.messageId, event.reactions)
         } else {
           setLiveMessages((current) => [
             ...current,
@@ -402,6 +423,8 @@ export default function ({
                     }
                   : undefined
               }
+              quickReactions={quickReactions}
+              onReact={isMember ? emoji => react(item.id, emoji) : undefined}
             />
           )
         })}
@@ -616,6 +639,7 @@ type MessageView = {
       name?: string | null
     }
   } | null
+  reactions?: Record<string, string[]> | null
 }
 
 const trimBlankLines = (text: string) =>
@@ -678,6 +702,8 @@ function MessageItem({
   onClearSelection,
   onDelete,
   onReply,
+  quickReactions,
+  onReact,
 }: {
   compact?: boolean
   message: MessageView
@@ -690,7 +716,10 @@ function MessageItem({
   onClearSelection?: () => void
   onDelete?: () => void
   onReply?: () => void
+  quickReactions: string[]
+  onReact?: (emoji: string) => void
 }) {
+  const reactionEntries = Object.entries(message.reactions ?? {}).filter(([, users]) => users.length > 0)
   const mentioned =
     !!viewerId && !!message.content?.mentions?.includes(viewerId)
   return (
@@ -714,6 +743,8 @@ function MessageItem({
       <MessageToolbar
         selected={selected}
         selectedCount={selectedCount}
+        quickReactions={quickReactions}
+        onReact={onReact}
         onToggle={onToggleSelect}
         onClear={onClearSelection}
         onDelete={onDelete}
@@ -764,6 +795,31 @@ function MessageItem({
             }
           })}
         </div>
+        {reactionEntries.length > 0 && (
+          <div className="mt-1 flex flex-row flex-wrap gap-1" onClick={(ev) => ev.stopPropagation()}>
+            {reactionEntries.map(([emoji, users]) => {
+              const mine = !!viewerId && users.includes(viewerId)
+              return (
+                <button
+                  key={emoji}
+                  type="button"
+                  disabled={!onReact}
+                  onClick={() => onReact?.(emoji)}
+                  title={users
+                    .map((id) => memberNames.get(id) ?? "unknown")
+                    .join(", ")}
+                  className={cn(
+                    "flex flex-row items-center gap-1 rounded-full border px-2 py-0.5 text-xs",
+                    mine ? "border-primary bg-primary/10 text-primary" : "bg-muted/50 hover:bg-muted"
+                  )}
+                >
+                  <span>{emoji}</span>
+                  <span>{users.length}</span>
+                </button>
+              )
+            })}
+          </div>
+        )}
       </div>
     </div>
   )
@@ -806,6 +862,8 @@ function MessageTime({
 function MessageToolbar({
   selected,
   selectedCount,
+  quickReactions,
+  onReact,
   onToggle,
   onClear,
   onDelete,
@@ -813,17 +871,56 @@ function MessageToolbar({
 }: {
   selected: boolean
   selectedCount: number
+  quickReactions: string[]
+  onReact?: (emoji: string) => void
   onToggle?: () => void
   onClear?: () => void
   onDelete?: () => void
   onReply?: () => void
 }) {
+  const [pickerOpen, setPickerOpen] = useState(false)
   return (
     <div
       onClick={(ev) => ev.stopPropagation()}
       onMouseDown={(ev) => ev.stopPropagation()}
-      className="pointer-events-none absolute -top-4 right-6 z-10 flex flex-row items-center gap-0.5 rounded-md border bg-background p-0.5 opacity-0 shadow-sm group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100"
+      className={cn("pointer-events-none absolute -top-4 right-6 z-10 flex flex-row items-center gap-0.5 rounded-md border bg-background p-0.5 opacity-0 shadow-sm group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100", pickerOpen && "pointer-events-auto opacity-100")}
     >
+      {onReact && (
+        <>
+          {quickReactions.map((emoji) => (
+            <Button
+              key={emoji}
+              size={"icon-sm"}
+              variant={"ghost"}
+              title={`React with ${emoji}`}
+              onClick={() => onReact(emoji)}
+            >
+              <span className="text-base leading-none">{emoji}</span>
+            </Button>
+          ))}
+          <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
+            <PopoverTrigger render={
+              <Button size={"icon-sm"} variant={"ghost"} title="Add reaction">
+                <SmilePlus />
+              </Button>
+            } />
+            <PopoverContent className={"w-fit p-0"}>
+              <EmojiPicker
+                className="h-85.5"
+                onEmojiSelect={({ emoji }) => {
+                  setPickerOpen(false)
+                  onReact(emoji)
+                }}
+              >
+                <EmojiPickerSearch />
+                <EmojiPickerContent />
+                <EmojiPickerFooter />
+              </EmojiPicker>
+            </PopoverContent>
+          </Popover>
+          <Separator orientation="vertical" className="mx-0.5 h-4" />
+        </>
+      )}
       {onReply && (
         <Button
           size={"icon-sm"}

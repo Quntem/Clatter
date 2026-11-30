@@ -13,6 +13,8 @@ export const LIMITS = {
   displayName: 100,
   email: 254,
   url: 2048,
+  reactionEmoji: 32,
+  reactionsPerMessage: 50,
 }
 
 export function messageWithinLimits(content: any) {

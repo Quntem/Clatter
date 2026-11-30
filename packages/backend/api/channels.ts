@@ -13,6 +13,7 @@ type ChannelEvent =
   | { type: "message"; channelId: string; message: Message }
   | { type: "delete"; channelId: string; messageIds: string[] }
   | { type: "read"; channelId: string; membershipId: string; readAt: Date }
+  | { type: "reaction"; channelId: string; messageId: string; reactions: Record<string, string[]> }
 const replyPreview = {
   select: {
     id: true,
@@ -548,6 +549,85 @@ export const channelsRouter = t.router({
       } satisfies ChannelEvent)
 
       return { deletedIds: messageIds }
+    }),
+
+  toggleReaction: authProcedure
+    .input(z.object({
+      workspaceId: z.string(),
+      channelId: z.string(),
+      messageId: z.string(),
+      emoji: z.string().min(1).max(LIMITS.reactionEmoji)
+    }))
+    .mutation(async (opts) => {
+      const { workspaceId, channelId, messageId, emoji } = opts.input
+
+      const membership = await prisma.workspaceMembership.findUnique({
+        where: {
+          userId_workspaceId: {
+            userId: opts.ctx.user.id,
+            workspaceId
+          }
+        }
+      })
+      if (!membership || membership.deactivated) {
+        throw new TRPCError({ message: "Unauthorized", code: "UNAUTHORIZED" })
+      }
+
+      const inChannel = await prisma.channelMembership.findFirst({
+        where: {
+          channelId,
+          userId: membership.id
+        }
+      })
+      if (!inChannel) {
+        throw new TRPCError({ message: "Unauthorized", code: "UNAUTHORIZED" })
+      }
+
+      const reactions = await prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "Message" WHERE id = ${messageId} FOR UPDATE`
+        const message = await tx.message.findFirst({
+          where: {
+            id: messageId,
+            channelId
+          },
+          select: {
+            reactions: true
+          }
+        })
+        if (!message) {
+          throw new TRPCError({ message: "Message not found", code: "NOT_FOUND" })
+        }
+
+        const current = { ...((message.reactions ?? {}) as Record<string, string[]>) }
+        const users = current[emoji] ?? []
+        if (users.includes(membership.id)) {
+          const rest = users.filter(id => id !== membership.id)
+          if (rest.length) {
+            current[emoji] = rest
+          } else {
+            delete current[emoji]
+          }
+        } else {
+          if (!(emoji in current) && Object.keys(current).length >= LIMITS.reactionsPerMessage) {
+            throw new TRPCError({ message: "Too many different reactions on this message", code: "BAD_REQUEST" })
+          }
+          current[emoji] = [...users, membership.id]
+        }
+
+        await tx.message.update({
+          where: {
+            id: messageId
+          },
+          data: {
+            reactions: current
+          }
+        })
+        return current
+      })
+
+      ee.emit("channel.event", { type: "reaction", channelId, messageId, reactions } satisfies ChannelEvent)
+
+      return { reactions }
     }),
 
   removeUser: authProcedure
