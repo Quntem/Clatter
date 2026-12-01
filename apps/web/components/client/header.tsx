@@ -11,6 +11,7 @@ import {
   ScrollText,
   SearchIcon,
   SettingsIcon,
+  SidebarIcon,
   SunIcon,
   UserIcon,
   XIcon,
@@ -72,6 +73,8 @@ import {
 import { useReadyNavigation } from "@/lib/queries"
 import { signOutDevAccount } from "@/lib/devAuth"
 import { setDebugEnabled, useDebugEnabled } from "@/lib/debug"
+import { useIsMobile } from "@workspace/ui/hooks/use-mobile"
+import { useSidebar } from "@workspace/ui/components/sidebar"
 
 export function ClientHeader() {
   const theme = useTheme()
@@ -110,13 +113,24 @@ export function ClientHeader() {
     }
   )
   const isDevAccount = !!auth.authState?.data?.sessionId?.startsWith("dev:")
+  const isMobile = useIsMobile()
+  const { setOpenMobile } = useSidebar()
   return (
     <header className="relative flex h-10 w-full flex-row items-center border-b bg-muted">
       {/* <Button variant={"ghost"}>
             <p className="font-bold">Clatter</p> Web App
         </Button> */}
       <AboutClatterDialog open={aboutDialogOpen} setOpen={setAboutDialogOpen} />
-      <Menubar className={"ml-2 border-none"}>
+      {isMobile && <Button
+        variant={"ghost"}
+        size={"icon"}
+        className={"ml-1"}
+        onClick={() => setOpenMobile(true)}
+      >
+        <SidebarIcon />
+        {/* <Kbd>⌘K</Kbd> */}
+      </Button>}
+      {!isMobile && <Menubar className={"ml-2 border-none"}>
         <MenubarMenu>
           <MenubarTrigger>File</MenubarTrigger>
           <MenubarContent>
@@ -226,22 +240,22 @@ export function ClientHeader() {
             </MenubarGroup>
           </MenubarContent>
         </MenubarMenu>
-      </Menubar>
+      </Menubar>}
       {/* <InputGroup className="bg-white max-w-[600px] absolute left-[50%] -translate-x-[50%] max-h-[28px]">
             <InputGroupAddon>
                 <SearchIcon />
             </InputGroupAddon>
             <InputGroupInput placeholder="Search Workspace" />
         </InputGroup> */}
-      <Button
+      {!isMobile && <Button
         variant={"outline"}
-        className="absolute left-[50%] max-h-7 w-150 translate-x-[-50%] bg-white"
+        className={`absolute left-[50%] max-h-7 w-150 translate-x-[-50%] bg-white`}
         onClick={() => setCommandDialogOpen(true)}
       >
         <SearchIcon />
         Search Workspace
         {/* <Kbd>⌘K</Kbd> */}
-      </Button>
+      </Button>}
       <CommandDialog
         open={commandDialogOpen}
         onOpenChange={(open) => {
@@ -352,7 +366,7 @@ export function ClientHeader() {
         </Command>
       </CommandDialog>
       <div className="flex-1" />
-      <Button
+      {!isMobile ? <Button
         variant={"ghost"}
         size={"sm"}
         className={
@@ -362,7 +376,25 @@ export function ClientHeader() {
       >
         <ScrollText />
         Changelog
-      </Button>
+      </Button> : <Button
+        variant={"ghost"}
+        size={"icon"}
+        className={
+          (pathname === changelogPath ? "bg-foreground/10" : "")
+        }
+        onClick={() => router.push(changelogPath)}
+      >
+        <ScrollText />
+      </Button>}
+      {isMobile && <Button
+        variant={"ghost"}
+        size={"icon"}
+        className={"mr-2"}
+        onClick={() => setCommandDialogOpen(true)}
+      >
+        <SearchIcon />
+        {/* <Kbd>⌘K</Kbd> */}
+      </Button>}
       <DropdownMenu>
         <Tooltip>
           <TooltipTrigger

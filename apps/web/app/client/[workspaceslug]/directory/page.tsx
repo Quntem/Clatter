@@ -33,6 +33,7 @@ import { usePageTitle } from "@/lib/pageTitle"
 import { PresenceDot } from "@/components/client/PresenceDot"
 import { presenceOrder } from "@/lib/presence"
 import { RoleIcon } from "@/components/client/RoleIcon"
+import { useIsMobile } from "@workspace/ui/hooks/use-mobile"
 
 export default function ({
   params,
@@ -63,6 +64,7 @@ export default function ({
     return () => clearInterval(interval)
   }, [refetch])
   const [inviteUserDialogOpen, setInviteUserDialogOpen] = useState(false)
+  const isMobile = useIsMobile()
   const membership = useMembership(workspace.data?.id)
   const createWorkspace = trpc.channel.createOrGetDirectMessage.useMutation()
   const deactivate = trpc.workspace.modifyUserActivation.useMutation({
@@ -103,7 +105,7 @@ export default function ({
         />
       </div>
       <div className="flex-1 p-4">
-        <div className={"mx-auto max-w-[70%]"}>
+        <div className={"mx-auto " + (!isMobile && "max-w-[70%]")}>
           <ItemGroup className="gap-0 overflow-hidden rounded-xl! border">
             {members.map((item, index) => {
               return (

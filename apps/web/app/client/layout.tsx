@@ -8,15 +8,17 @@ import { AuthProvider } from "@/lib/auth"
 import "./workspace-theme.css"
 import { ClientSplash } from "@/components/client/SplashScreen"
 import { LiveKitRoom, RoomAudioRenderer } from "@livekit/components-react"
+import { useIsMobile } from "@workspace/ui/hooks/use-mobile"
 
 export default function ClientLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+  const isMobile = useIsMobile()
   return (
     <AuthProvider>
-      <SidebarProvider>
+      <SidebarProvider defaultOpen={false}>
         <LiveKitRoom
           serverUrl={process.env.NEXT_PUBLIC_LIVEKIT_ROOM}
           token={undefined}
@@ -26,7 +28,7 @@ export default function ClientLayout({
             <title>Client - Clatter</title>
             <ClientHeader />
             <div className="flex min-h-0 flex-1 flex-row">
-              <WorkspaceSwitcherSidebar />
+              {!isMobile && <WorkspaceSwitcherSidebar />}
               {children}
             </div>
             <ClientSplash />

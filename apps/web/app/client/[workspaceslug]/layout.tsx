@@ -72,6 +72,10 @@ import {
   useTrackToggle,
 } from "@livekit/components-react"
 import { ConnectionState, Track } from "livekit-client"
+import { useIsMobile } from "@workspace/ui/hooks/use-mobile"
+import { Drawer, DrawerContent } from "@workspace/ui/components/drawer"
+import { WorkspaceSwitcherSidebar } from "@/components/client/WorkspaceSwitcher"
+import { useSidebar } from "@workspace/ui/components/sidebar"
 
 function UnreadBadge({ count }: { count?: number }) {
   const [shown, setShown] = useState(count ?? 0)
@@ -99,11 +103,9 @@ function UnreadBadge({ count }: { count?: number }) {
   )
 }
 
-export default function WorkspaceLayout({
-  children,
+export function WorkspaceSidebar({
   params,
 }: {
-  children: React.ReactNode
   params: Promise<{ workspaceslug: string }>
 }) {
   const router = useRouter()
@@ -215,7 +217,7 @@ export default function WorkspaceLayout({
     )
   }
   return (
-    <div className="flex min-h-0 flex-1 flex-row">
+    <>
       <UserSettingsDialog
         open={userSettingsDialogOpen}
         setOpen={setUserSettingsDialogOpen}
@@ -488,9 +490,27 @@ export default function WorkspaceLayout({
           {!membership.data?.user.hideAds && <AdBanner />}
         </SidebarFooter>
       </Sidebar>
-      {children}
-    </div>
+    </>
   )
+}
+
+export default function WorkspaceLayout({children, params}: {
+  children: React.ReactNode
+  params: Promise<{ workspaceslug: string }>
+}) {
+  const isMobile = useIsMobile()
+  const { openMobile, setOpenMobile } = useSidebar()
+  return <div className="flex min-h-0 flex-1 flex-row">
+    {!isMobile ? <WorkspaceSidebar params={params} /> : <Drawer open={openMobile} onOpenChange={setOpenMobile} swipeDirection="left">
+      <DrawerContent className="p-0 rounded-none! w-auto">
+        <div className="flex flex-row h-full w-full">
+          <WorkspaceSwitcherSidebar />
+          <WorkspaceSidebar params={params} />
+        </div>
+      </DrawerContent>
+    </Drawer>}
+    {children}
+  </div>
 }
 
 function MeetingCard() {

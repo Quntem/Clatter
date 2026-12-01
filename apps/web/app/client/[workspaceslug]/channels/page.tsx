@@ -27,6 +27,7 @@ import {
 import { use, useState } from "react"
 import { useMembership, useReadyNavigation, useWorkspace } from "@/lib/queries"
 import { usePageTitle } from "@/lib/pageTitle"
+import { useIsMobile } from "@workspace/ui/hooks/use-mobile"
 
 export default function ({
   params,
@@ -39,6 +40,7 @@ export default function ({
   const [createChannelDialogOpen, setCreateChannelDialogOpen] = useState(false)
   const membership = useMembership(workspace.data?.id)
   const nav = useReadyNavigation()
+  const isMobile = useIsMobile()
   const createWorkspace = trpc.channel.createOrGetDirectMessage.useMutation()
   const deactivate = trpc.workspace.modifyUserActivation.useMutation({
     onSuccess: () => {
@@ -78,7 +80,7 @@ export default function ({
         />
       </div>
       <div className="flex flex-1 flex-col gap-4 p-4">
-        <div className={"mx-auto w-full max-w-[70%]"}>
+        <div className={"mx-auto w-full " + (!isMobile && "max-w-[70%]")}>
           <div className="pt-2 pb-2 text-lg">Your channels</div>
           <ItemGroup className="gap-0 overflow-hidden rounded-xl! border">
             {workspace.data?.channels
