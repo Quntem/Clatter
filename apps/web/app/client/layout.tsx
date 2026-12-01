@@ -7,6 +7,7 @@ import { AuthProvider } from "@/lib/auth"
 
 import "./workspace-theme.css"
 import { ClientSplash } from "@/components/client/SplashScreen"
+import { LiveKitRoom } from "@livekit/components-react"
 
 export default function ClientLayout({
   children,
@@ -16,15 +17,17 @@ export default function ClientLayout({
   return (
     <AuthProvider>
       <SidebarProvider>
-        <div className="fixed top-0 left-0 flex h-dvh w-dvw flex-col bg-background">
-          <title>Client - Clatter</title>
-          <ClientHeader />
-          <div className="flex min-h-0 flex-1 flex-row">
-            <WorkspaceSwitcherSidebar />
-            {children}
+        <LiveKitRoom serverUrl={process.env.NEXT_PUBLIC_LIVEKIT_ROOM} token={undefined}>
+          <div className="fixed top-0 left-0 flex h-dvh w-dvw flex-col bg-background">
+            <title>Client - Clatter</title>
+            <ClientHeader />
+            <div className="flex min-h-0 flex-1 flex-row">
+              <WorkspaceSwitcherSidebar />
+              {children}
+            </div>
+            <ClientSplash />
           </div>
-          <ClientSplash />
-        </div>
+        </LiveKitRoom>
       </SidebarProvider>
     </AuthProvider>
   )

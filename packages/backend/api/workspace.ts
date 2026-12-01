@@ -624,7 +624,6 @@ export const workspaceRouter = t.router({
     .input(z.object({ workspaceId: z.string(), userId: z.string().optional() }))
     .query(async (opts) => {
       const userId = opts.input.userId ?? opts.ctx.user.id
-
       const membership = await prisma.workspaceMembership.findUnique({
         where: {
           userId_workspaceId: {

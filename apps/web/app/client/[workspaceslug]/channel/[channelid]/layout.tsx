@@ -61,6 +61,8 @@ import {
   LogOutIcon,
   MessageSquareIcon,
   MoreVerticalIcon,
+  PhoneIcon,
+  PhoneOffIcon,
   PlusIcon,
   SearchIcon,
   TrashIcon,
@@ -68,9 +70,12 @@ import {
   UserPlusIcon,
   UsersIcon,
 } from "lucide-react"
-import { use, useState } from "react"
+import { use, useEffect, useState } from "react"
 import { useChannel, useMembership, useWorkspace } from "@/lib/queries"
 import { LIMITS } from "@workspace/backend/limits"
+import { useRoomContext } from "@livekit/components-react";
+import { ConnectionState } from "livekit-client"
+import { useConnectionState } from "@livekit/components-react";
 
 export default function ({
   children,
@@ -80,6 +85,8 @@ export default function ({
   params: Promise<{ workspaceslug: string; channelid: string }>
 }) {
   const { workspaceslug, channelid } = use(params)
+  const lkroom = useRoomContext()
+  const connectionState = useConnectionState(lkroom)
   const workspace = useWorkspace(workspaceslug)
   const membership = useMembership(workspace.data?.id)
   const channel = useChannel(channelid)
@@ -102,6 +109,11 @@ export default function ({
         workspace.refetch()
       },
     })
+  const joinMeeting = trpc.channel.getMeetingToken.useMutation({
+    onSuccess: (data) => {
+      lkroom.connect(process.env.NEXT_PUBLIC_LIVEKIT_URL, data)
+    }
+  })
   return (
     <div className="flex h-full w-full flex-col">
       <div className="flex h-12.5 w-full flex-row items-center border-b px-2">
@@ -323,6 +335,19 @@ export default function ({
         </Dialog>
         {/* <p className="text-sm text-muted-foreground ml-2">Channel Description</p> */}
         <div className="flex-1" />
+        <Button
+          variant={connectionState == ConnectionState.Connected ? "destructive" : "ghost"}
+          size={connectionState == ConnectionState.Connected ? "default" : "icon"}
+          onClick={() => {
+            if (connectionState == ConnectionState.Connected) {
+              lkroom.disconnect()
+            } else {
+              joinMeeting.mutate({channelId: channelid, workspaceId: workspace.data?.id})
+            }
+          }}
+        >
+          {connectionState == ConnectionState.Connected ? <><PhoneOffIcon />Leave</> : <PhoneIcon />}
+        </Button>
         <Button
           variant={"ghost"}
           size="icon"
