@@ -1250,7 +1250,7 @@ export const channelsRouter = t.router({
       const token = new AccessToken(
         process.env.LIVEKIT_API_KEY,
         process.env.LIVEKIT_API_SECRET,
-        { identity: opts.ctx.user.id }
+        { identity: membership.id }
       )
       token.addGrant({
         roomJoin: true,
