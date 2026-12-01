@@ -109,20 +109,20 @@ export default function ({
               return (
                 <div key={index}>
                   {index !== 0 && <Separator />}
-                  <Item className="flex rounded-none py-1 hover:bg-foreground/5">
+                  <Item
+                    className={`flex rounded-none py-1 hover:bg-foreground/5 ${item.deactivated ? "opacity-50" : ""}`}
+                  >
                     <ItemMedia variant={"icon"} className="pt-1.5">
                       <UserIcon />
                     </ItemMedia>
                     <ItemContent className="flex flex-row gap-2">
                       <ItemTitle>{item.name}</ItemTitle>
                       <ItemDescription>
-                        {item.deactivated ? (
-                          "Deactivated"
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5">
-                            <PresenceDot presence={item.presence} />
-                          </span>
-                        )}
+                        <span
+                          className={`inline-flex items-center gap-1.5 ${item.deactivated ? "invisible" : ""}`}
+                        >
+                          <PresenceDot presence={item.presence} />
+                        </span>
                       </ItemDescription>
                     </ItemContent>
                     <RoleIcon role={item.role} />
