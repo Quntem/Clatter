@@ -7,7 +7,9 @@ import {
   createDevAccount,
   DEV_AUTH_ENABLED,
   signInDevAccount,
+  signInDevSession,
   useDevAccounts,
+  useRemoteDevAccounts,
 } from "@/lib/devAuth"
 
 import "../home.css"
@@ -124,10 +126,15 @@ export default function Page() {
 }
 
 function DevAccounts({ onSignedIn }: { onSignedIn: () => void }) {
-  const accounts = useDevAccounts()
+  const local = useDevAccounts()
+  const remote = useRemoteDevAccounts()
+  const accounts = [
+    ...local,
+    ...remote.filter((r) => !local.some((l) => l.user.id === r.user.id)),
+  ]
   const [name, setName] = useState("")
   return (
-    <div className="-mt-6 flex flex-col items-center gap-3 rounded-lg border border-dashed p-4 text-sm">
+    <div className="-mt-6 mx-4 flex max-w-full flex-col items-center gap-3 rounded-lg border border-dashed p-4 text-sm">
       <div className="font-medium">Development accounts</div>
       <form
         className="flex flex-row gap-2"
@@ -147,18 +154,20 @@ function DevAccounts({ onSignedIn }: { onSignedIn: () => void }) {
           Create test account
         </button>
       </form>
-      {accounts.map((account) => (
-        <button
-          key={account.user.id}
-          className="frame muted"
-          onClick={() => {
-            signInDevAccount(account.user.id)
-            onSignedIn()
-          }}
-        >
-          Sign in as {account.user.name}
-        </button>
-      ))}
+      <div className="flex flex-row flex-wrap justify-center gap-2">
+        {accounts.map((account) => (
+          <button
+            key={account.user.id}
+            className="frame muted"
+            onClick={() => {
+              signInDevSession(account)
+              onSignedIn()
+            }}
+          >
+            Sign in as {account.user.name}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

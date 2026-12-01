@@ -1,4 +1,4 @@
-import { authProcedure, DEV_AUTH, t } from "../trpc"
+import { authProcedure, DEV_AUTH, publicProcedure, t } from "../trpc"
 import { prisma } from "../prisma"
 import { email, z } from "zod"
 import { TRPCError } from "@trpc/server"
@@ -693,6 +693,32 @@ export const workspaceRouter = t.router({
 
       return modified
     }),
+
+  devAccounts: publicProcedure.query(async () => {
+    if (!DEV_AUTH) return []
+    const users = await prisma.user.findMany({
+      where: {
+        keystoneId: {
+          startsWith: "dev_"
+        }
+      },
+      orderBy: {
+        createdAt: "asc"
+      },
+      take: 200,
+      select: {
+        keystoneId: true,
+        email: true,
+        username: true,
+        keystoneObject: true
+      },
+    })
+    return users.map((user) => ({
+      id: user.keystoneId,
+      email: user.email,
+      name: (user.keystoneObject as { name?: string } | null)?.name ?? user.username ?? user.email,
+    }))
+  }),
 
   addDevMember: authProcedure
     .input(

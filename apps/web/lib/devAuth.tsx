@@ -1,5 +1,7 @@
 "use client"
 
+import { useEffect } from "react"
+import { useState } from "react"
 import { useMemo, useSyncExternalStore } from "react"
 
 export const DEV_AUTH_ENABLED =
@@ -89,6 +91,36 @@ export function createDevAccount(name: string, activate = true): DevSession {
     accounts: [...store.accounts, session],
   })
   return session
+}
+
+function toDevSession(user: DevSession["user"]): DevSession {
+  return {
+    sessionId: `dev:${user.id}:${encodeURIComponent(user.name)}`,
+    user,
+  }
+}
+
+export function useRemoteDevAccounts(): DevSession[] {
+  const [accounts, setAccounts] = useState<DevSession[]>([])
+  useEffect(() => {
+    if (!DEV_AUTH_ENABLED) return
+    fetch("/trpc/workspace.devAccounts")
+      .then((res) => res.json())
+      .then((json) => {
+        const users = json?.result?.data as DevSession["user"][] | undefined
+        setAccounts((users ?? []).map(toDevSession))
+      })
+      .catch(() => {})
+  }, [])
+  return accounts
+}
+
+export function signInDevSession(session: DevSession) {
+  const store = parse(readRaw())
+  write({
+    active: session.user.id,
+    accounts: store.accounts.some((a) => a.user.id === session.user.id) ? store.accounts : [...store.accounts, session],
+  })
 }
 
 export function signInDevAccount(id: string) {
