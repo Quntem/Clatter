@@ -63,10 +63,23 @@ import { trpc } from "@/lib/trpc"
 import { skipToken } from "@tanstack/react-query"
 
 function UnreadBadge({ count }: { count?: number }) {
-  if (!count) return null
+  const [shown, setShown] = useState(count ?? 0)
+  const [mounted, setMounted] = useState(!!count)
+  useEffect(() => {
+    if (count) {
+      setShown(count)
+      setMounted(true)
+      return
+    }
+    const timeout = setTimeout(() => setMounted(false), 150)
+    return () => clearTimeout(timeout)
+  }, [count])
+  if (!mounted) return null
   return (
-    <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-semibold text-white">
-      {count > 99 ? "99+" : count}
+    <span className={`ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-semibold text-white duration-150 fill-mode-forwards ${
+      count ? "animate-in fade-in zoom-in-50" : "animate-out fade-out zoom-out-50"
+    }`}>
+      {shown > 99 ? "99+" : shown}
     </span>
   )
 }
