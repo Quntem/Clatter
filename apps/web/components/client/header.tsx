@@ -121,141 +121,150 @@ export function ClientHeader() {
             <p className="font-bold">Clatter</p> Web App
         </Button> */}
       <AboutClatterDialog open={aboutDialogOpen} setOpen={setAboutDialogOpen} />
-      {isMobile && <Button
-        variant={"ghost"}
-        size={"icon"}
-        className={"ml-1"}
-        onClick={() => setOpenMobile(true)}
-      >
-        <SidebarIcon />
-        {/* <Kbd>⌘K</Kbd> */}
-      </Button>}
-      {!isMobile && <Menubar className={"ml-2 border-none"}>
-        <MenubarMenu>
-          <MenubarTrigger>File</MenubarTrigger>
-          <MenubarContent>
-            <MenubarGroup>
-              <MenubarItem onClick={() => window.close()}>
-                <XIcon />
-                Quit
-              </MenubarItem>
-              <MenubarItem onClick={() => setAboutDialogOpen(true)}>
-                <InfoIcon />
-                About
-              </MenubarItem>
-            </MenubarGroup>
-          </MenubarContent>
-        </MenubarMenu>
-        <MenubarMenu>
-          <MenubarTrigger>Workspaces</MenubarTrigger>
-          <MenubarContent>
-            <MenubarGroup>
-              {!workspaces.data?.length && (
-                <MenubarItem disabled>
-                  {workspaces.isLoading
-                    ? "Loading..."
-                    : "You're not in any workspaces"}
+      {isMobile && (
+        <Button
+          variant={"ghost"}
+          size={"icon"}
+          className={"ml-1"}
+          onClick={() => setOpenMobile(true)}
+        >
+          <SidebarIcon />
+          {/* <Kbd>⌘K</Kbd> */}
+        </Button>
+      )}
+      {!isMobile && (
+        <Menubar className={"ml-2 border-none"}>
+          <MenubarMenu>
+            <MenubarTrigger>File</MenubarTrigger>
+            <MenubarContent>
+              <MenubarGroup>
+                <MenubarItem onClick={() => window.close()}>
+                  <XIcon />
+                  Quit
                 </MenubarItem>
-              )}
-              {workspaces.data?.map((item) => {
-                return (
-                  <MenubarCheckboxItem
-                    key={item.id}
-                    checked={
-                      pathname === "/client/" + item.workspace.slug ||
-                      pathname.startsWith(
-                        "/client/" + item.workspace.slug + "/"
-                      )
-                    }
-                    onClick={() => {
-                      nav.toWorkspace(item.workspace.slug)
-                    }}
-                  >
-                    {item.workspace.name}
-                  </MenubarCheckboxItem>
-                )
-              })}
-            </MenubarGroup>
-          </MenubarContent>
-        </MenubarMenu>
-        <MenubarMenu>
-          <MenubarTrigger>View</MenubarTrigger>
-          <MenubarContent>
-            <MenubarGroup>
-              <MenubarSub>
-                <MenubarSubTrigger>
-                  {theme.theme == "light" && <SunIcon />}
-                  {theme.theme == "dark" && <MoonIcon />}
-                  {theme.theme == "system" && <MonitorIcon />}
-                  Theme
-                </MenubarSubTrigger>
-                <MenubarSubContent>
-                  <MenubarRadioGroup
-                    value={theme.theme}
-                    onValueChange={theme.setTheme}
-                  >
-                    <MenubarRadioItem value={"light"}>
-                      <SunIcon /> Light
-                    </MenubarRadioItem>
-                    <MenubarRadioItem value={"dark"}>
-                      <MoonIcon /> Dark
-                    </MenubarRadioItem>
-                    <MenubarRadioItem value={"system"}>
-                      <MonitorIcon /> System
-                    </MenubarRadioItem>
-                  </MenubarRadioGroup>
-                </MenubarSubContent>
-              </MenubarSub>
-              {currentSlug && (
+                <MenubarItem onClick={() => setAboutDialogOpen(true)}>
+                  <InfoIcon />
+                  About
+                </MenubarItem>
+              </MenubarGroup>
+            </MenubarContent>
+          </MenubarMenu>
+          <MenubarMenu>
+            <MenubarTrigger>Workspaces</MenubarTrigger>
+            <MenubarContent>
+              <MenubarGroup>
+                {!workspaces.data?.length && (
+                  <MenubarItem disabled>
+                    {workspaces.isLoading
+                      ? "Loading..."
+                      : "You're not in any workspaces"}
+                  </MenubarItem>
+                )}
+                {workspaces.data?.map((item) => {
+                  return (
+                    <MenubarCheckboxItem
+                      key={item.id}
+                      checked={
+                        pathname === "/client/" + item.workspace.slug ||
+                        pathname.startsWith(
+                          "/client/" + item.workspace.slug + "/"
+                        )
+                      }
+                      onClick={() => {
+                        nav.toWorkspace(item.workspace.slug)
+                      }}
+                    >
+                      {item.workspace.name}
+                    </MenubarCheckboxItem>
+                  )
+                })}
+              </MenubarGroup>
+            </MenubarContent>
+          </MenubarMenu>
+          <MenubarMenu>
+            <MenubarTrigger>View</MenubarTrigger>
+            <MenubarContent>
+              <MenubarGroup>
                 <MenubarSub>
                   <MenubarSubTrigger>
-                    <Palette /> Palette
+                    {theme.theme == "light" && <SunIcon />}
+                    {theme.theme == "dark" && <MoonIcon />}
+                    {theme.theme == "system" && <MonitorIcon />}
+                    Theme
                   </MenubarSubTrigger>
                   <MenubarSubContent>
                     <MenubarRadioGroup
-                      value={workspaceTheme}
-                      onValueChange={(value) => {
-                        setWorkspaceTheme(currentSlug, value as WorkspaceTheme)
-                        window.location.reload()
-                      }}
+                      value={theme.theme}
+                      onValueChange={theme.setTheme}
                     >
-                      <MenubarRadioItem value="default">
-                        Default
+                      <MenubarRadioItem value={"light"}>
+                        <SunIcon /> Light
                       </MenubarRadioItem>
-                      <MenubarRadioItem value="blue">Blue</MenubarRadioItem>
-                      <MenubarRadioItem value="blossom">
-                        Blossom
+                      <MenubarRadioItem value={"dark"}>
+                        <MoonIcon /> Dark
+                      </MenubarRadioItem>
+                      <MenubarRadioItem value={"system"}>
+                        <MonitorIcon /> System
                       </MenubarRadioItem>
                     </MenubarRadioGroup>
                   </MenubarSubContent>
                 </MenubarSub>
-              )}
-              <MenubarCheckboxItem
-                checked={debugEnabled}
-                onCheckedChange={(checked) => setDebugEnabled(checked)}
-              >
-                <Bug size={16} />
-                Debug
-              </MenubarCheckboxItem>
-            </MenubarGroup>
-          </MenubarContent>
-        </MenubarMenu>
-      </Menubar>}
+                {currentSlug && (
+                  <MenubarSub>
+                    <MenubarSubTrigger>
+                      <Palette /> Palette
+                    </MenubarSubTrigger>
+                    <MenubarSubContent>
+                      <MenubarRadioGroup
+                        value={workspaceTheme}
+                        onValueChange={(value) => {
+                          setWorkspaceTheme(
+                            currentSlug,
+                            value as WorkspaceTheme
+                          )
+                          window.location.reload()
+                        }}
+                      >
+                        <MenubarRadioItem value="default">
+                          Default
+                        </MenubarRadioItem>
+                        <MenubarRadioItem value="blue">Blue</MenubarRadioItem>
+                        <MenubarRadioItem value="blossom">
+                          Blossom
+                        </MenubarRadioItem>
+                      </MenubarRadioGroup>
+                    </MenubarSubContent>
+                  </MenubarSub>
+                )}
+                <MenubarCheckboxItem
+                  checked={debugEnabled}
+                  onCheckedChange={(checked) => setDebugEnabled(checked)}
+                >
+                  <Bug size={16} />
+                  Debug
+                </MenubarCheckboxItem>
+              </MenubarGroup>
+            </MenubarContent>
+          </MenubarMenu>
+        </Menubar>
+      )}
       {/* <InputGroup className="bg-white max-w-[600px] absolute left-[50%] -translate-x-[50%] max-h-[28px]">
             <InputGroupAddon>
                 <SearchIcon />
             </InputGroupAddon>
             <InputGroupInput placeholder="Search Workspace" />
         </InputGroup> */}
-      {!isMobile && <Button
-        variant={"outline"}
-        className={`absolute left-[50%] max-h-7 w-150 translate-x-[-50%] bg-white`}
-        onClick={() => setCommandDialogOpen(true)}
-      >
-        <SearchIcon />
-        Search Workspace
-        {/* <Kbd>⌘K</Kbd> */}
-      </Button>}
+      {!isMobile && (
+        <Button
+          variant={"outline"}
+          className={`absolute left-[50%] max-h-7 w-150 translate-x-[-50%] bg-white`}
+          onClick={() => setCommandDialogOpen(true)}
+        >
+          <SearchIcon />
+          Search Workspace
+          {/* <Kbd>⌘K</Kbd> */}
+        </Button>
+      )}
       <CommandDialog
         open={commandDialogOpen}
         onOpenChange={(open) => {
@@ -366,35 +375,39 @@ export function ClientHeader() {
         </Command>
       </CommandDialog>
       <div className="flex-1" />
-      {!isMobile ? <Button
-        variant={"ghost"}
-        size={"sm"}
-        className={
-          "mr-2 " + (pathname === changelogPath ? "bg-foreground/10" : "")
-        }
-        onClick={() => router.push(changelogPath)}
-      >
-        <ScrollText />
-        Changelog
-      </Button> : <Button
-        variant={"ghost"}
-        size={"icon"}
-        className={
-          (pathname === changelogPath ? "bg-foreground/10" : "")
-        }
-        onClick={() => router.push(changelogPath)}
-      >
-        <ScrollText />
-      </Button>}
-      {isMobile && <Button
-        variant={"ghost"}
-        size={"icon"}
-        className={"mr-2"}
-        onClick={() => setCommandDialogOpen(true)}
-      >
-        <SearchIcon />
-        {/* <Kbd>⌘K</Kbd> */}
-      </Button>}
+      {!isMobile ? (
+        <Button
+          variant={"ghost"}
+          size={"sm"}
+          className={
+            "mr-2 " + (pathname === changelogPath ? "bg-foreground/10" : "")
+          }
+          onClick={() => router.push(changelogPath)}
+        >
+          <ScrollText />
+          Changelog
+        </Button>
+      ) : (
+        <Button
+          variant={"ghost"}
+          size={"icon"}
+          className={pathname === changelogPath ? "bg-foreground/10" : ""}
+          onClick={() => router.push(changelogPath)}
+        >
+          <ScrollText />
+        </Button>
+      )}
+      {isMobile && (
+        <Button
+          variant={"ghost"}
+          size={"icon"}
+          className={"mr-2"}
+          onClick={() => setCommandDialogOpen(true)}
+        >
+          <SearchIcon />
+          {/* <Kbd>⌘K</Kbd> */}
+        </Button>
+      )}
       <DropdownMenu>
         <Tooltip>
           <TooltipTrigger

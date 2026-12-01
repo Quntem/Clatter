@@ -494,23 +494,36 @@ export function WorkspaceSidebar({
   )
 }
 
-export default function WorkspaceLayout({children, params}: {
+export default function WorkspaceLayout({
+  children,
+  params,
+}: {
   children: React.ReactNode
   params: Promise<{ workspaceslug: string }>
 }) {
   const isMobile = useIsMobile()
   const { openMobile, setOpenMobile } = useSidebar()
-  return <div className="flex min-h-0 flex-1 flex-row">
-    {!isMobile ? <WorkspaceSidebar params={params} /> : <Drawer open={openMobile} onOpenChange={setOpenMobile} swipeDirection="left">
-      <DrawerContent className="p-0 rounded-none! w-auto">
-        <div className="flex flex-row h-full w-full">
-          <WorkspaceSwitcherSidebar />
-          <WorkspaceSidebar params={params} />
-        </div>
-      </DrawerContent>
-    </Drawer>}
-    {children}
-  </div>
+  return (
+    <div className="flex min-h-0 flex-1 flex-row">
+      {!isMobile ? (
+        <WorkspaceSidebar params={params} />
+      ) : (
+        <Drawer
+          open={openMobile}
+          onOpenChange={setOpenMobile}
+          swipeDirection="left"
+        >
+          <DrawerContent className="w-auto rounded-none! p-0">
+            <div className="flex h-full w-full flex-row">
+              <WorkspaceSwitcherSidebar />
+              <WorkspaceSidebar params={params} />
+            </div>
+          </DrawerContent>
+        </Drawer>
+      )}
+      {children}
+    </div>
+  )
 }
 
 function MeetingCard() {
