@@ -40,6 +40,10 @@ const entries: ChangelogEntry[] = [
         type: "changed",
         text: "Directory now highlights yourself",
       },
+      {
+        type: "changed",
+        text: "Directory now seperates Online, Offline, and Deactivated users into sections",
+      },
     ],
   },
   {
