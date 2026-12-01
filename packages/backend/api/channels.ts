@@ -267,17 +267,17 @@ export const channelsRouter = t.router({
 
       const channelMemberships = await prisma.channelMembership.findMany({
         where: {
-          userId: membership.id
+          userId: membership.id,
         },
         select: {
           channelId: true,
           lastReadAt: true,
           channel: {
             select: {
-              visibility: true
-            }
-          }
-        }
+              visibility: true,
+            },
+          },
+        },
       })
 
       const entries = await Promise.all(
@@ -286,15 +286,17 @@ export const channelsRouter = t.router({
             where: {
               channelId: cm.channelId,
               sentById: {
-                not: membership.id
+                not: membership.id,
               },
               ...(cm.lastReadAt ? { createdAt: { gt: cm.lastReadAt } } : {}),
-              ...(cm.channel.visibility === ChannelVisibility.DIRECT ? {} : {
-                content: {
-                  path: ["mentions"],
-                  array_contains: [membership.id],
-                },
-              }),
+              ...(cm.channel.visibility === ChannelVisibility.DIRECT
+                ? {}
+                : {
+                    content: {
+                      path: ["mentions"],
+                      array_contains: [membership.id],
+                    },
+                  }),
             },
           })
           return [cm.channelId, count] as const
@@ -328,15 +330,15 @@ export const channelsRouter = t.router({
         const inChannel = await prisma.channelMembership.findFirst({
           where: {
             channelId: event.channelId,
-            userId: membership.id
+            userId: membership.id,
           },
           select: {
             channel: {
               select: {
                 name: true,
-                visibility: true
-              }
-            }
+                visibility: true,
+              },
+            },
           },
         })
         if (!inChannel) continue
@@ -344,7 +346,7 @@ export const channelsRouter = t.router({
         const content = event.message.content as {
           mentions?: string[]
           blocks?: {
-            type: string,
+            type: string
             content?: string
           }[]
         } | null
@@ -353,13 +355,14 @@ export const channelsRouter = t.router({
 
         const sender = await prisma.workspaceMembership.findUnique({
           where: {
-            id: event.message.sentById
+            id: event.message.sentById,
           },
           select: {
-            name: true
-          }
+            name: true,
+          },
         })
-        const text = content?.blocks?.find((block) => block.type === "text")?.content ?? ""
+        const text =
+          content?.blocks?.find((block) => block.type === "text")?.content ?? ""
         yield {
           channelId: event.channelId,
           channelName: inChannel.channel.name,

@@ -102,23 +102,40 @@ export default function WorkspaceLayout({
   usePageTitle(workspace.isError || membership.isError ? "Unknown" : false)
   const utils = trpc.useUtils()
   const workspaceId = workspace.data?.id
-  const unread = trpc.channel.unreadCounts.useQuery(workspaceId ? { workspaceId } : skipToken, { refetchInterval: 30000 })
-  const [notifPermission, setNotifPermission] = useState<NotificationPermission | "unsupported">("unsupported")
+  const unread = trpc.channel.unreadCounts.useQuery(
+    workspaceId ? { workspaceId } : skipToken,
+    { refetchInterval: 30000 }
+  )
+  const [notifPermission, setNotifPermission] = useState<
+    NotificationPermission | "unsupported"
+  >("unsupported")
   useEffect(() => {
-    setNotifPermission(typeof Notification === "undefined" ? "unsupported" : Notification.permission)
+    setNotifPermission(
+      typeof Notification === "undefined"
+        ? "unsupported"
+        : Notification.permission
+    )
   }, [])
   trpc.channel.listenMentions.useSubscription(
     workspaceId ? { workspaceId } : skipToken,
     {
       onData: (ev) => {
         utils.channel.unreadCounts.invalidate()
-        if (pathname === `/client/${workspaceslug}/channel/${ev.channelId}` && !document.hidden) return
-        if (typeof Notification === "undefined" || Notification.permission !== "granted") return
+        if (
+          pathname === `/client/${workspaceslug}/channel/${ev.channelId}` &&
+          !document.hidden
+        )
+          return
+        if (
+          typeof Notification === "undefined" ||
+          Notification.permission !== "granted"
+        )
+          return
         const n = new Notification(
           ev.direct ? ev.sender : `${ev.sender} in #${ev.channelName}`,
           {
             body: ev.preview,
-            tag: ev.channelId
+            tag: ev.channelId,
           }
         )
         n.onclick = () => {
@@ -266,7 +283,11 @@ export default function WorkspaceLayout({
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
               {notifPermission === "default" && (
-                <DropdownMenuItem onClick={() => Notification.requestPermission().then(setNotifPermission)}>
+                <DropdownMenuItem
+                  onClick={() =>
+                    Notification.requestPermission().then(setNotifPermission)
+                  }
+                >
                   <Bell />
                   Enable Notifs (Beta)
                 </DropdownMenuItem>
