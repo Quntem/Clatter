@@ -7,7 +7,7 @@ import { AuthProvider } from "@/lib/auth"
 
 import "./workspace-theme.css"
 import { ClientSplash } from "@/components/client/SplashScreen"
-import { LiveKitRoom } from "@livekit/components-react"
+import { LiveKitRoom, RoomAudioRenderer } from "@livekit/components-react"
 
 export default function ClientLayout({
   children,
@@ -21,6 +21,7 @@ export default function ClientLayout({
           serverUrl={process.env.NEXT_PUBLIC_LIVEKIT_ROOM}
           token={undefined}
         >
+          <RoomAudioRenderer />
           <div className="fixed top-0 left-0 flex h-dvh w-dvw flex-col bg-background">
             <title>Client - Clatter</title>
             <ClientHeader />

@@ -36,6 +36,11 @@ import {
   ShieldXIcon,
   InfoIcon,
   Bell,
+  PhoneOffIcon,
+  MicIcon,
+  CameraIcon,
+  MicOffIcon,
+  CameraOffIcon,
 } from "lucide-react"
 import { use, useEffect, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
@@ -61,6 +66,8 @@ import { usePageTitle } from "@/lib/pageTitle"
 import { AdBanner } from "@/components/client/AdBanner"
 import { trpc } from "@/lib/trpc"
 import { skipToken } from "@tanstack/react-query"
+import { useConnectionState, useRoomContext, useTrackToggle } from "@livekit/components-react"
+import { ConnectionState, Track } from "livekit-client"
 
 function UnreadBadge({ count }: { count?: number }) {
   const [shown, setShown] = useState(count ?? 0)
@@ -117,6 +124,8 @@ export default function WorkspaceLayout({
   useApplyWorkspaceTheme(workspaceslug)
   useWorkspaceHeartbeat(workspace.data?.id)
   usePageTitle(workspace.isError || membership.isError ? "Unknown" : false)
+  const lkroom = useRoomContext()
+  const connectionState = useConnectionState(lkroom)
   const utils = trpc.useUtils()
   const workspaceId = workspace.data?.id
   const unread = trpc.channel.unreadCounts.useQuery(
@@ -470,13 +479,48 @@ export default function WorkspaceLayout({
                     </SidebarGroupContent>
                 </SidebarGroup> */}
         </SidebarContent>
-        {!membership.data?.user.hideAds && (
-          <SidebarFooter className="border-t">
-            <AdBanner />
-          </SidebarFooter>
-        )}
+        <SidebarFooter className="border-t">
+          {connectionState == ConnectionState.Connected && <MeetingCard />}
+          {!membership.data?.user.hideAds && <AdBanner />}
+        </SidebarFooter>
       </Sidebar>
       {children}
+    </div>
+  )
+}
+
+function MeetingCard() {
+  const lkroom = useRoomContext()
+  const micToggle = useTrackToggle({
+    source: Track.Source.Microphone,
+  })
+  const cameraToggle = useTrackToggle({
+    source: Track.Source.Camera,
+  })
+  return (
+    <div className="flex flex-row gap-1 rounded-lg border bg-white p-2">
+      <div className="flex-1" />
+      <Button
+        variant={micToggle.enabled ? "default" : "ghost"}
+        size="icon"
+        onClick={() => micToggle.toggle()}
+      >
+        {micToggle.enabled ? <MicIcon /> : <MicOffIcon />}
+      </Button>
+      <Button
+        variant={cameraToggle.enabled ? "default" : "ghost"}
+        size="icon"
+        onClick={() => cameraToggle.toggle()}
+      >
+        {cameraToggle.enabled ? <CameraIcon /> : <CameraOffIcon />}
+      </Button>
+      <Button
+        variant="destructive"
+        size="icon"
+        onClick={() => lkroom.disconnect()}
+      >
+        <PhoneOffIcon />
+      </Button>
     </div>
   )
 }
