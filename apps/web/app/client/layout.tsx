@@ -17,7 +17,10 @@ export default function ClientLayout({
   return (
     <AuthProvider>
       <SidebarProvider>
-        <LiveKitRoom serverUrl={process.env.NEXT_PUBLIC_LIVEKIT_ROOM} token={undefined}>
+        <LiveKitRoom
+          serverUrl={process.env.NEXT_PUBLIC_LIVEKIT_ROOM}
+          token={undefined}
+        >
           <div className="fixed top-0 left-0 flex h-dvh w-dvw flex-col bg-background">
             <title>Client - Clatter</title>
             <ClientHeader />

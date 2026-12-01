@@ -1024,7 +1024,7 @@ export const channelsRouter = t.router({
       return newMembership
     }),
 
-    createOrGetDirectMessage: authProcedure
+  createOrGetDirectMessage: authProcedure
     .input(
       z.object({
         userId: z.string(),
@@ -1142,115 +1142,120 @@ export const channelsRouter = t.router({
       })
     }),
 
-    addExternalConnection: authProcedure
-        .input(z.object({
-            channelId: z.string(),
-            workspaceSlug: z.string().trim().min(1).max(LIMITS.workspaceSlug),
-        }))
-        .mutation(async (opts) => {
-            const channel = await prisma.channel.findUnique({
-                where: {
-                id: opts.input.channelId,
-                },
-                include: {
-                members: true,
-                workspace: {
-                    include: {
-                    memberships: true,
-                    },
-                },
-                },
-            })
+  addExternalConnection: authProcedure
+    .input(
+      z.object({
+        channelId: z.string(),
+        workspaceSlug: z.string().trim().min(1).max(LIMITS.workspaceSlug),
+      })
+    )
+    .mutation(async (opts) => {
+      const channel = await prisma.channel.findUnique({
+        where: {
+          id: opts.input.channelId,
+        },
+        include: {
+          members: true,
+          workspace: {
+            include: {
+              memberships: true,
+            },
+          },
+        },
+      })
 
-            if (!channel) {
-                throw new TRPCError({
-                message: "Channel not found",
-                code: "NOT_FOUND",
-                })
-            }
+      if (!channel) {
+        throw new TRPCError({
+          message: "Channel not found",
+          code: "NOT_FOUND",
+        })
+      }
 
-            const targetWorkspace = await prisma.workspace.findUnique({
-                where: { slug: opts.input.workspaceSlug },
-            })
+      const targetWorkspace = await prisma.workspace.findUnique({
+        where: { slug: opts.input.workspaceSlug },
+      })
 
-            if (!targetWorkspace) {
-                throw new TRPCError({
-                message: "Workspace not found",
-                code: "NOT_FOUND",
-                })
-            }
-            if (targetWorkspace.id === channel.workspaceId) {
-                throw new TRPCError({
-                message: "This is already the channel's workspace",
-                code: "BAD_REQUEST",
-                })
-            }
+      if (!targetWorkspace) {
+        throw new TRPCError({
+          message: "Workspace not found",
+          code: "NOT_FOUND",
+        })
+      }
+      if (targetWorkspace.id === channel.workspaceId) {
+        throw new TRPCError({
+          message: "This is already the channel's workspace",
+          code: "BAD_REQUEST",
+        })
+      }
 
-            const membership = channel.workspace.memberships.find(
-                (member) => member.userId === opts.ctx.user.id
-            )
+      const membership = channel.workspace.memberships.find(
+        (member) => member.userId === opts.ctx.user.id
+      )
 
-            if (!membership) {
-                throw new TRPCError({
-                message: "Unauthorized",
-                code: "UNAUTHORIZED",
-                })
-            }
+      if (!membership) {
+        throw new TRPCError({
+          message: "Unauthorized",
+          code: "UNAUTHORIZED",
+        })
+      }
 
-            const channelMembership = channel.members.find(
-                (member) => member.userId === membership.id
-            )
+      const channelMembership = channel.members.find(
+        (member) => member.userId === membership.id
+      )
 
-            if (!channelMembership || membership.role == "MEMBER") {
-                throw new TRPCError({
-                message: "Unauthorized",
-                code: "UNAUTHORIZED",
-                })
-            }
+      if (!channelMembership || membership.role == "MEMBER") {
+        throw new TRPCError({
+          message: "Unauthorized",
+          code: "UNAUTHORIZED",
+        })
+      }
 
-            const existingConnection =
-                await prisma.externalChannelConnection.findFirst({
-                where: { channelId: channel.id, workspaceId: targetWorkspace.id },
-                })
-            if (existingConnection) {
-                throw new TRPCError({
-                message: "An invite for this workspace already exists",
-                code: "CONFLICT",
-                })
-            }
+      const existingConnection =
+        await prisma.externalChannelConnection.findFirst({
+          where: { channelId: channel.id, workspaceId: targetWorkspace.id },
+        })
+      if (existingConnection) {
+        throw new TRPCError({
+          message: "An invite for this workspace already exists",
+          code: "CONFLICT",
+        })
+      }
 
-            const connection = await prisma.externalChannelConnection.create({
-                data: {
-                channelId: channel.id,
-                workspaceId: targetWorkspace.id,
-                },
-            })
+      const connection = await prisma.externalChannelConnection.create({
+        data: {
+          channelId: channel.id,
+          workspaceId: targetWorkspace.id,
+        },
+      })
 
-            return connection
-        }),
+      return connection
+    }),
 
-    getMeetingToken: authProcedure
-        .input(z.object({ workspaceId: z.string(), channelId: z.string() }))
-        .mutation(async (opts) => {
-            const channel = await prisma.channel.findUnique({
-                where: { id: opts.input.channelId },
-                include: { workspace: { include: { memberships: true } } },
-            })
-            if (!channel || channel.workspaceId !== opts.input.workspaceId) {
-                throw new TRPCError({ code: "NOT_FOUND", message: "Channel not found" })
-            }
-            const membership = channel.workspace.memberships.find(
-                (member) => member.userId === opts.ctx.user.id && !member.deactivated
-            )
-            if (!membership) {
-                throw new TRPCError({ code: "UNAUTHORIZED", message: "Unauthorized" })
-            }
-            const token = new AccessToken(
-                process.env.LIVEKIT_API_KEY,
-                process.env.LIVEKIT_API_SECRET,
-                { identity: opts.ctx.user.id }
-            )
-            token.addGrant({ roomJoin: true, room: `clatter_meeting_channel_${channel.id}` })
-            return await token.toJwt()
-        }),
+  getMeetingToken: authProcedure
+    .input(z.object({ workspaceId: z.string(), channelId: z.string() }))
+    .mutation(async (opts) => {
+      const channel = await prisma.channel.findUnique({
+        where: { id: opts.input.channelId },
+        include: { workspace: { include: { memberships: true } } },
+      })
+      if (!channel || channel.workspaceId !== opts.input.workspaceId) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Channel not found" })
+      }
+      const membership = channel.workspace.memberships.find(
+        (member) => member.userId === opts.ctx.user.id && !member.deactivated
+      )
+      if (!membership) {
+        throw new TRPCError({ code: "UNAUTHORIZED", message: "Unauthorized" })
+      }
+      const token = new AccessToken(
+        process.env.LIVEKIT_API_KEY,
+        process.env.LIVEKIT_API_SECRET,
+        { identity: opts.ctx.user.id }
+      )
+      token.addGrant({
+        roomJoin: true,
+        room: `clatter_meeting_channel_${channel.id}`,
+      })
+      return await token.toJwt()
+    }),
 })

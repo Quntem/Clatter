@@ -73,9 +73,9 @@ import {
 import { use, useEffect, useState } from "react"
 import { useChannel, useMembership, useWorkspace } from "@/lib/queries"
 import { LIMITS } from "@workspace/backend/limits"
-import { useRoomContext } from "@livekit/components-react";
+import { useRoomContext } from "@livekit/components-react"
 import { ConnectionState } from "livekit-client"
-import { useConnectionState } from "@livekit/components-react";
+import { useConnectionState } from "@livekit/components-react"
 
 export default function ({
   children,
@@ -112,7 +112,7 @@ export default function ({
   const joinMeeting = trpc.channel.getMeetingToken.useMutation({
     onSuccess: (data) => {
       lkroom.connect(process.env.NEXT_PUBLIC_LIVEKIT_URL, data)
-    }
+    },
   })
   return (
     <div className="flex h-full w-full flex-col">
@@ -336,17 +336,33 @@ export default function ({
         {/* <p className="text-sm text-muted-foreground ml-2">Channel Description</p> */}
         <div className="flex-1" />
         <Button
-          variant={connectionState == ConnectionState.Connected ? "destructive" : "ghost"}
-          size={connectionState == ConnectionState.Connected ? "default" : "icon"}
+          variant={
+            connectionState == ConnectionState.Connected
+              ? "destructive"
+              : "ghost"
+          }
+          size={
+            connectionState == ConnectionState.Connected ? "default" : "icon"
+          }
           onClick={() => {
             if (connectionState == ConnectionState.Connected) {
               lkroom.disconnect()
             } else {
-              joinMeeting.mutate({channelId: channelid, workspaceId: workspace.data?.id})
+              joinMeeting.mutate({
+                channelId: channelid,
+                workspaceId: workspace.data?.id,
+              })
             }
           }}
         >
-          {connectionState == ConnectionState.Connected ? <><PhoneOffIcon />Leave</> : <PhoneIcon />}
+          {connectionState == ConnectionState.Connected ? (
+            <>
+              <PhoneOffIcon />
+              Leave
+            </>
+          ) : (
+            <PhoneIcon />
+          )}
         </Button>
         <Button
           variant={"ghost"}

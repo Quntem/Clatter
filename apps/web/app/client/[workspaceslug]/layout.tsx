@@ -76,9 +76,13 @@ function UnreadBadge({ count }: { count?: number }) {
   }, [count])
   if (!mounted) return null
   return (
-    <span className={`ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-semibold text-white duration-150 fill-mode-forwards ${
-      count ? "animate-in fade-in zoom-in-50" : "animate-out fade-out zoom-out-50"
-    }`}>
+    <span
+      className={`ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-semibold text-white duration-150 fill-mode-forwards ${
+        count
+          ? "animate-in zoom-in-50 fade-in"
+          : "animate-out zoom-out-50 fade-out"
+      }`}
+    >
       {shown > 99 ? "99+" : shown}
     </span>
   )
