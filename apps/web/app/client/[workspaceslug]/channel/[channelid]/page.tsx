@@ -216,8 +216,11 @@ export default function ({
     selectedIds.has(id)
       ? selectedMessages
       : messages.filter((item) => item.id === id)
+  const isModerator = !!membership.data && membership.data.role !== "MEMBER"
   const canDeleteFor = (id: string) =>
-    deleteTargets(id).every((item) => item.sentById === membership.data?.id)
+    isMember &&
+    (isModerator ||
+      deleteTargets(id).every((item) => item.sentById === membership.data?.id))
   const selectMessage = (id: string, ev: React.MouseEvent) => {
     if (window.getSelection()?.toString()) return
     const multi = ev.ctrlKey || ev.metaKey
