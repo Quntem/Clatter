@@ -137,6 +137,7 @@ export default function ({
       ),
     [channel.data?.members]
   )
+
   const mentionOptions = useMemo(() => {
     if (!mentionQuery) return []
     const q = mentionQuery.text.toLowerCase()
@@ -334,6 +335,49 @@ export default function ({
     })
     setQuickReactions(recordReaction(emoji))
   }
+  const [typingIds, setTypingIds] = useState<string[]>([])
+  const typingTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
+
+  const typingText = useMemo(() => {
+    const names = typingIds.map((id) => memberNames.get(id) ?? "Someone")
+    if (names.length === 0) return ""
+    if (names.length === 1) return `${names[0]} is typing...`
+    if (names.length === 2) return `${names[0]} and ${names[1]} are typing...`
+    return "Serveral people are typing..."
+  }, [typingIds, memberNames])
+
+  const clearTyping = (id: string) => {
+    clearTimeout(typingTimers.current.get(id))
+    typingTimers.current.delete(id)
+    setTypingIds((cur) => cur.filter((item) => item !== id))
+  }
+  const markTyping = (id: string) => {
+    clearTimeout(typingTimers.current.get(id))
+    typingTimers.current.set(
+      id,
+      setTimeout(() => clearTyping(id), 5000)
+    )
+    setTypingIds((cur) => (cur.includes(id) ? cur : [...cur, id]))
+  }
+  useEffect(() => {
+    const timers = typingTimers.current
+    return () => {
+      timers.forEach(clearTimeout)
+      timers.clear()
+      setTypingIds([])
+    }
+  }, [channelid])
+
+  const typingMutation = trpc.channel.typing.useMutation()
+  const lastTypingSent = useRef(0)
+  const notifyTyping = (value: string) => {
+    if (!value.trim()) return
+    const now = Date.now()
+    if (now - lastTypingSent.current < 3000) return
+    lastTypingSent.current = now
+    typingMutation.mutate({ channelId: channelid })
+  }
+
   const messagesListen = trpc.channel.listenMessages.useSubscription(
     { channelId: channelid },
     {
@@ -355,7 +399,11 @@ export default function ({
           )
         } else if (event.type === "reaction") {
           applyReactions(event.messageId, event.reactions)
+        } else if (event.type === "typing") {
+          if (event.membershipId !== membership.data?.id)
+            markTyping(event.membershipId)
         } else {
+          clearTyping(event.message.sentById)
           setLiveMessages((current) => [
             ...current,
             event.message as MessageView,
@@ -487,6 +535,11 @@ export default function ({
             ))}
           </div>
         )}
+        {isMember && typingText && (
+          <div className="pointer-events-none absolute bottom-1 left-6 text-xs text-muted-foreground">
+            {typingText}
+          </div>
+        )}
         {!ready ? null : isMember ? (
           <InputGroup>
             {replyingTo && (
@@ -515,6 +568,7 @@ export default function ({
                 const upToCaret = value.slice(0, ev.target.selectionStart)
                 const match = /(^|\s)@([^\s@]*)$/.exec(upToCaret)
                 setInputContent(value)
+                notifyTyping(value)
                 setMentionQuery(
                   match
                     ? {

@@ -14,6 +14,7 @@ type ChannelEvent =
   | { type: "message"; channelId: string; message: Message }
   | { type: "delete"; channelId: string; messageIds: string[] }
   | { type: "read"; channelId: string; membershipId: string; readAt: Date }
+  | { type: "typing"; channelId: string; membershipId: string }
   | {
       type: "reaction"
       channelId: string
@@ -249,6 +250,31 @@ export const channelsRouter = t.router({
         } satisfies ChannelEvent)
       }
       return readAt
+    }),
+
+  typing: authProcedure
+    .input(z.object({ channelId: z.string() }))
+    .mutation(async (opts) => {
+      const channelMembership = await prisma.channelMembership.findFirst({
+        where: {
+          channelId: opts.input.channelId,
+          membership: {
+            userId: opts.ctx.user.id,
+            deactivated: false,
+          },
+        },
+        select: {
+          userId: true,
+        },
+      })
+      if (!channelMembership) return null
+
+      ee.emit("channel.event", {
+        type: "typing",
+        channelId: opts.input.channelId,
+        membershipId: channelMembership.userId,
+      } satisfies ChannelEvent)
+      return null
     }),
 
   unreadCounts: authProcedure

@@ -44,6 +44,22 @@ const entries: ChangelogEntry[] = [
         type: "changed",
         text: "Directory now seperates Online, Offline, and Deactivated users into sections",
       },
+      {
+        type: "changed",
+        text: "Moderators can now delete other user's messages",
+      },
+      {
+        type: "changed",
+        text: "Multi-selecting messages can now be mass deleted",
+      },
+      {
+        type: "added",
+        text: "404 page",
+      },
+      {
+        type: "added",
+        text: "Typing indicators",
+      },
     ],
   },
   {
