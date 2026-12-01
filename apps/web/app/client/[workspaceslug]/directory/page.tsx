@@ -44,13 +44,17 @@ export default function ({
   const workspace = useWorkspace(workspaceslug)
   usePageTitle("Directory", workspace.data?.name)
   const sections = useMemo(() => {
-    const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
+    const byName = (a: { name: string }, b: { name: string }) =>
+      a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
     const all = workspace.data?.memberships ?? []
     const active = all.filter((m) => !m.deactivated)
 
     const online = active
       .filter((m) => m.presence !== "offline")
-      .sort((a, b) => presenceOrder[a.presence] - presenceOrder[b.presence] || byName(a, b))
+      .sort(
+        (a, b) =>
+          presenceOrder[a.presence] - presenceOrder[b.presence] || byName(a, b)
+      )
     const inactive = active.filter((m) => m.presence === "offline").sort(byName)
     const deactivated = all.filter((m) => m.deactivated).sort(byName)
 
