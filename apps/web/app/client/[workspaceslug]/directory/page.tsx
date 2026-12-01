@@ -45,11 +45,16 @@ export default function ({
   usePageTitle("Directory", workspace.data?.name)
   const members = useMemo(
     () =>
-      [...(workspace.data?.memberships ?? [])].sort(
-        (a, b) =>
-          presenceOrder[a.presence] - presenceOrder[b.presence] ||
+      [...(workspace.data?.memberships ?? [])].sort((a, b) => {
+        if (a.deactivated !== b.deactivated) return a.deactivated ? 1 : -1
+        const presenceDiff = a.deactivated
+          ? 0
+          : presenceOrder[a.presence] - presenceOrder[b.presence]
+        return (
+          presenceDiff ||
           a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
-      ),
+        )
+      }),
     [workspace.data?.memberships]
   )
   const { refetch } = workspace
