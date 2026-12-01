@@ -1,0 +1,47 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/web/lib/changelog.ts
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Create or update the release for this changelog version (e.g. v1.0+0-a3)
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Publish or update release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Load the previous changelog
+        if: github.event_name == 'push'
+        run: |
+          if git cat-file -e "${{ github.event.before }}:apps/web/lib/changelog.ts" 2>/dev/null; then
+            git show "${{ github.event.before }}:apps/web/lib/changelog.ts" > "$RUNNER_TEMP/old-changelog.ts"
+          fi
+      
+      - name: Create or update releases
+        run: bun .github/scripts/release.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OLD_CHANGELOG: ${{ runner.temp }}/old-changelog.ts
+          FORCE_VERSION: ${{ github.event.inputs.version }}
