@@ -35,6 +35,7 @@ import {
   HandshakeIcon,
   ShieldXIcon,
   InfoIcon,
+  Bell,
 } from "lucide-react"
 import { use, useEffect, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
@@ -58,6 +59,17 @@ import {
 import { useApplyWorkspaceTheme } from "@/lib/workspaceTheme"
 import { usePageTitle } from "@/lib/pageTitle"
 import { AdBanner } from "@/components/client/AdBanner"
+import { trpc } from "@/lib/trpc"
+import { skipToken } from "@tanstack/react-query"
+
+function UnreadBadge({ count }: { count?: number }) {
+  if (!count) return null
+  return (
+    <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-semibold text-white">
+      {count > 99 ? "99+" : count}
+    </span>
+  )
+}
 
 export default function WorkspaceLayout({
   children,
@@ -88,6 +100,35 @@ export default function WorkspaceLayout({
   useApplyWorkspaceTheme(workspaceslug)
   useWorkspaceHeartbeat(workspace.data?.id)
   usePageTitle(workspace.isError || membership.isError ? "Unknown" : false)
+  const utils = trpc.useUtils()
+  const workspaceId = workspace.data?.id
+  const unread = trpc.channel.unreadCounts.useQuery(workspaceId ? { workspaceId } : skipToken, { refetchInterval: 30000 })
+  const [notifPermission, setNotifPermission] = useState<NotificationPermission | "unsupported">("unsupported")
+  useEffect(() => {
+    setNotifPermission(typeof Notification === "undefined" ? "unsupported" : Notification.permission)
+  }, [])
+  trpc.channel.listenMentions.useSubscription(
+    workspaceId ? { workspaceId } : skipToken,
+    {
+      onData: (ev) => {
+        utils.channel.unreadCounts.invalidate()
+        if (pathname === `/client/${workspaceslug}/channel/${ev.channelId}` && !document.hidden) return
+        if (typeof Notification === "undefined" || Notification.permission !== "granted") return
+        const n = new Notification(
+          ev.direct ? ev.sender : `${ev.sender} in #${ev.channelName}`,
+          {
+            body: ev.preview,
+            tag: ev.channelId
+          }
+        )
+        n.onclick = () => {
+          window.focus()
+          router.push(`/client/${workspaceslug}/channel/${ev.channelId}`)
+          n.close()
+        }
+      },
+    }
+  )
   if (workspace.isError || membership.isError) {
     const error = workspace.error ?? membership.error
     const noAccess =
@@ -224,6 +265,12 @@ export default function WorkspaceLayout({
                   </DropdownMenuItem>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
+              {notifPermission === "default" && (
+                <DropdownMenuItem onClick={() => Notification.requestPermission().then(setNotifPermission)}>
+                  <Bell />
+                  Enable Notifs (Beta)
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onClick={() => setUserSettingsDialogOpen(true)}>
                 <SettingsIcon />
                 User Settings
@@ -311,6 +358,7 @@ export default function WorkspaceLayout({
                         <HashIcon />
                       )}
                       {channel.name}
+                      <UnreadBadge count={unread.data?.[channel.id]} />
                     </SidebarMenuButton>
                   )
                 })}
@@ -354,6 +402,7 @@ export default function WorkspaceLayout({
                           (item) => item.userId !== membership.data?.id
                         )[0]?.membership.name
                       }
+                      <UnreadBadge count={unread.data?.[channel.id]} />
                     </SidebarMenuButton>
                   )
                 })}

@@ -218,7 +218,7 @@ export const channelsRouter = t.router({
           },
         },
       })
-      if (!channel || !channel.workspace.readReceipts) return null
+      if (!channel) return null
 
       const membership = await prisma.workspaceMembership.findFirst({
         where: {
@@ -239,7 +239,7 @@ export const channelsRouter = t.router({
           lastReadAt: readAt,
         },
       })
-      if (updated.count) {
+      if (updated.count && channel.workspace.readReceipts) {
         ee.emit("channel.event", {
           type: "read",
           channelId: channel.id,
@@ -248,6 +248,126 @@ export const channelsRouter = t.router({
         } satisfies ChannelEvent)
       }
       return readAt
+    }),
+
+  unreadCounts: authProcedure
+    .input(z.object({ workspaceId: z.string() }))
+    .query(async (opts) => {
+      const membership = await prisma.workspaceMembership.findUnique({
+        where: {
+          userId_workspaceId: {
+            userId: opts.ctx.user.id,
+            workspaceId: opts.input.workspaceId,
+          },
+        },
+      })
+      if (!membership || membership.deactivated) {
+        return {} as Record<string, number>
+      }
+
+      const channelMemberships = await prisma.channelMembership.findMany({
+        where: {
+          userId: membership.id
+        },
+        select: {
+          channelId: true,
+          lastReadAt: true,
+          channel: {
+            select: {
+              visibility: true
+            }
+          }
+        }
+      })
+
+      const entries = await Promise.all(
+        channelMemberships.map(async (cm) => {
+          const count = await prisma.message.count({
+            where: {
+              channelId: cm.channelId,
+              sentById: {
+                not: membership.id
+              },
+              ...(cm.lastReadAt ? { createdAt: { gt: cm.lastReadAt } } : {}),
+              ...(cm.channel.visibility === ChannelVisibility.DIRECT ? {} : {
+                content: {
+                  path: ["mentions"],
+                  array_contains: [membership.id],
+                },
+              }),
+            },
+          })
+          return [cm.channelId, count] as const
+        })
+      )
+      return Object.fromEntries(entries.filter(([, count]) => count > 0))
+    }),
+
+  listenMentions: authProcedure
+    .input(z.object({ workspaceId: z.string() }))
+    .subscription(async function* (opts) {
+      const membership = await prisma.workspaceMembership.findUnique({
+        where: {
+          userId_workspaceId: {
+            userId: opts.ctx.user.id,
+            workspaceId: opts.input.workspaceId,
+          },
+        },
+      })
+      if (!membership || membership.deactivated) {
+        throw new TRPCError({ message: "Unauthorized", code: "UNAUTHORIZED" })
+      }
+
+      for await (const [data] of on(ee, "channel.event", {
+        signal: opts.signal,
+      })) {
+        const event = data as ChannelEvent
+        if (event.type !== "message") continue
+        if (event.message.sentById === membership.id) continue
+
+        const inChannel = await prisma.channelMembership.findFirst({
+          where: {
+            channelId: event.channelId,
+            userId: membership.id
+          },
+          select: {
+            channel: {
+              select: {
+                name: true,
+                visibility: true
+              }
+            }
+          },
+        })
+        if (!inChannel) continue
+
+        const content = event.message.content as {
+          mentions?: string[]
+          blocks?: {
+            type: string,
+            content?: string
+          }[]
+        } | null
+        const direct = inChannel.channel.visibility === ChannelVisibility.DIRECT
+        if (!direct && !content?.mentions?.includes(membership.id)) continue
+
+        const sender = await prisma.workspaceMembership.findUnique({
+          where: {
+            id: event.message.sentById
+          },
+          select: {
+            name: true
+          }
+        })
+        const text = content?.blocks?.find((block) => block.type === "text")?.content ?? ""
+        yield {
+          channelId: event.channelId,
+          channelName: inChannel.channel.name,
+          direct,
+          sender: sender?.name ?? "Someone",
+          preview: text.replace(/<@[^>]+>/g, "@user").slice(0, 140),
+        }
+      }
     }),
 
   listenMessages: authProcedure

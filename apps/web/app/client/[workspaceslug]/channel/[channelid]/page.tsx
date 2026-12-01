@@ -175,22 +175,24 @@ export default function ({
       )
     })
   }
-  const markRead = trpc.channel.markRead.useMutation()
+  const markRead = trpc.channel.markRead.useMutation({
+    onSuccess: () => utils.channel.unreadCounts.invalidate(),
+  })
   const readReceipts = isMember && !!channel.data?.workspace?.readReceipts
   const latestId = messages[messages.length - 1]?.id
   useEffect(() => setReplyingTo(null), [channelid])
   useEffect(() => {
-    if (!readReceipts || !latestId || document.hidden) return
+    if (!isMember || !latestId || document.hidden) return
     markRead.mutate({ channelId: channelid })
-  }, [readReceipts, latestId, channelid])
+  }, [isMember, latestId, channelid])
   useEffect(() => {
-    if (!readReceipts) return
+    if (!isMember) return
     const onVisible = () => {
       if (!document.hidden) markRead.mutate({ channelId: channelid })
     }
     document.addEventListener("visibilitychange", onVisible)
     return () => document.removeEventListener("visibilitychange", onVisible)
-  }, [readReceipts, channelid])
+  }, [isMember, channelid])
   const seenBy = useMemo(() => {
     const last = messages[messages.length - 1]
     if (!readReceipts || !last) return []
