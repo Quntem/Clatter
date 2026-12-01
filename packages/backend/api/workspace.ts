@@ -699,24 +699,27 @@ export const workspaceRouter = t.router({
     const users = await prisma.user.findMany({
       where: {
         keystoneId: {
-          startsWith: "dev_"
-        }
+          startsWith: "dev_",
+        },
       },
       orderBy: {
-        createdAt: "asc"
+        createdAt: "asc",
       },
       take: 200,
       select: {
         keystoneId: true,
         email: true,
         username: true,
-        keystoneObject: true
+        keystoneObject: true,
       },
     })
     return users.map((user) => ({
       id: user.keystoneId,
       email: user.email,
-      name: (user.keystoneObject as { name?: string } | null)?.name ?? user.username ?? user.email,
+      name:
+        (user.keystoneObject as { name?: string } | null)?.name ??
+        user.username ??
+        user.email,
     }))
   }),
 

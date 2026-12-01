@@ -134,7 +134,7 @@ function DevAccounts({ onSignedIn }: { onSignedIn: () => void }) {
   ]
   const [name, setName] = useState("")
   return (
-    <div className="-mt-6 mx-4 flex max-w-full flex-col items-center gap-3 rounded-lg border border-dashed p-4 text-sm">
+    <div className="mx-4 -mt-6 flex max-w-full flex-col items-center gap-3 rounded-lg border border-dashed p-4 text-sm">
       <div className="font-medium">Development accounts</div>
       <form
         className="flex flex-row gap-2"

@@ -119,7 +119,9 @@ export function signInDevSession(session: DevSession) {
   const store = parse(readRaw())
   write({
     active: session.user.id,
-    accounts: store.accounts.some((a) => a.user.id === session.user.id) ? store.accounts : [...store.accounts, session],
+    accounts: store.accounts.some((a) => a.user.id === session.user.id)
+      ? store.accounts
+      : [...store.accounts, session],
   })
 }
 
