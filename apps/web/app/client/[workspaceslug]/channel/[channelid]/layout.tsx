@@ -111,7 +111,7 @@ export default function ({
     })
   const joinMeeting = trpc.channel.getMeetingToken.useMutation({
     onSuccess: (data) => {
-      lkroom.connect(process.env.NEXT_PUBLIC_LIVEKIT_URL, data)
+      lkroom.connect(process.env.NEXT_PUBLIC_LIVEKIT_URL!, data)
     },
   })
   return (
@@ -347,10 +347,10 @@ export default function ({
           onClick={() => {
             if (connectionState == ConnectionState.Connected) {
               lkroom.disconnect()
-            } else {
+            } else if (workspace.data) {
               joinMeeting.mutate({
                 channelId: channelid,
-                workspaceId: workspace.data?.id,
+                workspaceId: workspace.data.id,
               })
             }
           }}
