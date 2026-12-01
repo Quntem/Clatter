@@ -79,7 +79,17 @@ import {
 import { use, useEffect, useState } from "react"
 import { useChannel, useMembership, useWorkspace } from "@/lib/queries"
 import { LIMITS } from "@workspace/backend/limits"
-import { CarouselLayout, GridLayout, ParticipantTile, TrackLoop, useRoomContext, useTrackRefContext, useTracks, useTrackToggle, VideoTrack } from "@livekit/components-react"
+import {
+  CarouselLayout,
+  GridLayout,
+  ParticipantTile,
+  TrackLoop,
+  useRoomContext,
+  useTrackRefContext,
+  useTracks,
+  useTrackToggle,
+  VideoTrack,
+} from "@livekit/components-react"
 import { ConnectionState, Track } from "livekit-client"
 import { useConnectionState } from "@livekit/components-react"
 import { useParams } from "next/navigation"
@@ -419,7 +429,10 @@ export default function ({
 function MeetingPanel() {
   const lkroom = useRoomContext()
   const connectionState = useConnectionState(lkroom)
-  const tracks = useTracks([{source: Track.Source.Camera, withPlaceholder: true}, {source: Track.Source.ScreenShare, withPlaceholder: false}])
+  const tracks = useTracks([
+    { source: Track.Source.Camera, withPlaceholder: true },
+    { source: Track.Source.ScreenShare, withPlaceholder: false },
+  ])
   const micToggle = useTrackToggle({
     source: Track.Source.Microphone,
   })
@@ -429,41 +442,47 @@ function MeetingPanel() {
   const screenshareToggle = useTrackToggle({
     source: Track.Source.ScreenShare,
   })
-  return (<div className="box-border w-full border-b p-4">
-    {/* <CarouselLayout tracks={tracks} className="h-full min-h-0">
+  return (
+    <div className="box-border w-full border-b p-4">
+      {/* <CarouselLayout tracks={tracks} className="h-full min-h-0">
       <div className="h-[300px] max-h-[300px] min-h-0 overflow-hidden">
         <ParticipantTile className="!h-full !max-h-full !min-h-0" />
       </div>
     </CarouselLayout> */}
-    <div className="flex flex-row items-center justify-center gap-4">
-      <TrackLoop tracks={tracks}>
-        <ParticipentCard />
-      </TrackLoop>
+      <div className="flex flex-row items-center justify-center gap-4">
+        <TrackLoop tracks={tracks}>
+          <ParticipentCard />
+        </TrackLoop>
+      </div>
+      <div className="mt-4 flex flex-row items-center justify-center gap-2">
+        <Button
+          variant={micToggle.enabled ? "default" : "ghost"}
+          size="icon"
+          onClick={() => micToggle.toggle()}
+        >
+          {micToggle.enabled ? <MicIcon /> : <MicOffIcon />}
+        </Button>
+        <Button
+          variant={cameraToggle.enabled ? "default" : "ghost"}
+          size="icon"
+          onClick={() => cameraToggle.toggle()}
+        >
+          {cameraToggle.enabled ? <CameraIcon /> : <CameraOffIcon />}
+        </Button>
+        <Button
+          variant={screenshareToggle.enabled ? "default" : "ghost"}
+          size="icon"
+          onClick={() => screenshareToggle.toggle()}
+        >
+          {screenshareToggle.enabled ? (
+            <ScreenShareIcon />
+          ) : (
+            <ScreenShareOffIcon />
+          )}
+        </Button>
+      </div>
     </div>
-    <div className="flex flex-row items-center justify-center mt-4 gap-2">
-      <Button
-        variant={micToggle.enabled ? "default" : "ghost"}
-        size="icon"
-        onClick={() => micToggle.toggle()}
-      >
-        {micToggle.enabled ? <MicIcon /> : <MicOffIcon />}
-      </Button>
-      <Button
-        variant={cameraToggle.enabled ? "default" : "ghost"}
-        size="icon"
-        onClick={() => cameraToggle.toggle()}
-      >
-        {cameraToggle.enabled ? <CameraIcon /> : <CameraOffIcon />}
-      </Button>
-      <Button
-        variant={screenshareToggle.enabled ? "default" : "ghost"}
-        size="icon"
-        onClick={() => screenshareToggle.toggle()}
-      >
-        {screenshareToggle.enabled ? <ScreenShareIcon /> : <ScreenShareOffIcon />}
-      </Button>
-    </div>
-  </div>)
+  )
 }
 
 function ParticipentCard() {
@@ -471,23 +490,48 @@ function ParticipentCard() {
   useEffect(() => {
     console.log(params)
   }, [params])
-  const workspace = trpc.workspace.get.useQuery({slug: params.workspaceslug})
+  const workspace = trpc.workspace.get.useQuery({ slug: params.workspaceslug })
   useEffect(() => {
     console.log(workspace)
   }, [workspace])
   const track = useTrackRefContext()
-  return <div className={`max-h-[195px] min-h-[195px] w-[348px] relative border-1 rounded-md overflow-hidden flex flex-row items-center justify-center ${(track.publication?.isMuted || !track.publication) ? "bg-muted" : "bg-black"}`}>
-    {!(track.publication?.isMuted || !track.publication) ? <VideoTrack style={{
-      maxHeight: 195
-    }} /> : <div className="mt-0.5 flex h-10 w-10 flex-col items-center justify-center overflow-hidden rounded-md border bg-muted">
-        {workspace.data.memberships.find(user => user.id == track.participant.identity)?.profilePicture ? (
-          <img src={workspace.data.memberships.find(user => user.id == track.participant.identity)?.profilePicture} />
-        ) : (
-          <UserIcon size={20} />
-        )}
-      </div>}
-    <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded-md border-1 bg-muted">{workspace.data.memberships.find(user => user.id == track.participant.identity)?.name}{track.source == Track.Source.ScreenShare && "'s screen"}</div>
-  </div>
+  return (
+    <div
+      className={`relative flex max-h-[195px] min-h-[195px] w-[348px] flex-row items-center justify-center overflow-hidden rounded-md border-1 ${track.publication?.isMuted || !track.publication ? "bg-muted" : "bg-black"}`}
+    >
+      {!(track.publication?.isMuted || !track.publication) ? (
+        <VideoTrack
+          style={{
+            maxHeight: 195,
+          }}
+        />
+      ) : (
+        <div className="mt-0.5 flex h-10 w-10 flex-col items-center justify-center overflow-hidden rounded-md border bg-muted">
+          {workspace.data.memberships.find(
+            (user) => user.id == track.participant.identity
+          )?.profilePicture ? (
+            <img
+              src={
+                workspace.data.memberships.find(
+                  (user) => user.id == track.participant.identity
+                )?.profilePicture
+              }
+            />
+          ) : (
+            <UserIcon size={20} />
+          )}
+        </div>
+      )}
+      <div className="absolute bottom-2 left-2 rounded-md border-1 bg-muted px-2 py-0.5">
+        {
+          workspace.data.memberships.find(
+            (user) => user.id == track.participant.identity
+          )?.name
+        }
+        {track.source == Track.Source.ScreenShare && "'s screen"}
+      </div>
+    </div>
+  )
 }
 
 function AddUserToChannel({

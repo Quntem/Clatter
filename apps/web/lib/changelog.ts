@@ -27,6 +27,7 @@ const entries: ChangelogEntry[] = [
       { type: "added", text: "Ads" },
       { type: "added", text: "Reactions" },
       { type: "added", text: "Notifications" },
+      { type: "added", text: "Meetings" },
     ],
   },
   {
