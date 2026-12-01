@@ -44,20 +44,27 @@ export default function ({
   const nav = useReadyNavigation()
   const workspace = useWorkspace(workspaceslug)
   usePageTitle("Directory", workspace.data?.name)
-  const members = useMemo(
-    () =>
-      [...(workspace.data?.memberships ?? [])].sort((a, b) => {
-        if (a.deactivated !== b.deactivated) return a.deactivated ? 1 : -1
-        const presenceDiff = a.deactivated
-          ? 0
-          : presenceOrder[a.presence] - presenceOrder[b.presence]
-        return (
-          presenceDiff ||
-          a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
-        )
-      }),
-    [workspace.data?.memberships]
-  )
+  const sections = useMemo(() => {
+    const byName = (a: { name: string }, b: { name: string }) =>
+      a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
+    const all = workspace.data?.memberships ?? []
+    const active = all.filter((m) => !m.deactivated)
+
+    const online = active
+      .filter((m) => m.presence !== "offline")
+      .sort(
+        (a, b) =>
+          presenceOrder[a.presence] - presenceOrder[b.presence] || byName(a, b)
+      )
+    const inactive = active.filter((m) => m.presence === "offline").sort(byName)
+    const deactivated = all.filter((m) => m.deactivated).sort(byName)
+
+    return [
+      { key: "online", title: "Online", members: online },
+      { key: "inactive", title: "Inactive", members: inactive },
+      { key: "deactivated", title: "Deactivated", members: deactivated },
+    ].filter((s) => s.members.length > 0)
+  }, [workspace.data?.memberships])
   const { refetch } = workspace
   useEffect(() => {
     const interval = setInterval(() => refetch(), 30000)
@@ -105,85 +112,92 @@ export default function ({
         />
       </div>
       <div className="flex-1 p-4">
-        <div className={"mx-auto " + (!isMobile && "max-w-[70%]")}>
-          <ItemGroup className="gap-0 overflow-hidden rounded-xl! border">
-            {members.map((item, index) => {
-              return (
-                <div key={index}>
-                  {index !== 0 && <Separator />}
-                  <Item
-                    className={`flex rounded-none py-1 ${item.id === membership.data?.id ? "bg-border" : "hover:bg-foreground/5"} ${item.deactivated ? "opacity-50" : ""}`}
-                  >
-                    <ItemMedia variant={"icon"} className="pt-1.5">
-                      <UserIcon />
-                    </ItemMedia>
-                    <ItemContent className="flex flex-row gap-2">
-                      <ItemTitle>{item.name}</ItemTitle>
-                      <ItemDescription>
-                        <span
-                          className={`inline-flex items-center gap-1.5 ${item.deactivated ? "invisible" : ""}`}
-                        >
-                          <PresenceDot presence={item.presence} />
-                        </span>
-                      </ItemDescription>
-                    </ItemContent>
-                    <RoleIcon role={item.role} />
-                    <ItemActions>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger
-                          render={
-                            <Button size="icon" variant={"ghost"}>
-                              <MoreVerticalIcon />
-                            </Button>
-                          }
-                        />
-                        <DropdownMenuContent className="w-auto">
-                          <DropdownMenuItem
-                            variant={
-                              item.deactivated ? "default" : "destructive"
-                            }
-                            onClick={() => {
-                              deactivate.mutate({
-                                membershipId: item.id,
-                                action: item.deactivated
-                                  ? "ACTIVATE"
-                                  : "DEACTIVATE",
-                              })
-                            }}
-                          >
-                            {item.deactivated ? (
-                              <>
-                                <CheckIcon /> Activate User
-                              </>
-                            ) : (
-                              <>
-                                <XIcon /> Deactivate User
-                              </>
-                            )}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => {
-                              if (!workspace.data) return
-                              createWorkspace
-                                .mutateAsync({
-                                  workspaceId: workspace.data.id,
-                                  userId: item.userId,
-                                })
-                                .then((res) =>
-                                  nav.toChannel(workspaceslug, res.id)
-                                )
-                            }}
-                          >
-                            <MessageSquareIcon /> Direct message
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </ItemActions>
-                  </Item>
-                </div>
-              )
-            })}
-          </ItemGroup>
+        <div className={isMobile ? "mx-auto" : "mx-auto max-w-[70%]"}>
+          {sections.map((section) => (
+            <div key={section.key} className="mb-6">
+              <h2 className="mb-2 px-1 text-sm font-medium text-muted-foreground">
+                {section.title} - {section.members.length}
+              </h2>
+              <ItemGroup className="gap-0 overflow-hidden rounded-xl! border">
+                {section.members.map((item, index) => {
+                  return (
+                    <div key={index}>
+                      {index !== 0 && <Separator />}
+                      <Item
+                        className={`flex rounded-none py-1 ${item.id === membership.data?.id ? "bg-border" : "hover:bg-foreground/5"} ${item.deactivated ? "opacity-50" : ""}`}
+                      >
+                        <ItemMedia variant={"icon"} className="pt-1.5">
+                          <UserIcon />
+                        </ItemMedia>
+                        <ItemContent className="flex flex-row gap-2">
+                          <ItemTitle>{item.name}</ItemTitle>
+                          <ItemDescription>
+                            <span
+                              className={`inline-flex items-center gap-1.5 ${item.deactivated ? "invisible" : ""}`}
+                            >
+                              <PresenceDot presence={item.presence} />
+                            </span>
+                          </ItemDescription>
+                        </ItemContent>
+                        <RoleIcon role={item.role} />
+                        <ItemActions>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger
+                              render={
+                                <Button size="icon" variant={"ghost"}>
+                                  <MoreVerticalIcon />
+                                </Button>
+                              }
+                            />
+                            <DropdownMenuContent className="w-auto">
+                              <DropdownMenuItem
+                                variant={
+                                  item.deactivated ? "default" : "destructive"
+                                }
+                                onClick={() => {
+                                  deactivate.mutate({
+                                    membershipId: item.id,
+                                    action: item.deactivated
+                                      ? "ACTIVATE"
+                                      : "DEACTIVATE",
+                                  })
+                                }}
+                              >
+                                {item.deactivated ? (
+                                  <>
+                                    <CheckIcon /> Activate User
+                                  </>
+                                ) : (
+                                  <>
+                                    <XIcon /> Deactivate User
+                                  </>
+                                )}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onClick={() => {
+                                  if (!workspace.data) return
+                                  createWorkspace
+                                    .mutateAsync({
+                                      workspaceId: workspace.data.id,
+                                      userId: item.userId,
+                                    })
+                                    .then((res) =>
+                                      nav.toChannel(workspaceslug, res.id)
+                                    )
+                                }}
+                              >
+                                <MessageSquareIcon /> Direct message
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </ItemActions>
+                      </Item>
+                    </div>
+                  )
+                })}
+              </ItemGroup>
+            </div>
+          ))}
         </div>
       </div>
     </div>
