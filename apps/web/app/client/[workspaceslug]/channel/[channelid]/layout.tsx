@@ -420,13 +420,15 @@ export default function ({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      {connectionState == ConnectionState.Connected && <MeetingPanel />}
+      {connectionState == ConnectionState.Connected && (
+        <MeetingPanel workspaceslug={workspaceslug} />
+      )}
       <div className="min-h-0 flex-1">{children}</div>
     </div>
   )
 }
 
-function MeetingPanel() {
+function MeetingPanel({ workspaceslug }: { workspaceslug: string }) {
   const lkroom = useRoomContext()
   const connectionState = useConnectionState(lkroom)
   const tracks = useTracks([
@@ -451,7 +453,7 @@ function MeetingPanel() {
     </CarouselLayout> */}
       <div className="flex flex-row items-center justify-center gap-4">
         <TrackLoop tracks={tracks}>
-          <ParticipentCard />
+          <ParticipentCard workspaceslug={workspaceslug} />
         </TrackLoop>
       </div>
       <div className="mt-4 flex flex-row items-center justify-center gap-2">
@@ -485,19 +487,15 @@ function MeetingPanel() {
   )
 }
 
-function ParticipentCard() {
-  const params = useParams()
-  useEffect(() => {
-    console.log(params)
-  }, [params])
-  const workspace = trpc.workspace.get.useQuery({ slug: params.workspaceslug })
-  useEffect(() => {
-    console.log(workspace)
-  }, [workspace])
+function ParticipentCard({ workspaceslug }: { workspaceslug: string }) {
+  const workspace = trpc.workspace.get.useQuery({ slug: workspaceslug })
   const track = useTrackRefContext()
+  const member = workspace.data?.memberships.find(
+    (user) => user.id == track.participant.identity
+  )
   return (
     <div
-      className={`relative flex max-h-[195px] min-h-[195px] w-[348px] flex-row items-center justify-center overflow-hidden rounded-md border-1 ${track.publication?.isMuted || !track.publication ? "bg-muted" : "bg-black"}`}
+      className={`relative flex max-h-48.75 min-h-48.75 w-87 flex-row items-center justify-center overflow-hidden rounded-md border ${track.publication?.isMuted || !track.publication ? "bg-muted" : "bg-black"}`}
     >
       {!(track.publication?.isMuted || !track.publication) ? (
         <VideoTrack
@@ -507,27 +505,15 @@ function ParticipentCard() {
         />
       ) : (
         <div className="mt-0.5 flex h-10 w-10 flex-col items-center justify-center overflow-hidden rounded-md border bg-muted">
-          {workspace.data.memberships.find(
-            (user) => user.id == track.participant.identity
-          )?.profilePicture ? (
-            <img
-              src={
-                workspace.data.memberships.find(
-                  (user) => user.id == track.participant.identity
-                )?.profilePicture
-              }
-            />
+          {member?.profilePicture ? (
+            <img src={member.profilePicture} alt={member.name} />
           ) : (
             <UserIcon size={20} />
           )}
         </div>
       )}
-      <div className="absolute bottom-2 left-2 rounded-md border-1 bg-muted px-2 py-0.5">
-        {
-          workspace.data.memberships.find(
-            (user) => user.id == track.participant.identity
-          )?.name
-        }
+      <div className="absolute bottom-2 left-2 rounded-md border bg-muted px-2 py-0.5">
+        {member?.name}
         {track.source == Track.Source.ScreenShare && "'s screen"}
       </div>
     </div>
