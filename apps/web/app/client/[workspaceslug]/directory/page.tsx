@@ -110,7 +110,7 @@ export default function ({
                 <div key={index}>
                   {index !== 0 && <Separator />}
                   <Item
-                    className={`flex rounded-none py-1 hover:bg-foreground/5 ${item.deactivated ? "opacity-50" : ""}`}
+                    className={`flex rounded-none py-1 ${item.id === membership.data?.id ? "bg-border" : "hover:bg-foreground/5"} ${item.deactivated ? "opacity-50" : ""}`}
                   >
                     <ItemMedia variant={"icon"} className="pt-1.5">
                       <UserIcon />

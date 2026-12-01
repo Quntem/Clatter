@@ -28,6 +28,18 @@ const entries: ChangelogEntry[] = [
       { type: "added", text: "Reactions" },
       { type: "added", text: "Notifications" },
       { type: "added", text: "Meetings" },
+      {
+        type: "changed",
+        text: "Directory now anchors deactivated users at the bottom",
+      },
+      {
+        type: "changed",
+        text: "Directory now makes deactivated users more visually distinct",
+      },
+      {
+        type: "changed",
+        text: "Directory now highlights yourself",
+      },
     ],
   },
   {
