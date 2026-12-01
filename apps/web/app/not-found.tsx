@@ -1,7 +1,14 @@
-import { Button } from "@workspace/ui/components/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@workspace/ui/components/empty";
-import { SearchX } from "lucide-react";
-import Link from "next/link";
+import { Button } from "@workspace/ui/components/button"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@workspace/ui/components/empty"
+import { SearchX } from "lucide-react"
+import Link from "next/link"
 
 export default function NotFound() {
   return (
