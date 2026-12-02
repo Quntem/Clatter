@@ -60,6 +60,10 @@ const entries: ChangelogEntry[] = [
         type: "added",
         text: "Typing indicators",
       },
+      {
+        type: "added",
+        text: "Invitation links",
+      },
     ],
   },
   {

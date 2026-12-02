@@ -61,6 +61,20 @@ model WorkspaceInvite {
   @@unique([userId, workspaceId])
 }
 
+model WorkspaceInviteLink {
+  id          String               @id @default(uuid())
+  code        String               @unique
+  workspaceId String
+  workspace   Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdById String?
+  createdBy   WorkspaceMembership? @relation("InviteLinkCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime             @default(now())
+  expiresAt   DateTime?
+  maxUses     Int?
+  uses        Int                  @default(0)
+  revoked     Boolean              @default(false)
+}
+
 model Tenant {
   id                         String      @id @default(uuid())
   keystoneId                 String      @unique
@@ -106,24 +120,25 @@ model WorkspaceGroupMembership {
 }
 
 model WorkspaceMembership {
-  id               String                     @id @default(uuid())
-  userId           String
-  workspaceId      String
-  name             String
-  profilePicture   String?
-  workspace        Workspace                  @relation(fields: [workspaceId], references: [id])
-  user             User                       @relation(fields: [userId], references: [id])
-  channels         ChannelMembership[]
-  role             WorkspaceRole              @default(MEMBER)
-  status           userStatus                 @default(available)
-  lastStatusChange DateTime                   @default(now())
-  lastSeen         DateTime                   @default(now())
-  statusMessage    String?
-  groups           WorkspaceGroupMembership[]
-  messages         Message[]                  @relation("MessageSentBy")
-  invited          WorkspaceInvite[]          @relation("InvitedBy")
-  deactivated      Boolean                    @default(false)
-  position         Int                        @default(0)
+  id                 String                     @id @default(uuid())
+  userId             String
+  workspaceId        String
+  name               String
+  profilePicture     String?
+  workspace          Workspace                  @relation(fields: [workspaceId], references: [id])
+  user               User                       @relation(fields: [userId], references: [id])
+  channels           ChannelMembership[]
+  role               WorkspaceRole              @default(MEMBER)
+  status             userStatus                 @default(available)
+  lastStatusChange   DateTime                   @default(now())
+  lastSeen           DateTime                   @default(now())
+  statusMessage      String?
+  groups             WorkspaceGroupMembership[]
+  messages           Message[]                  @relation("MessageSentBy")
+  invited            WorkspaceInvite[]          @relation("InvitedBy")
+  deactivated        Boolean                    @default(false)
+  position           Int                        @default(0)
+  createdInviteLinks WorkspaceInviteLink[]      @relation("InviteLinkCreatedBy")
 
   @@unique([userId, workspaceId])
 }
@@ -165,6 +180,7 @@ model Workspace {
   readReceipts        Boolean                     @default(true)
   externalConnections ExternalChannelConnection[]
   invites             WorkspaceInvite[]
+  inviteLinks         WorkspaceInviteLink[]
 }
 
 model Channel {

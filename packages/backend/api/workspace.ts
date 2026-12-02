@@ -4,6 +4,38 @@ import { email, z } from "zod"
 import { TRPCError } from "@trpc/server"
 import { ChannelVisibility } from "../generated/prisma/enums"
 import { LIMITS } from "../limits"
+import { randomBytes } from "node:crypto"
+
+async function requireManager(userId: string, workspaceId: string) {
+  const membership = await prisma.workspaceMembership.findUnique({
+    where: {
+      userId_workspaceId: {
+        userId,
+        workspaceId,
+      },
+    },
+  })
+  if (!membership || membership.deactivated || membership.role === "MEMBER") {
+    throw new TRPCError({ message: "Unauthorized", code: "UNAUTHORIZED" })
+  }
+  return membership
+}
+
+const linkUsable = (l: {
+  revoked: boolean
+  expiresAt: Date | null
+  maxUses: number | null
+  uses: number
+}) =>
+  !l.revoked &&
+  (!l.expiresAt || l.expiresAt > new Date()) &&
+  (l.maxUses === null || l.uses < l.maxUses)
+
+const invalidLink = () =>
+  new TRPCError({
+    message: "This invite link is invalid or has expired",
+    code: "NOT_FOUND",
+  })
 
 function presenceOf(
   member: { status: string; lastSeen: Date; deactivated: boolean },
@@ -546,6 +578,169 @@ export const workspaceRouter = t.router({
       })
 
       return invite
+    }),
+
+  createInviteLink: authProcedure
+    .input(
+      z.object({
+        workspaceId: z.string(),
+        expiresInDays: z.number().int().min(1).max(90).optional(),
+        maxUses: z.number().int().min(1).max(1000).optional(),
+      })
+    )
+    .mutation(async (opts) => {
+      const membership = await requireManager(
+        opts.ctx.user.id,
+        opts.input.workspaceId
+      )
+      return await prisma.workspaceInviteLink.create({
+        data: {
+          code: randomBytes(16).toString("base64url"),
+          workspaceId: opts.input.workspaceId,
+          createdById: membership.id,
+          expiresAt: opts.input.expiresInDays
+            ? new Date(Date.now() + opts.input.expiresInDays * 86400000)
+            : null,
+          maxUses: opts.input.maxUses ?? null,
+        },
+      })
+    }),
+
+  listInviteLinks: authProcedure
+    .input(z.object({ workspaceId: z.string() }))
+    .query(async (opts) => {
+      await requireManager(opts.ctx.user.id, opts.input.workspaceId)
+      const links = await prisma.workspaceInviteLink.findMany({
+        where: {
+          workspaceId: opts.input.workspaceId,
+          revoked: false,
+        },
+        orderBy: {
+          createdAt: "asc",
+        },
+      })
+      return links.filter(linkUsable)
+    }),
+
+  revokeInviteLink: authProcedure
+    .input(
+      z.object({
+        workspaceId: z.string(),
+        linkId: z.string(),
+      })
+    )
+    .mutation(async (opts) => {
+      await requireManager(opts.ctx.user.id, opts.input.workspaceId)
+      await prisma.workspaceInviteLink.updateMany({
+        where: {
+          id: opts.input.linkId,
+          workspaceId: opts.input.workspaceId,
+        },
+        data: {
+          revoked: true,
+        },
+      })
+      return null
+    }),
+
+  getInviteLinkInfo: authProcedure
+    .input(z.object({ code: z.string().max(64) }))
+    .query(async (opts) => {
+      const link = await prisma.workspaceInviteLink.findUnique({
+        where: {
+          code: opts.input.code,
+        },
+        include: {
+          workspace: {
+            select: {
+              name: true,
+            },
+          },
+        },
+      })
+      if (!link || !linkUsable(link)) {
+        throw invalidLink()
+      }
+      const existing = await prisma.workspaceMembership.findUnique({
+        where: {
+          userId_workspaceId: {
+            userId: opts.ctx.user.id,
+            workspaceId: link.workspaceId,
+          },
+        },
+      })
+      return {
+        name: link.workspace.name,
+        alreadyMember: !!existing && !existing.deactivated,
+      }
+    }),
+
+  joinViaLink: authProcedure
+    .input(z.object({ code: z.string().max(64) }))
+    .mutation(async (opts) => {
+      const link = await prisma.workspaceInviteLink.findUnique({
+        where: {
+          code: opts.input.code,
+        },
+        include: {
+          workspace: {
+            select: {
+              slug: true,
+            },
+          },
+        },
+      })
+      if (!link || !linkUsable(link)) {
+        throw invalidLink()
+      }
+
+      const existing = await prisma.workspaceMembership.findUnique({
+        where: {
+          userId_workspaceId: {
+            userId: opts.ctx.user.id,
+            workspaceId: link.workspaceId,
+          },
+        },
+      })
+      if (existing) {
+        if (existing.deactivated) {
+          throw new TRPCError({
+            message: "Your account is deactivated in this workspace",
+            code: "FORBIDDEN",
+          })
+        }
+        return {
+          slug: link.workspace.slug,
+        }
+      }
+
+      await prisma.$transaction(async (tx) => {
+        const updated = await tx.workspaceInviteLink.update({
+          where: {
+            id: link.id,
+          },
+          data: {
+            uses: {
+              increment: 1,
+            },
+          },
+        })
+        if (updated.maxUses !== null && updated.uses > updated.maxUses) {
+          throw invalidLink()
+        }
+        await tx.workspaceMembership.create({
+          data: {
+            userId: opts.ctx.user.id,
+            workspaceId: link.workspaceId,
+            name:
+              opts.ctx.session.user.name ??
+              opts.ctx.session.user.username ??
+              "",
+            role: "MEMBER",
+          },
+        })
+      })
+      return { slug: link.workspace.slug }
     }),
 
   update: authProcedure

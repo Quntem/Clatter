@@ -536,7 +536,7 @@ export default function ({
           </div>
         )}
         {isMember && typingText && (
-          <div className="pointer-events-none absolute bottom-1 left-6 flex items-center gap-1.5 text-xs text-muted-foreground animate-in fade-in slide-in-from-bottom-1 duration-200">
+          <div className="pointer-events-none absolute bottom-1 left-6 flex animate-in items-center gap-1.5 text-xs text-muted-foreground duration-200 fade-in slide-in-from-bottom-1">
             <span className="flex items-center gap-0.5">
               <span className="size-1 animate-typing-dot rounded-full bg-current" />
               <span className="size-1 animate-typing-dot rounded-full bg-current [animation-delay:150ms]" />
