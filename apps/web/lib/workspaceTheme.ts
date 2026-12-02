@@ -4,6 +4,8 @@ import { useLayoutEffect, useSyncExternalStore } from "react"
 
 export type WorkspaceTheme = "default" | "blue" | "blossom"
 
+const listeners = new Set<() => void>()
+
 function read(): Record<string, WorkspaceTheme> {
   try {
     return JSON.parse(localStorage.getItem("clatter-workspace-themes") ?? "{}")
@@ -13,10 +15,10 @@ function read(): Record<string, WorkspaceTheme> {
 }
 
 function subscribe(listener: () => void) {
-  new Set<() => void>().add(listener)
+  listeners.add(listener)
   window.addEventListener("storage", listener)
   return () => {
-    new Set<() => void>().delete(listener)
+    listeners.delete(listener)
     window.removeEventListener("storage", listener)
   }
 }
@@ -28,7 +30,7 @@ export function setWorkspaceTheme(slug: string, theme: WorkspaceTheme) {
       JSON.stringify({ ...read(), [slug]: theme })
     )
   } catch {}
-  new Set<() => void>().forEach((listener) => listener())
+  listeners.forEach((listener) => listener())
 }
 
 export function useWorkspaceTheme(slug: string | undefined): WorkspaceTheme {

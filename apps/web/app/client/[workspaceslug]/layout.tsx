@@ -127,7 +127,6 @@ export function WorkspaceSidebar({
   const auth = useAuthContext()
   const nav = useReadyNavigation()
   const membership = useMembership(workspace.data?.id)
-  useApplyWorkspaceTheme(workspaceslug)
   useWorkspaceHeartbeat(workspace.data?.id)
   usePageTitle(workspace.isError || membership.isError ? "Unknown" : false)
   const lkroom = useRoomContext()
@@ -501,6 +500,8 @@ export default function WorkspaceLayout({
   children: React.ReactNode
   params: Promise<{ workspaceslug: string }>
 }) {
+  const { workspaceslug } = use(params)
+  useApplyWorkspaceTheme(workspaceslug)
   const isMobile = useIsMobile()
   const { openMobile, setOpenMobile } = useSidebar()
   return (
