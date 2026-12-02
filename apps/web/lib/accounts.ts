@@ -108,6 +108,10 @@ export function removeAccount(sessionId: string) {
   return accounts.length
 }
 
+export function startSignIn() {
+  write({ ...parse(readRaw()), adding: true, dismissed: [] })
+}
+
 export function startAddAccount(next: string) {
   if (!process.env.NEXT_PUBLIC_KEYSTONE_FRONTEND_URL) {
     throw new TypeError("NEXT_PUBLIC_KEYSTONE_FRONTEND_URL is not set")

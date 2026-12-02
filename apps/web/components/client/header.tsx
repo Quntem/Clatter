@@ -481,7 +481,7 @@ export function ClientHeader() {
               }
               const sessionId = auth.authState?.data?.sessionId
               if (sessionId && removeAccount(sessionId) > 0) return
-              window.open(
+              window.location.assign(
                 process.env.NEXT_PUBLIC_KEYSTONE_URL +
                   "/auth/logout?redirectTo=" +
                   encodeURIComponent(window.location.origin)

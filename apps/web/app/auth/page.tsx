@@ -13,6 +13,7 @@ import {
 } from "@/lib/devAuth"
 
 import "../home.css"
+import { startSignIn } from "@/lib/accounts"
 
 function safeNext(raw: string | undefined) {
   if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/client"
@@ -20,8 +21,9 @@ function safeNext(raw: string | undefined) {
 }
 
 function goToKeystone(next: string) {
-  if (!process.env.NEXT_PUBLIC_KEYSTONE_URL!)
-    throw new TypeError("NEXT_PUBLIC_KEYSTONE_URL is not set")
+  if (!process.env.NEXT_PUBLIC_KEYSTONE_FRONTEND_URL)
+    throw new TypeError("NEXT_PUBLIC_KEYSTONE_FRONTEND_URL is not set")
+  startSignIn()
   window.location.href = `${process.env.NEXT_PUBLIC_KEYSTONE_FRONTEND_URL!}/appflow/${process.env.NEXT_PUBLIC_APP_ID}/acquire?redirect=${encodeURIComponent(window.location.origin + next)}`
 }
 
