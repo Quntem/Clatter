@@ -64,6 +64,10 @@ const entries: ChangelogEntry[] = [
         type: "added",
         text: "Invitation links",
       },
+      {
+        type: "added",
+        text: "Multi-account support",
+      },
     ],
   },
   {

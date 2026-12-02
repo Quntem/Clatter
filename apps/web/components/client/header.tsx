@@ -1,5 +1,6 @@
 import {
   Bug,
+  Check,
   CodeIcon,
   InfoIcon,
   Layers3Icon,
@@ -8,11 +9,13 @@ import {
   MonitorIcon,
   MoonIcon,
   Palette,
+  Plus,
   ScrollText,
   SearchIcon,
   SettingsIcon,
   SidebarIcon,
   SunIcon,
+  User,
   UserIcon,
   XIcon,
 } from "lucide-react"
@@ -75,11 +78,13 @@ import { signOutDevAccount } from "@/lib/devAuth"
 import { setDebugEnabled, useDebugEnabled } from "@/lib/debug"
 import { useIsMobile } from "@workspace/ui/hooks/use-mobile"
 import { useSidebar } from "@workspace/ui/components/sidebar"
+import { removeAccount, startAddAccount, switchAccount, useAccountStore } from "@/lib/accounts"
 
 export function ClientHeader() {
   const theme = useTheme()
   const debugEnabled = useDebugEnabled()
   const auth = useAuthContext()
+  const saved = useAccountStore()
   const workspaces = trpc.workspace.list.useQuery()
   const router = useRouter()
   const pathname = usePathname()
@@ -430,15 +435,27 @@ export function ClientHeader() {
           </TooltipContent>
         </Tooltip>
         <DropdownMenuContent>
-          {/* <DropdownMenuItem>
-                    <SettingsIcon />
-                    Settings
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem>
-                    <UserIcon />
-                    User Settings
-                </DropdownMenuItem> */}
+          {!isDevAccount && saved.accounts.map((account) => {
+            const current = account.sessionId === auth.authState?.data?.sessionId
+            return (
+              <DropdownMenuItem key={account.user.id} disabled={current} onClick={() => switchAccount(account.user.id)}>
+                {current ? <Check /> : <User />}
+                {account.user.name || account.user.email || "Account"}
+              </DropdownMenuItem>
+            )
+          })}
+          {!isDevAccount && (
+            <DropdownMenuItem onClick={() => {
+              try {
+                startAddAccount(window.location.pathname + window.location.search)
+              } catch (err) {
+                console.warn("couldn't start add account flow", err)
+              }
+            }}>
+              <Plus />
+              Add account
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem
             variant="destructive"
             onClick={() => {
@@ -447,6 +464,8 @@ export function ClientHeader() {
                 window.location.assign("/auth")
                 return
               }
+              const sessionId = auth.authState?.data?.sessionId
+              if (sessionId && removeAccount(sessionId) > 0) return
               window.open(
                 process.env.NEXT_PUBLIC_KEYSTONE_URL +
                   "/auth/logout?redirectTo=" +

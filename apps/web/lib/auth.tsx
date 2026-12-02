@@ -1,12 +1,17 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react"
 import { AuthState } from "keystone-lib"
 import { trpc } from "./trpc"
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import {
+  QueryCache,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query"
 import { httpBatchLink, httpSubscriptionLink, splitLink } from "@trpc/client"
 import { EventSourcePolyfill } from "event-source-polyfill"
 import { SplashScreen } from "@/components/client/SplashScreen"
 import { useAppAuth } from "./appAuth"
 import { watchQueryTimings } from "./debug"
+import { removeAccount } from "./accounts"
 
 type authContextType = {
   authState: null | AuthState
@@ -38,7 +43,9 @@ export function AuthProvider({ children }: { children: React.JSX.Element }) {
       }}
     >
       {authState.data !== null ? (
-        <TrpcProvider authState={authState}>{children}</TrpcProvider>
+        <TrpcProvider key={authState.data.sessionId} authState={authState}>
+          {children}
+        </TrpcProvider>
       ) : (
         <SplashScreen visible />
       )}
@@ -55,6 +62,22 @@ export default function TrpcProvider({
 }) {
   const [queryClient] = useState(() => {
     const client = new QueryClient({
+      queryCache: new QueryCache({
+        onError: (error) => {
+          const e = error as {
+            data?: {
+              code?: string
+            }
+            message?: string
+          }
+          const dead =
+            e.data?.code === "UNAUTHORIZED" &&
+            /verify session|expired session/i.test(e.message ?? "")
+          const sessionId = authState.data?.sessionId
+          if (dead && sessionId && !sessionId.startsWith("dev:"))
+            removeAccount(sessionId)
+        },
+      }),
       defaultOptions: {
         queries: {
           retry: (failureCount, error) => {
