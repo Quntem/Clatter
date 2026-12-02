@@ -8,7 +8,7 @@
 
 Clatter is an open source communication platform, like Slack. Built initially for the High Seas YSWS program by Hack Club, we present the brand new system: Clatter *(but better)*!
 
-## Getting Started
+# Getting Started
 The easiest way to get started with Clatter is https://clatter.work/, our hosted service. All you need is a Quntem Account, which can be created easily. You can sign up for a Quntem Account [here](https://keystone.qplus.cloud/get-started/personal).
 
 ## Self Hosting (Advanced)
@@ -32,3 +32,39 @@ NEXT_PUBLIC_KEYSTONE_FRONTEND_URL=
 then run `bun run dev` to start.
 
 > Note: You need to serve the frontend through https, using something like Cloudflare Tunnels.
+
+# Development
+
+Contributing to the development of Clatter is now better than ever! Here's some tricks and tips that will surely help you to contribute to the future of business communication.
+
+## Test Accounts
+
+> Only use for development, do not enable this in deployed environments.
+
+This development exclusive feature allows you to create test accounts without the need to create additional Quntem accounts. You can access test accounts once you have followed the instructions, and then visible in the Auth page.
+
+In the frontend `.env` (`apps/web`), you can enable Test Accounts by adding this line to your `.env`:
+
+```
+NEXT_PUBLIC_DEV_AUTH=true
+```
+
+Enabling the flag is also required in the `.env` (`packages/backend`) is also required to use Test Accounts. Add this line to your `.env`:
+
+```
+DEV_AUTH=true
+```
+
+## DB Migration
+
+To perform and apply a database migration locally, you can use the following commands:
+
+> Make sure to replace "your_migration_name" with your migration name!
+
+```
+cd packages/backend
+bunx prisma migrate dev --name your_migration_name --config prisma7.config.ts
+bunx prisma generate --config prisma7.config.ts
+```
+
+Restart your development build, then you should be good to go!
