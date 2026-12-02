@@ -78,7 +78,12 @@ import { signOutDevAccount } from "@/lib/devAuth"
 import { setDebugEnabled, useDebugEnabled } from "@/lib/debug"
 import { useIsMobile } from "@workspace/ui/hooks/use-mobile"
 import { useSidebar } from "@workspace/ui/components/sidebar"
-import { removeAccount, startAddAccount, switchAccount, useAccountStore } from "@/lib/accounts"
+import {
+  removeAccount,
+  startAddAccount,
+  switchAccount,
+  useAccountStore,
+} from "@/lib/accounts"
 
 export function ClientHeader() {
   const theme = useTheme()
@@ -435,23 +440,33 @@ export function ClientHeader() {
           </TooltipContent>
         </Tooltip>
         <DropdownMenuContent>
-          {!isDevAccount && saved.accounts.map((account) => {
-            const current = account.sessionId === auth.authState?.data?.sessionId
-            return (
-              <DropdownMenuItem key={account.user.id} disabled={current} onClick={() => switchAccount(account.user.id)}>
-                {current ? <Check /> : <User />}
-                {account.user.name || account.user.email || "Account"}
-              </DropdownMenuItem>
-            )
-          })}
+          {!isDevAccount &&
+            saved.accounts.map((account) => {
+              const current =
+                account.sessionId === auth.authState?.data?.sessionId
+              return (
+                <DropdownMenuItem
+                  key={account.user.id}
+                  disabled={current}
+                  onClick={() => switchAccount(account.user.id)}
+                >
+                  {current ? <Check /> : <User />}
+                  {account.user.name || account.user.email || "Account"}
+                </DropdownMenuItem>
+              )
+            })}
           {!isDevAccount && (
-            <DropdownMenuItem onClick={() => {
-              try {
-                startAddAccount(window.location.pathname + window.location.search)
-              } catch (err) {
-                console.warn("couldn't start add account flow", err)
-              }
-            }}>
+            <DropdownMenuItem
+              onClick={() => {
+                try {
+                  startAddAccount(
+                    window.location.pathname + window.location.search
+                  )
+                } catch (err) {
+                  console.warn("couldn't start add account flow", err)
+                }
+              }}
+            >
               <Plus />
               Add account
             </DropdownMenuItem>
