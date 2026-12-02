@@ -341,9 +341,9 @@ export default function ({
   const typingText = useMemo(() => {
     const names = typingIds.map((id) => memberNames.get(id) ?? "Someone")
     if (names.length === 0) return ""
-    if (names.length === 1) return `${names[0]} is typing...`
-    if (names.length === 2) return `${names[0]} and ${names[1]} are typing...`
-    return "Serveral people are typing..."
+    if (names.length === 1) return `${names[0]} is typing`
+    if (names.length === 2) return `${names[0]} and ${names[1]} are typing`
+    return "Serveral people are typing"
   }, [typingIds, memberNames])
 
   const clearTyping = (id: string) => {
@@ -536,7 +536,12 @@ export default function ({
           </div>
         )}
         {isMember && typingText && (
-          <div className="pointer-events-none absolute bottom-1 left-6 text-xs text-muted-foreground">
+          <div className="pointer-events-none absolute bottom-1 left-6 flex items-center gap-1.5 text-xs text-muted-foreground animate-in fade-in slide-in-from-bottom-1 duration-200">
+            <span className="flex items-center gap-0.5">
+              <span className="size-1 animate-typing-dot rounded-full bg-current" />
+              <span className="size-1 animate-typing-dot rounded-full bg-current [animation-delay:150ms]" />
+              <span className="size-1 animate-typing-dot rounded-full bg-current [animation-delay:300ms]" />
+            </span>
             {typingText}
           </div>
         )}
