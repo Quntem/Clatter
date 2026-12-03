@@ -17,7 +17,10 @@ const entries: ChangelogEntry[] = [
     title: "Third alpha build",
     changes: [
       { type: "added", text: "Dynamic page titles" },
-      { type: "fixed", text: "Sidebar menu button animation conflicts" },
+      {
+        type: "fixed",
+        text: "Sidebar menu button animation no longer conflicts",
+      },
       { type: "added", text: "User presence" },
       {
         type: "changed",
@@ -66,7 +69,7 @@ const entries: ChangelogEntry[] = [
       },
       {
         type: "fixed",
-        text: "Direct messages no longer need to join",
+        text: "Direct messages no longer need to be joined",
       },
       {
         type: "changed",
