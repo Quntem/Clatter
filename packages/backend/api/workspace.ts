@@ -112,44 +112,56 @@ export const workspaceRouter = t.router({
       z.object({ action: z.enum(["ACCEPT", "REJECT"]), inviteId: z.string() })
     )
     .mutation(async (opts) => {
-      let invite
-      if (opts.input.action == "REJECT") {
-        invite = await prisma.workspaceInvite.update({
+      const invite = await prisma.workspaceInvite.findFirst({
+        where: {
+          id: opts.input.inviteId,
+          userId: opts.ctx.user.id,
+          status: "PENDING",
+        },
+      })
+      if (!invite) {
+        throw new TRPCError({ message: "Invite not found", code: "NOT_FOUND" })
+      }
+
+      if (opts.input.action === "REJECT") {
+        return await prisma.workspaceInvite.update({
           where: {
-            id: opts.input.inviteId,
+            id: invite.id,
           },
           data: {
             status: "REJECTED",
           },
-          include: {
-            user: true,
-          },
         })
-      } else if (opts.input.action == "ACCEPT") {
-        invite = await prisma.workspaceInvite.update({
+      }
+
+      return await prisma.$transaction(async (tx) => {
+        await tx.workspaceMembership.upsert({
           where: {
-            id: opts.input.inviteId,
+            userId_workspaceId: {
+              userId: invite.userId,
+              workspaceId: invite.workspaceId,
+            },
           },
-          data: {
-            status: "ACCEPTED",
-          },
-          include: {
-            user: true,
-          },
-        })
-        const membership = await prisma.workspaceMembership.create({
-          data: {
+          update: {},
+          create: {
             userId: invite.userId,
+            workspaceId: invite.workspaceId,
             name:
               opts.ctx.session.user.name ??
               opts.ctx.session.user.username ??
               "",
             role: "MEMBER",
-            workspaceId: invite.workspaceId,
           },
         })
-      }
-      return invite
+        return await tx.workspaceInvite.update({
+          where: {
+            id: invite.id,
+          },
+          data: {
+            status: "ACCEPTED",
+          },
+        })
+      })
     }),
 
   create: authProcedure

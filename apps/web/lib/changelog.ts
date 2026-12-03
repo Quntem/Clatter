@@ -80,6 +80,10 @@ const entries: ChangelogEntry[] = [
         type: "fixed",
         text: "Private channel meetings can no longer be joined by non-members",
       },
+      {
+        type: "fixed",
+        text: "Workspace invites can now only be accepted or rejected by the invited user",
+      },
     ],
   },
   {
