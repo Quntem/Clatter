@@ -482,9 +482,7 @@ function AboutClatterDialog({
         <DialogFooter>
           <Button
             variant={"outline"}
-            onClick={() =>
-              window.open("https://github.com/Quntem/clatter-next/")
-            }
+            onClick={() => window.open("https://github.com/Quntem/Clatter/")}
           >
             <CodeIcon />
             GitHub

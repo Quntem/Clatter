@@ -8,6 +8,7 @@ import {
 } from "lucide-react"
 import "./home.css"
 import { useState } from "react"
+import { HomeHeader } from "@/components/home/HomeHeader"
 
 export default function Page() {
   const [flame, setFlame] = useState(1)
@@ -16,25 +17,7 @@ export default function Page() {
     <div className="text-text-primary overflow-x-hidden">
       <title>Clatter</title>
       <section className="flex min-h-dvh flex-col pt-12 pb-6">
-        <header className="flex items-center px-[15dvw]">
-          <img
-            width={32}
-            height={32}
-            src={"/home/icon/regular_48x48.png"}
-            alt={"Clatter logo"}
-          ></img>
-          <p className="ml-3 text-lg font-semibold">
-            Clatter{" "}
-            <span className="font-medium opacity-0 transition-opacity duration-500 hover:opacity-50">
-              Next
-            </span>
-          </p>
-          <a href={"./client"} className="ml-auto">
-            <button className="frame primary flex flex-row items-center gap-2">
-              Use Now <ArrowRight size={16} />
-            </button>
-          </a>
-        </header>
+        <HomeHeader />
         <div className="flex flex-1 flex-col justify-center">
           <div className="mt-20">
             <div className="overflow-hidden py-[3dvh]">

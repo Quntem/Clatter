@@ -150,3 +150,38 @@ export function compareVersions(a: ParsedVersion, b: ParsedVersion): number {
 export const changelog = entries
   .map((entry) => ({ ...entry, parsed: parseVersion(entry.version) }))
   .sort((a, b) => compareVersions(b.parsed, a.parsed))
+
+export const CHANGE_TYPE_ORDER: ChangeType[] = [
+  "added",
+  "changed",
+  "fixed",
+  "removed",
+]
+
+export function stageLabel(stage?: Stage) {
+  return stage === "a"
+    ? "Alpha"
+    : stage === "b"
+      ? "Beta"
+      : stage === "p"
+        ? "Pre-release"
+        : undefined
+}
+
+export function groupChanges(entry: ChangelogEntry) {
+  return CHANGE_TYPE_ORDER.map((type) => ({
+    type,
+    items: entry.changes.filter((c) => c.type === type),
+  })).filter((g) => g.items.length > 0)
+}
+
+const normalizeVersion = (v: string) => v.trim().toLowerCase().replace(/^v/, "")
+
+export function findReleaseIndex(slug: string) {
+  let v = slug
+  try {
+    v = decodeURIComponent(slug)
+  } catch {}
+  v = normalizeVersion(v.replace(/ /g, "+"))
+  return changelog.findIndex((e) => normalizeVersion(e.version) === v)
+}
