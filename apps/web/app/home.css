@@ -85,7 +85,7 @@ button.muted {
 .ticker-track {
   display: flex;
   width: max-content;
-  animation: ticker-scroll 25s linear infinite;
+  animation: ticker-scroll 50s linear infinite;
 }
 
 .ticker-track:hover {
