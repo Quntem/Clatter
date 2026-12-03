@@ -24,7 +24,7 @@ export default function ClientLayout({
           token={undefined}
         >
           <RoomAudioRenderer />
-          <div className="fixed top-0 left-0 flex h-dvh w-dvw flex-col bg-background">
+          <div className="fixed inset-0 flex flex-col bg-background">
             <title>Client - Clatter</title>
             <ClientHeader />
             <div className="flex min-h-0 flex-1 flex-row">
