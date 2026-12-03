@@ -408,6 +408,54 @@ export const channelsRouter = t.router({
     )
     .subscription(async function* (opts) {
       const channelId = opts.input.channelId
+      const userId = opts.ctx.user.id
+      const activeMember = {
+        some: {
+          userId,
+          deactivated: false,
+        },
+      }
+      const canRead = await prisma.channel.findFirst({
+        where: {
+          id: channelId,
+          OR: [
+            {
+              members: {
+                some: {
+                  membership: {
+                    userId,
+                    deactivated: false,
+                  },
+                },
+              },
+            },
+            {
+              visibility: ChannelVisibility.PUBLIC,
+              OR: [
+                {
+                  workspace: {
+                    memberships: activeMember,
+                  },
+                },
+                {
+                  externalConnections: {
+                    some: {
+                      accepted: true,
+                      workspace: {
+                        memberships: activeMember,
+                      },
+                    },
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        select: { id: true },
+      })
+      if (!canRead) {
+        throw new TRPCError({ code: "UNAUTHORIZED", message: "Unauthorized" })
+      }
 
       for await (const [data] of on(ee, "channel.event", {
         signal: opts.signal,

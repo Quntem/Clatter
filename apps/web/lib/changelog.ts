@@ -72,6 +72,10 @@ const entries: ChangelogEntry[] = [
         type: "changed",
         text: "Default workspace icon is now colored based on the client palette",
       },
+      {
+        type: "fixed",
+        text: "Non-members can no longer listen to private channel events",
+      },
     ],
   },
   {
