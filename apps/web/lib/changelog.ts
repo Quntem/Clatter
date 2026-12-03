@@ -84,6 +84,10 @@ const entries: ChangelogEntry[] = [
         type: "fixed",
         text: "Workspace invites can now only be accepted or rejected by the invited user",
       },
+      {
+        type: "fixed",
+        text: "Managers can no longer deactivate owners or other managers",
+      },
     ],
   },
   {

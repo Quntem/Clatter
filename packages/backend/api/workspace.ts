@@ -889,6 +889,14 @@ export const workspaceRouter = t.router({
         })
       }
 
+      const rank = { MEMBER: 0, MANAGER: 1, OWNER: 2 } as const
+      if (
+        ownMembership.deactivated ||
+        rank[ownMembership.role] <= rank[membership.role]
+      ) {
+        throw new TRPCError({ message: "Unauthorized", code: "UNAUTHORIZED" })
+      }
+
       const modified = await prisma.workspaceMembership.update({
         where: {
           id: opts.input.membershipId,
