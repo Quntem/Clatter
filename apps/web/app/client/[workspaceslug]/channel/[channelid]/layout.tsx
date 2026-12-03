@@ -56,6 +56,7 @@ import {
   EyeIcon,
   FingerprintIcon,
   HandshakeIcon,
+  Hash,
   HashIcon,
   InfoIcon,
   Layers3Icon,
@@ -162,7 +163,14 @@ export default function ({
           />
           <DialogContent className="gap-0 p-0">
             <DialogHeader className="p-4 pb-2">
-              <DialogTitle>#{channel?.data?.name || ""}</DialogTitle>
+              <DialogTitle>
+                {channel.data?.visibility === "DIRECT"
+                  ? (channel.data.members.find(
+                      (item) => item.userId !== membership.data?.id
+                    )?.membership.name ?? "")
+                  : "#" + (channel.data?.name || "")}
+                #{channel?.data?.name || ""}
+              </DialogTitle>
             </DialogHeader>
             <Tabs className="gap-0">
               <div className="fles-row flex h-auto w-full border-b px-2">
@@ -200,15 +208,17 @@ export default function ({
                     <ItemDescription>{channel.data?.id}</ItemDescription>
                   </ItemContent>
                 </Item>
-                <Item className="p-0">
-                  <ItemMedia variant={"icon"}>
-                    <HashIcon />
-                  </ItemMedia>
-                  <ItemContent>
-                    <ItemTitle>Channel Name</ItemTitle>
-                    <ItemDescription>{channel.data?.name}</ItemDescription>
-                  </ItemContent>
-                </Item>
+                {channel.data?.visibility !== "DIRECT" && (
+                  <Item className="p-0">
+                    <ItemMedia variant={"icon"}>
+                      <Hash />
+                    </ItemMedia>
+                    <ItemContent>
+                      <ItemTitle>Channel Name</ItemTitle>
+                      <ItemDescription>{channel.data?.name}</ItemDescription>
+                    </ItemContent>
+                  </Item>
+                )}
                 <Item className="p-0">
                   <ItemMedia variant={"icon"}>
                     <EyeIcon />

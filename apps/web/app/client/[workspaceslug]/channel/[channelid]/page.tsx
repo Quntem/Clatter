@@ -77,7 +77,9 @@ export default function ({
     !channel.isPlaceholderData
   const isMember =
     ready &&
-    !!workspace.data?.channels.some((item) => item.id === channel.data?.id)
+    (channel.data?.visibility === "DIRECT" ||
+      !!workspace.data?.channels.some((item) => item.id === channel.data?.id) ||
+      !!channel.data?.members.some((m) => m.userId === membership.data?.id))
   const [liveMessages, setLiveMessages] = useState<MessageView[]>([])
   const [inputContent, setInputContent] = useState("")
   const channelMessages = channel.data?.messages

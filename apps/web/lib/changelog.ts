@@ -64,6 +64,10 @@ const entries: ChangelogEntry[] = [
         type: "added",
         text: "Invitation links",
       },
+      {
+        type: "fixed",
+        text: "Direct messages no longer need to join",
+      },
     ],
   },
   {
