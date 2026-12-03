@@ -68,6 +68,10 @@ const entries: ChangelogEntry[] = [
         type: "fixed",
         text: "Direct messages no longer need to join",
       },
+      {
+        type: "changed",
+        text: "Default workspace icon is now colored based on the client palette",
+      },
     ],
   },
   {
