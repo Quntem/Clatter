@@ -484,10 +484,16 @@ export function WorkspaceSidebar({
                     </SidebarGroupContent>
                 </SidebarGroup> */}
         </SidebarContent>
-        <SidebarFooter className="border-t">
-          {connectionState == ConnectionState.Connected && <MeetingCard />}
-          {!membership.data?.user.hideAds && <AdBanner />}
-        </SidebarFooter>
+        {connectionState == ConnectionState.Connected && (
+          <SidebarFooter className="border-t">
+            <MeetingCard />
+          </SidebarFooter>
+        )}
+        {!membership.data?.user.hideAds && (
+          <SidebarFooter className="border-t">
+            <AdBanner />
+          </SidebarFooter>
+        )}
       </Sidebar>
     </>
   )
