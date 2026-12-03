@@ -618,6 +618,11 @@ export const channelsRouter = t.router({
         include: {
           sentBy: true,
           inReplyTo: replyPreview,
+          _count: {
+            select: {
+                replies: true
+            }
+          }
         },
       })
 

@@ -22,6 +22,7 @@ import {
   CornerUpLeft,
   Eye,
   PlusIcon,
+  ReplyIcon,
   Send,
   SmileIcon,
   SmilePlus,
@@ -39,6 +40,7 @@ import React, {
   useRef,
   useState,
 } from "react"
+import { createPortal } from "react-dom"
 import { useChannel, useMembership, useWorkspace } from "@/lib/queries"
 import { setLastChannel } from "@/lib/lastChannel"
 import { formatClock, formatMessageTime, useNow } from "@/lib/time"
@@ -60,6 +62,7 @@ import {
   recordReaction,
   topReactions,
 } from "@/lib/reactionUsage"
+import { Channel } from "@workspace/backend/generated/prisma/client"
 
 export default function ({
   params,
@@ -121,6 +124,18 @@ export default function ({
     return () => observer.disconnect()
   }, [])
   const [replyingTo, setReplyingTo] = useState<MessageView | null>(null)
+  const [repliesOpen, setRepliesOpen] = useState(false)
+  const [replyMessageId, setReplyMessageId] = useState<string | null>(null)
+  const [threadInput, setThreadInput] = useState("")
+  const [repliesPanelSlot, setRepliesPanelSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => {
+    setRepliesPanelSlot(document.getElementById("channel-replies-panel-slot"))
+  }, [])
+  useEffect(() => {
+    setRepliesOpen(false)
+    setReplyMessageId(null)
+    setThreadInput("")
+  }, [channelid])
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const [mentionQuery, setMentionQuery] = useState<{
     start: number
@@ -442,6 +457,19 @@ export default function ({
         setMentionQuery(null)
       })
   }
+  const submitThreadReply = () => {
+    const workspaceId = workspace.data?.id
+    const text = trimBlankLines(threadInput)
+    if (!workspaceId || !replyMessageId || !isMember || !text) return
+    sendMessageMutation
+      .mutateAsync({
+        workspaceId,
+        channelId: channelid,
+        inReplyToId: replyMessageId,
+        content: { blocks: [{ type: "text", content: text }] },
+      })
+      .then(() => setThreadInput(""))
+  }
   const deleteMessagesMutation = trpc.channel.deleteMessage.useMutation({
     onSuccess: (_, variables) => {
       removeMessages(variables.messageIds)
@@ -449,8 +477,15 @@ export default function ({
       setPendingDelete([])
     },
   })
+  const threadRootMessage = messages.find(
+    (message) => message.id === replyMessageId
+  )
+  const threadReplyMessages = messages.filter(
+    (message) => message.inReplyToId === replyMessageId
+  )
   return (
-    <div className="flex h-full w-full flex-col">
+    <div className="flex h-full w-full flex-row">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div
         ref={scrollRef}
         onScroll={(ev) => {
@@ -470,8 +505,10 @@ export default function ({
           <Separator />
         </div>
         {messages?.map((item, index) => {
+          if (channel.data?.replyType == "THREAD" && item.inReplyToId !== null) return null
           return (
             <MessageItem
+              channel={channel.data}
               key={item.id}
               message={item}
               compact={shouldCompact(messages[index - 1], item)}
@@ -496,6 +533,10 @@ export default function ({
                     }
                   : undefined
               }
+              onViewReplies={() => {
+                setReplyMessageId(item.id)
+                setRepliesOpen(true)
+              }}
               quickReactions={quickReactions}
               onReact={isMember ? (emoji) => react(item.id, emoji) : undefined}
             />
@@ -699,6 +740,132 @@ export default function ({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      </div>
+      {repliesOpen && repliesPanelSlot &&
+        createPortal(
+          <aside className="flex h-full w-[min(40rem,50vw)] shrink-0 flex-col border-l bg-background">
+            <div className="flex h-12.5 items-center gap-2 border-b px-4">
+              <ReplyIcon className="size-4" />
+              <div className="font-semibold">Replies</div>
+              <div className="flex-1" />
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                title="Close replies"
+                onClick={() => setRepliesOpen(false)}
+              >
+                <X />
+              </Button>
+            </div>
+            <div className="shrink-0 py-3">
+              {threadRootMessage && (
+                  <MessageItem
+                    channel={channel.data!}
+                    key={threadRootMessage.id}
+                    message={threadRootMessage}
+                    selected={selectedIds.has(threadRootMessage.id)}
+                    selectedCount={selectedIds.size}
+                    viewerId={membership.data?.id}
+                    memberNames={memberNames}
+                    onSelect={(event) => selectMessage(threadRootMessage.id, event)}
+                    onToggleSelect={() => toggleMessage(threadRootMessage.id)}
+                    onClearSelection={clearSelection}
+                    onDelete={
+                      canDeleteFor(threadRootMessage.id)
+                        ? () => setPendingDelete(deleteTargets(threadRootMessage.id))
+                        : undefined
+                    }
+                    hideViewReplies
+                    quickReactions={quickReactions}
+                    onReact={
+                      isMember
+                        ? (emoji) => react(threadRootMessage.id, emoji)
+                        : undefined
+                    }
+                  />
+              )}
+            </div>
+            <Separator />
+            <div className="min-h-0 flex-1 overflow-y-auto py-3">
+              {threadReplyMessages.map((message, index) => (
+                <MessageItem
+                  channel={channel.data!}
+                  key={message.id}
+                  message={message}
+                  compact={shouldCompact(threadReplyMessages[index - 1], message)}
+                  selected={selectedIds.has(message.id)}
+                  selectedCount={selectedIds.size}
+                  viewerId={membership.data?.id}
+                  memberNames={memberNames}
+                  onSelect={(event) => selectMessage(message.id, event)}
+                  onToggleSelect={() => toggleMessage(message.id)}
+                  onClearSelection={clearSelection}
+                  onDelete={
+                    canDeleteFor(message.id)
+                      ? () => setPendingDelete(deleteTargets(message.id))
+                      : undefined
+                  }
+                  hideViewReplies
+                  quickReactions={quickReactions}
+                  onReact={
+                    isMember ? (emoji) => react(message.id, emoji) : undefined
+                  }
+                />
+              ))}
+            </div>
+            {isMember && (
+              <div className="border-t p-4">
+                <InputGroup>
+                  <InputGroupTextarea
+                    value={threadInput}
+                    onChange={(event) => setThreadInput(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (!event.shiftKey && event.key === "Enter") {
+                        event.preventDefault()
+                        submitThreadReply()
+                      }
+                    }}
+                    placeholder="Reply to thread"
+                    maxLength={LIMITS.messageText}
+                    rows={1}
+                  />
+                  <InputGroupAddon className="flex flex-row" align="block-end">
+                    <Popover>
+                      <PopoverTrigger
+                        render={
+                          <Button size="icon-sm" variant="ghost">
+                            <SmileIcon />
+                          </Button>
+                        }
+                      />
+                      <PopoverContent className="w-fit p-0">
+                        <EmojiPicker
+                          className="h-85.5"
+                          onEmojiSelect={({ emoji }) =>
+                            setThreadInput((current) => current + emoji)
+                          }
+                        >
+                          <EmojiPickerSearch />
+                          <EmojiPickerContent />
+                          <EmojiPickerFooter />
+                        </EmojiPicker>
+                      </PopoverContent>
+                    </Popover>
+                    <div className="flex-1" />
+                    <Button
+                      size="icon-sm"
+                      onClick={submitThreadReply}
+                      disabled={sendMessageMutation.isPending}
+                    >
+                      <Send />
+                    </Button>
+                  </InputGroupAddon>
+                </InputGroup>
+              </div>
+            )}
+          </aside>,
+          repliesPanelSlot
+        )}
     </div>
   )
 }
@@ -775,6 +942,7 @@ function JoinChanelRow({
 }
 
 function MessageItem({
+  channel,
   compact = false,
   message,
   selected = false,
@@ -786,9 +954,12 @@ function MessageItem({
   onClearSelection,
   onDelete,
   onReply,
+  onViewReplies,
+  hideViewReplies = false,
   quickReactions,
   onReact,
 }: {
+  channel: Channel
   compact?: boolean
   message: MessageView
   selected?: boolean
@@ -800,6 +971,8 @@ function MessageItem({
   onClearSelection?: () => void
   onDelete?: () => void
   onReply?: () => void
+  onViewReplies?: () => void
+  hideViewReplies?: boolean
   quickReactions: string[]
   onReact?: (emoji: string) => void
 }) {
@@ -881,11 +1054,14 @@ function MessageItem({
             }
           })}
         </div>
-        {reactionEntries.length > 0 && (
+        {(reactionEntries.length > 0 || (!hideViewReplies && channel.replyType == "THREAD" && message._count.replies !== 0)) && (
           <div
             className="mt-1 flex flex-row flex-wrap gap-1"
             onClick={(ev) => ev.stopPropagation()}
           >
+            {(!hideViewReplies && channel.replyType == "THREAD" && message._count.replies !== 0) && <Button size="sm" variant={"ghost"} onClick={onViewReplies}>
+              <ReplyIcon /> View Replies
+            </Button>}
             {reactionEntries.map(([key, users]) => {
               const emoji = decodeEmoji(key)
               const mine = !!viewerId && users.includes(viewerId)

@@ -18,6 +18,11 @@ enum ChannelVisibility {
   DIRECT
 }
 
+enum ReplyType {
+  THREAD
+  DIRECT
+}
+
 enum ChannelRole {
   MEMBER
   ADMIN
@@ -197,6 +202,7 @@ model Channel {
   parentChannelId     String?
   default             Boolean                     @default(false)
   required            Boolean                     @default(false)
+  replyType           ReplyType                   @default(THREAD)
 
   @@unique([workspaceId, name])
 }

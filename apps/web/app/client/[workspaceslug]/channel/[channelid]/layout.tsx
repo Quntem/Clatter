@@ -113,7 +113,6 @@ export default function ({
     !channel.isPlaceholderData &&
     !workspace.isPlaceholderData &&
     !membership.isPlaceholderData
-
   const removeMemberMutaion = trpc.channel.removeUser.useMutation({
     onSuccess: () => {
       channel.refetch()
@@ -133,7 +132,8 @@ export default function ({
     },
   })
   return (
-    <div className="flex h-full w-full flex-col">
+    <div className="flex h-full w-full flex-row">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="flex h-12.5 w-full flex-row items-center border-b px-2">
         <Dialog>
           <DialogTrigger
@@ -434,6 +434,8 @@ export default function ({
         <MeetingPanel workspaceslug={workspaceslug} />
       )}
       <div className="min-h-0 flex-1">{children}</div>
+      </div>
+      <div id="channel-replies-panel-slot" className="contents" />
     </div>
   )
 }
