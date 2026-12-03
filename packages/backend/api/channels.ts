@@ -774,7 +774,10 @@ export const channelsRouter = t.router({
         workspaceId: z.string(),
         channelId: z.string(),
         messageId: z.string(),
-        emoji: z.string().min(1).max(LIMITS.reactionEmoji),
+        emoji: z
+          .string()
+          .regex(/^[0-9a-f]{1,6}(-[0-9a-f]{1,6})*$/)
+          .max(LIMITS.reactionEmoji),
       })
     )
     .mutation(async (opts) => {

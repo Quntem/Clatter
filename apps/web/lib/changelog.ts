@@ -95,6 +95,10 @@ const entries: ChangelogEntry[] = [
         type: "fixed",
         text: "Messages with invalid content no longer cause an error or fake mentions",
       },
+      {
+        type: "fixed",
+        text: "Invalid reactions can no longer crash a channel",
+      },
     ],
   },
   {

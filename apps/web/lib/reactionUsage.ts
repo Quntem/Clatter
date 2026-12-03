@@ -2,10 +2,14 @@ export const DEFAULT_REACTIONS = ["👍", "👀", "🆗"]
 
 export const encodeEmoji = (emoji: string) =>
   Array.from(emoji, (c) => c.codePointAt(0)!.toString(16)).join("-")
-export const decodeEmoji = (key: string) =>
-  /^[0-9a-f]+(-[0-9a-f]+)*$/.test(key)
-    ? String.fromCodePoint(...key.split("-").map((h) => parseInt(h, 16)))
-    : key
+export const decodeEmoji = (key: string) => {
+  if (!/^[0-9a-f]{1,6}(-[0-9a-f]{1,6})*$/.test(key)) return key
+  try {
+    return String.fromCodePoint(...key.split("-").map((h) => parseInt(h, 16)))
+  } catch {
+    return key
+  }
+}
 
 function read(): Record<string, number> {
   try {
