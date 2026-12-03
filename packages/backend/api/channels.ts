@@ -473,7 +473,9 @@ export const channelsRouter = t.router({
       z.object({
         workspaceId: z.string(),
         channelId: z.string(),
-        content: z.any().refine(messageWithinLimits, "Message is too long"),
+        content: z
+          .record(z.string(), z.any())
+          .refine(messageWithinLimits, "Message is too long"),
         inReplyToId: z.string().optional(),
       })
     )
@@ -603,15 +605,18 @@ export const channelsRouter = t.router({
           })
         : []
 
+      const clientContent = { ...opts.input.content }
+      delete clientContent.mentions
+
       const message = await prisma.message.create({
         data: {
           channelId: opts.input.channelId,
           content: mentioned.length
             ? {
-                ...opts.input.content,
+                ...clientContent,
                 mentions: mentioned.map((m) => m.userId),
               }
-            : opts.input.content,
+            : clientContent,
           sentById: workspaceMembership.id,
           inReplyToId: opts.input.inReplyToId,
         },

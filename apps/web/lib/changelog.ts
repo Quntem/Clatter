@@ -91,6 +91,10 @@ const entries: ChangelogEntry[] = [
         type: "fixed",
         text: "Managers can no longer deactivate owners or other managers",
       },
+      {
+        type: "fixed",
+        text: "Messages with invalid content no longer cause an error or fake mentions",
+      },
     ],
   },
   {
