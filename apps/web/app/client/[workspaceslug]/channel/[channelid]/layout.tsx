@@ -60,6 +60,7 @@ import {
   HashIcon,
   InfoIcon,
   Layers3Icon,
+  ListEndIcon,
   LockIcon,
   LogOutIcon,
   MessageSquareIcon,
@@ -94,6 +95,7 @@ import {
 import { ConnectionState, Track } from "livekit-client"
 import { useConnectionState } from "@livekit/components-react"
 import { useParams } from "next/navigation"
+import { CreateChannelDialog } from "@/createChannelDialog"
 
 export default function ({
   children,
@@ -103,6 +105,7 @@ export default function ({
   params: Promise<{ workspaceslug: string; channelid: string }>
 }) {
   const { workspaceslug, channelid } = use(params)
+  const [createSubchannelOpen, setCreateSubchannelOpen] = useState(false)
   const lkroom = useRoomContext()
   const connectionState = useConnectionState(lkroom)
   const workspace = useWorkspace(workspaceslug)
@@ -161,7 +164,7 @@ export default function ({
                 </Button>
               }
             />
-            <DialogContent className="gap-0 p-0">
+            <DialogContent className="gap-0 p-0 max-w-[500px]! w-[500px]!">
               <DialogHeader className="p-4 pb-2">
                 <DialogTitle>
                   {channel.data?.visibility === "DIRECT"
@@ -189,6 +192,12 @@ export default function ({
                       <TabsTrigger value={"external"}>
                         <HandshakeIcon />
                         External
+                      </TabsTrigger>
+                    )}
+                    {(channel.data?.visibility !== "DIRECT" && channel.data?.parentChannelId == null) && (
+                      <TabsTrigger value={"subchannels"}>
+                        <ListEndIcon />
+                        Subchannels
                       </TabsTrigger>
                     )}
                   </TabsList>
@@ -359,6 +368,58 @@ export default function ({
                     })}
                   </ItemGroup>
                   <CreateExternalConnection channel={channel} />
+                </TabsContent>
+                <TabsContent
+                  value={"subchannels"}
+                  className="flex flex-col gap-4 p-4"
+                >
+                  <ItemGroup className="gap-0 overflow-hidden rounded-lg border">
+                    {channel.data?.subChannels.map((item, index) => {
+                      return (
+                        <div key={item.id}>
+                          {index !== 0 && <Separator />}
+                          <Item className="flex rounded-none py-1 hover:bg-foreground/5">
+                            <ItemMedia variant={"icon"}>
+                              <ListEndIcon />
+                            </ItemMedia>
+                            <ItemContent>
+                              <ItemTitle>
+                                {item.name}
+                              </ItemTitle>
+                            </ItemContent>
+                            <ItemActions>
+                              <DropdownMenu>
+                                <DropdownMenuTrigger
+                                  render={
+                                    <Button size="icon" variant={"ghost"}>
+                                      <MoreVerticalIcon />
+                                    </Button>
+                                  }
+                                />
+                                <DropdownMenuContent>
+                                  <DropdownMenuItem
+                                    variant="destructive"
+                                    onClick={() => {
+                                      removeMemberMutaion.mutate({
+                                        membershipId: item.id,
+                                      })
+                                    }}
+                                  >
+                                    <TrashIcon /> Remove
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </ItemActions>
+                          </Item>
+                        </div>
+                      )
+                    })}
+                  </ItemGroup>
+                  <Button onClick={() => setCreateSubchannelOpen(true)}>
+                    <PlusIcon />
+                    Create Subchannel
+                  </Button>
+                  <CreateChannelDialog workspace={workspace} open={createSubchannelOpen} setOpen={setCreateSubchannelOpen} parentChannelId={channel.data?.id} />
                 </TabsContent>
               </Tabs>
             </DialogContent>

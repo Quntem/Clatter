@@ -41,8 +41,9 @@ import {
   CameraIcon,
   MicOffIcon,
   CameraOffIcon,
+  ListEndIcon,
 } from "lucide-react"
-import { use, useEffect, useState } from "react"
+import { Fragment, use, useEffect, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { useAuthContext } from "@/lib/auth"
 import { InviteUserDialog } from "@/components/client/inviteUserDialog"
@@ -385,33 +386,60 @@ export function WorkspaceSidebar({
             <SidebarGroupLabel>Channels</SidebarGroupLabel>
             <SidebarGroupContent>
               {workspace.data?.channels
-                .filter((channel) => channel.visibility !== "DIRECT")
+                .filter((channel) => channel.visibility !== "DIRECT" && channel.parentChannelId == null)
                 .map((channel) => {
                   return (
-                    <SidebarMenuButton
-                      key={channel.id}
-                      onClick={() =>
-                        goTo(
-                          `/client/${workspaceslug}/channel/${channel.id}`,
-                          () => nav.toChannel(workspaceslug, channel.id)
-                        )
-                      }
-                      isActive={
-                        activePath ==
-                        `/client/${workspaceslug}/channel/${channel.id}`
-                      }
-                    >
-                      {channel.workspaceId !== workspace.data?.id ||
-                      channel.externalConnections.length > 0 ? (
-                        <HandshakeIcon />
-                      ) : channel.visibility == "PRIVATE" ? (
-                        <LockIcon />
-                      ) : (
-                        <HashIcon />
-                      )}
-                      {channel.name}
-                      <UnreadBadge count={unread.data?.[channel.id]} />
-                    </SidebarMenuButton>
+                    <Fragment key={channel.id}>
+                      <SidebarMenuButton
+                        onClick={() =>
+                          goTo(
+                            `/client/${workspaceslug}/channel/${channel.id}`,
+                            () => nav.toChannel(workspaceslug, channel.id)
+                          )
+                        }
+                        isActive={
+                          activePath ==
+                          `/client/${workspaceslug}/channel/${channel.id}`
+                        }
+                      >
+                        {channel.workspaceId !== workspace.data?.id ||
+                        channel.externalConnections.length > 0 ? (
+                          <HandshakeIcon />
+                        ) : channel.visibility == "PRIVATE" ? (
+                          <LockIcon />
+                        ) : (
+                          <HashIcon />
+                        )}
+                        {channel.name}
+                        <UnreadBadge count={unread.data?.[channel.id]} />
+                      </SidebarMenuButton>
+                      <div className="ml-4 flex min-w-0 flex-col overflow-hidden border-l">
+                        {workspace.data.channels
+                        .filter((item) => item.parentChannelId == channel.id)
+                        .map((channel2) => (
+                          <SidebarMenuButton
+                            key={channel2.id}
+                            className="ml-2 min-w-0 w-[calc(100%-0.5rem)]"
+                            onClick={() =>
+                              goTo(
+                                `/client/${workspaceslug}/channel/${channel2.id}`,
+                                () => nav.toChannel(workspaceslug, channel2.id)
+                              )
+                            }
+                            isActive={
+                              activePath ==
+                              `/client/${workspaceslug}/channel/${channel2.id}`
+                            }
+                          >
+                            <ListEndIcon />
+                            <span className="min-w-0 flex-1 truncate">
+                              {channel2.name}
+                            </span>
+                            <UnreadBadge count={unread.data?.[channel2.id]} />
+                          </SidebarMenuButton>
+                        ))}
+                      </div>
+                    </Fragment>
                   )
                 })}
               {/* <SidebarMenuButton>
@@ -520,7 +548,7 @@ export default function WorkspaceLayout({
           onOpenChange={setOpenMobile}
           swipeDirection="left"
         >
-          <DrawerContent className="w-auto rounded-none! p-0">
+          <DrawerContent className="w-auto rounded-none! p-0 h-full">
             <div className="flex h-full w-full flex-row">
               <WorkspaceSwitcherSidebar />
               <WorkspaceSidebar params={params} />
