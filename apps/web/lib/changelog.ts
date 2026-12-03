@@ -76,6 +76,10 @@ const entries: ChangelogEntry[] = [
         type: "fixed",
         text: "Non-members can no longer listen to private channel events",
       },
+      {
+        type: "fixed",
+        text: "Private channel meetings can no longer be joined by non-members",
+      },
     ],
   },
   {

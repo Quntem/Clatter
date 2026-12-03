@@ -1326,6 +1326,20 @@ export const channelsRouter = t.router({
       if (!membership) {
         throw new TRPCError({ code: "UNAUTHORIZED", message: "Unauthorized" })
       }
+      if (channel.visibility !== ChannelVisibility.PUBLIC) {
+        const inChannel = await prisma.channelMembership.findFirst({
+          where: {
+            channelId: channel.id,
+            userId: membership.id,
+          },
+          select: {
+            id: true
+          },
+        })
+        if (!inChannel) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "You are not a member of this channel" })
+        }
+      }
       const token = new AccessToken(
         process.env.LIVEKIT_API_KEY,
         process.env.LIVEKIT_API_SECRET,
