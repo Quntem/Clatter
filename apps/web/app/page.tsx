@@ -7,7 +7,7 @@ import {
   SquareArrowUpRightExit,
 } from "lucide-react"
 import "./home.css"
-import { useState } from "react"
+import { Fragment, useState } from "react"
 import { HomeHeader } from "@/components/home/HomeHeader"
 import { HomeFooter } from "@/components/home/HomeFooter"
 
@@ -24,15 +24,20 @@ export default function Page() {
             <div className="overflow-hidden py-[3dvh]">
               <div className="ticker-track">
                 {Array.from({ length: 24 }, (_, i) => i).map((_, i) => (
-                  <div
-                    key={i}
-                    className="flex shrink-0 items-center gap-4 px-8"
-                  >
-                    <img
-                      src={"/home/ticker/placeholder.png"}
-                      className="hover:outline-background-2 h-[20dvh] rounded-xl outline-0 drop-shadow-lg transition-all duration-100 ease-in hover:scale-105 hover:outline-5"
-                    ></img>
-                  </div>
+                  <Fragment key={i}>
+                    <div className="flex shrink-0 items-center gap-4 px-8">
+                      <img
+                        src={"/home/ticker/screenshot_1.png"}
+                        className="hover:outline-background-2 h-[25dvh] rounded-xl outline-0 drop-shadow-lg transition-all duration-100 ease-in hover:scale-105 hover:outline-5"
+                      />
+                    </div>
+                    <div className="flex shrink-0 items-center gap-4 px-8">
+                      <img
+                        src={"/home/ticker/screenshot_2.png"}
+                        className="hover:outline-background-2 h-[25dvh] rounded-xl outline-0 drop-shadow-lg transition-all duration-100 ease-in hover:scale-105 hover:outline-5"
+                      />
+                    </div>
+                  </Fragment>
                 ))}
               </div>
             </div>

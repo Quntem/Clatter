@@ -1,4 +1,5 @@
 "use client"
+import { WorkspaceIcon } from "@/components/client/WorkspaceIcon"
 import { trpc } from "@/lib/trpc"
 import {
   Item,
@@ -41,14 +42,12 @@ export default function adminLayout({
   const path = usePathname()
   const workspace = trpc.workspace.get.useQuery({ slug: workspaceslug })
   return (
-    <div className="fixed top-0 left-0 flex h-[100dvh] w-[100dvw] flex-row bg-background">
+    <div className="fixed top-0 left-0 flex h-dvh w-dvw flex-row bg-background">
       <Sidebar>
         <SidebarHeader>
           <Item className="p-2 pb-1">
-            <ItemMedia className="bg-black" variant={"image"}>
-              <img
-                src={workspace?.data?.image || "/client/assets/wsicon.png"}
-              />
+            <ItemMedia variant={"image"}>
+              <WorkspaceIcon image={workspace.data?.image} />
             </ItemMedia>
             <ItemContent>
               <ItemTitle>{workspace.data?.name}</ItemTitle>

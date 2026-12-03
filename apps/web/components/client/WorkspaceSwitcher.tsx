@@ -45,6 +45,7 @@ import {
 } from "@workspace/ui/components/dropdown-menu"
 import { useReadyNavigation } from "@/lib/queries"
 import { LIMITS } from "@workspace/backend/limits"
+import { WorkspaceIcon } from "./WorkspaceIcon"
 
 export function WorkspaceSwitcherSidebar() {
   const workspaces = trpc.workspace.list.useQuery()
@@ -278,13 +279,9 @@ export function WorkspaceSwitcherSidebarItem({
               className={`absolute top-1/2 -left-3.5 w-1 -translate-y-1/2 rounded-r-full bg-foreground transition-[height,opacity] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none ${active ? "h-5 opacity-100" : "h-0 opacity-0 group-hover:h-2 group-hover:opacity-100"}`}
             />
             <div
-              className={`h-full w-full overflow-hidden bg-black transition-[border-radius,transform,box-shadow] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none ${active ? "rounded-lg" : "rounded-[20px] group-hover:rounded-lg"}`}
+              className={`h-full w-full overflow-hidden transition-[border-radius,transform,box-shadow] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none ${active ? "rounded-lg" : "rounded-[20px] group-hover:rounded-lg"}`}
             >
-              <img
-                className="size-full object-cover"
-                draggable={false}
-                src={workspace?.workspace?.image || "/client/assets/wsicon.png"}
-              />
+              <WorkspaceIcon image={workspace.workspace.image} />
             </div>
           </div>
         }
