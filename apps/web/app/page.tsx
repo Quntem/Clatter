@@ -9,6 +9,7 @@ import {
 import "./home.css"
 import { useState } from "react"
 import { HomeHeader } from "@/components/home/HomeHeader"
+import { HomeFooter } from "@/components/home/HomeFooter"
 
 export default function Page() {
   const [flame, setFlame] = useState(1)
@@ -160,30 +161,7 @@ export default function Page() {
           </div>
         </div>
       </section>
-      <footer className="bg-background-0 flex flex-col gap-12 p-48 px-[10dvw]">
-        <div className="flex flex-row items-center gap-4">
-          <div className="flex flex-col gap-4">
-            <h2 className="flex flex-row items-end gap-3 text-6xl font-bold">
-              <span className="text-gradient">Clatter</span>
-              <span className="flex flex-row items-center gap-1.5 text-lg font-semibold opacity-80">
-                by <img src={"/home/icon/quntem_24x24.png"} /> Quntem{" "}
-                <span className="font-medium opacity-0 transition-opacity duration-500 hover:opacity-50">
-                  OpenSource
-                </span>
-              </span>
-            </h2>
-            <p>
-              A user-friendly designed application for workplaces big and small.
-              We choose to be user first, not profit first.
-            </p>
-          </div>
-          <a href={"./client"} className="ml-auto">
-            <button className="frame primary flex flex-row items-center gap-2">
-              Use Now <ArrowRight size={16} />
-            </button>
-          </a>
-        </div>
-      </footer>
+      <HomeFooter />
     </div>
   )
 }
