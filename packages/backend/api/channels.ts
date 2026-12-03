@@ -620,9 +620,9 @@ export const channelsRouter = t.router({
           inReplyTo: replyPreview,
           _count: {
             select: {
-                replies: true
-            }
-          }
+              replies: true,
+            },
+          },
         },
       })
 
@@ -1333,11 +1333,14 @@ export const channelsRouter = t.router({
             userId: membership.id,
           },
           select: {
-            id: true
+            id: true,
           },
         })
         if (!inChannel) {
-          throw new TRPCError({ code: "FORBIDDEN", message: "You are not a member of this channel" })
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "You are not a member of this channel",
+          })
         }
       }
       const token = new AccessToken(

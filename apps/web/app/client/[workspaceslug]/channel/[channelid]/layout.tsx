@@ -134,306 +134,309 @@ export default function ({
   return (
     <div className="flex h-full w-full flex-row">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="flex h-12.5 w-full flex-row items-center border-b px-2">
-        <Dialog>
-          <DialogTrigger
-            render={
-              <Button variant={"ghost"}>
-                {settled &&
-                channel.data &&
-                (channel.data.workspaceId !== workspace.data?.id ||
-                  channel.data.externalConnections.length > 0) ? (
-                  <HandshakeIcon />
-                ) : channel.data?.visibility == "PRIVATE" ? (
-                  <LockIcon />
-                ) : channel.data?.visibility == "DIRECT" ? (
-                  <UserIcon />
-                ) : (
-                  <HashIcon />
-                )}
-                {!settled
-                  ? ""
-                  : channel.data?.visibility !== "DIRECT"
-                    ? channel.data?.name
-                    : channel.data?.members.filter(
+        <div className="flex h-12.5 w-full flex-row items-center border-b px-2">
+          <Dialog>
+            <DialogTrigger
+              render={
+                <Button variant={"ghost"}>
+                  {settled &&
+                  channel.data &&
+                  (channel.data.workspaceId !== workspace.data?.id ||
+                    channel.data.externalConnections.length > 0) ? (
+                    <HandshakeIcon />
+                  ) : channel.data?.visibility == "PRIVATE" ? (
+                    <LockIcon />
+                  ) : channel.data?.visibility == "DIRECT" ? (
+                    <UserIcon />
+                  ) : (
+                    <HashIcon />
+                  )}
+                  {!settled
+                    ? ""
+                    : channel.data?.visibility !== "DIRECT"
+                      ? channel.data?.name
+                      : channel.data?.members.filter(
+                          (item) => item.userId !== membership.data?.id
+                        )[0]?.membership.name}
+                </Button>
+              }
+            />
+            <DialogContent className="gap-0 p-0">
+              <DialogHeader className="p-4 pb-2">
+                <DialogTitle>
+                  {channel.data?.visibility === "DIRECT"
+                    ? (channel.data.members.find(
                         (item) => item.userId !== membership.data?.id
-                      )[0]?.membership.name}
-              </Button>
-            }
-          />
-          <DialogContent className="gap-0 p-0">
-            <DialogHeader className="p-4 pb-2">
-              <DialogTitle>
-                {channel.data?.visibility === "DIRECT"
-                  ? (channel.data.members.find(
-                      (item) => item.userId !== membership.data?.id
-                    )?.membership.name ?? "")
-                  : "#" + (channel.data?.name || "")}
-                #{channel?.data?.name || ""}
-              </DialogTitle>
-            </DialogHeader>
-            <Tabs className="gap-0">
-              <div className="fles-row flex h-auto w-full border-b px-2">
-                <TabsList variant={"line"}>
-                  <TabsTrigger value={"about"}>
-                    <InfoIcon />
-                    About
-                  </TabsTrigger>
-                  {channel.data?.visibility !== "DIRECT" && (
-                    <TabsTrigger value={"members"}>
-                      <UsersIcon />
-                      Members
+                      )?.membership.name ?? "")
+                    : "#" + (channel.data?.name || "")}
+                  #{channel?.data?.name || ""}
+                </DialogTitle>
+              </DialogHeader>
+              <Tabs className="gap-0">
+                <div className="fles-row flex h-auto w-full border-b px-2">
+                  <TabsList variant={"line"}>
+                    <TabsTrigger value={"about"}>
+                      <InfoIcon />
+                      About
                     </TabsTrigger>
-                  )}
-                  {channel.data?.visibility !== "DIRECT" && (
-                    <TabsTrigger value={"external"}>
-                      <HandshakeIcon />
-                      External
-                    </TabsTrigger>
-                  )}
-                </TabsList>
-              </div>
-              <TabsContent value={"about"} className="flex flex-col gap-2 p-4">
-                {/* <div className="flex flex-row items-center">
+                    {channel.data?.visibility !== "DIRECT" && (
+                      <TabsTrigger value={"members"}>
+                        <UsersIcon />
+                        Members
+                      </TabsTrigger>
+                    )}
+                    {channel.data?.visibility !== "DIRECT" && (
+                      <TabsTrigger value={"external"}>
+                        <HandshakeIcon />
+                        External
+                      </TabsTrigger>
+                    )}
+                  </TabsList>
+                </div>
+                <TabsContent
+                  value={"about"}
+                  className="flex flex-col gap-2 p-4"
+                >
+                  {/* <div className="flex flex-row items-center">
                                 <div className="text-lg font-medium">
                                     Channel Info
                                 </div>
                             </div> */}
-                <Item className="p-0">
-                  <ItemMedia variant={"icon"}>
-                    <FingerprintIcon />
-                  </ItemMedia>
-                  <ItemContent>
-                    <ItemTitle>Channel ID</ItemTitle>
-                    <ItemDescription>{channel.data?.id}</ItemDescription>
-                  </ItemContent>
-                </Item>
-                {channel.data?.visibility !== "DIRECT" && (
                   <Item className="p-0">
                     <ItemMedia variant={"icon"}>
-                      <Hash />
+                      <FingerprintIcon />
                     </ItemMedia>
                     <ItemContent>
-                      <ItemTitle>Channel Name</ItemTitle>
-                      <ItemDescription>{channel.data?.name}</ItemDescription>
+                      <ItemTitle>Channel ID</ItemTitle>
+                      <ItemDescription>{channel.data?.id}</ItemDescription>
                     </ItemContent>
                   </Item>
-                )}
-                <Item className="p-0">
-                  <ItemMedia variant={"icon"}>
-                    <EyeIcon />
-                  </ItemMedia>
-                  <ItemContent>
-                    <ItemTitle>Channel Visibility</ItemTitle>
-                    <ItemDescription>
-                      {channel.data?.visibility}
-                    </ItemDescription>
-                  </ItemContent>
-                </Item>
-                <Item className="p-0">
-                  <ItemMedia variant={"icon"}>
-                    <MessageSquareIcon />
-                  </ItemMedia>
-                  <ItemContent>
-                    <ItemTitle>Message Count</ItemTitle>
-                    <ItemDescription>
-                      {channel.data?.messages.length}
-                    </ItemDescription>
-                  </ItemContent>
-                </Item>
-              </TabsContent>
-              <TabsContent
-                value={"members"}
-                className="flex flex-col gap-4 p-4"
-              >
-                {/* <div className="flex flex-row items-center">
+                  {channel.data?.visibility !== "DIRECT" && (
+                    <Item className="p-0">
+                      <ItemMedia variant={"icon"}>
+                        <Hash />
+                      </ItemMedia>
+                      <ItemContent>
+                        <ItemTitle>Channel Name</ItemTitle>
+                        <ItemDescription>{channel.data?.name}</ItemDescription>
+                      </ItemContent>
+                    </Item>
+                  )}
+                  <Item className="p-0">
+                    <ItemMedia variant={"icon"}>
+                      <EyeIcon />
+                    </ItemMedia>
+                    <ItemContent>
+                      <ItemTitle>Channel Visibility</ItemTitle>
+                      <ItemDescription>
+                        {channel.data?.visibility}
+                      </ItemDescription>
+                    </ItemContent>
+                  </Item>
+                  <Item className="p-0">
+                    <ItemMedia variant={"icon"}>
+                      <MessageSquareIcon />
+                    </ItemMedia>
+                    <ItemContent>
+                      <ItemTitle>Message Count</ItemTitle>
+                      <ItemDescription>
+                        {channel.data?.messages.length}
+                      </ItemDescription>
+                    </ItemContent>
+                  </Item>
+                </TabsContent>
+                <TabsContent
+                  value={"members"}
+                  className="flex flex-col gap-4 p-4"
+                >
+                  {/* <div className="flex flex-row items-center">
                                 <div className="text-lg font-medium">
                                     Members ({channel.data?.members.length})
                                 </div>
                             </div> */}
-                <ItemGroup className="gap-0 overflow-hidden rounded-lg border">
-                  {channel.data?.members.map((item, index) => {
-                    return (
-                      <div key={item.id}>
-                        {index !== 0 && <Separator />}
-                        <Item className="flex rounded-none py-1 hover:bg-foreground/5">
-                          <ItemMedia variant={"icon"}>
-                            <UserIcon />
-                          </ItemMedia>
-                          <ItemContent>
-                            <ItemTitle>
-                              {item.membership.name}: {item.role}
-                            </ItemTitle>
-                          </ItemContent>
-                          <ItemActions>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger
-                                render={
-                                  <Button size="icon" variant={"ghost"}>
-                                    <MoreVerticalIcon />
-                                  </Button>
-                                }
-                              />
-                              <DropdownMenuContent>
-                                <DropdownMenuItem
-                                  variant="destructive"
-                                  onClick={() => {
-                                    removeMemberMutaion.mutate({
-                                      membershipId: item.id,
-                                    })
-                                  }}
-                                >
-                                  <TrashIcon /> Remove
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </ItemActions>
-                        </Item>
-                      </div>
-                    )
-                  })}
-                </ItemGroup>
-                <AddUserToChannel
-                  channel={channel}
-                  workspaceslug={workspaceslug}
-                />
-              </TabsContent>
-              <TabsContent
-                value={"external"}
-                className="flex flex-col gap-4 p-4"
-              >
-                {/* <div className="flex flex-row items-center">
+                  <ItemGroup className="gap-0 overflow-hidden rounded-lg border">
+                    {channel.data?.members.map((item, index) => {
+                      return (
+                        <div key={item.id}>
+                          {index !== 0 && <Separator />}
+                          <Item className="flex rounded-none py-1 hover:bg-foreground/5">
+                            <ItemMedia variant={"icon"}>
+                              <UserIcon />
+                            </ItemMedia>
+                            <ItemContent>
+                              <ItemTitle>
+                                {item.membership.name}: {item.role}
+                              </ItemTitle>
+                            </ItemContent>
+                            <ItemActions>
+                              <DropdownMenu>
+                                <DropdownMenuTrigger
+                                  render={
+                                    <Button size="icon" variant={"ghost"}>
+                                      <MoreVerticalIcon />
+                                    </Button>
+                                  }
+                                />
+                                <DropdownMenuContent>
+                                  <DropdownMenuItem
+                                    variant="destructive"
+                                    onClick={() => {
+                                      removeMemberMutaion.mutate({
+                                        membershipId: item.id,
+                                      })
+                                    }}
+                                  >
+                                    <TrashIcon /> Remove
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </ItemActions>
+                          </Item>
+                        </div>
+                      )
+                    })}
+                  </ItemGroup>
+                  <AddUserToChannel
+                    channel={channel}
+                    workspaceslug={workspaceslug}
+                  />
+                </TabsContent>
+                <TabsContent
+                  value={"external"}
+                  className="flex flex-col gap-4 p-4"
+                >
+                  {/* <div className="flex flex-row items-center">
                                 <div className="text-lg font-medium">
                                     Members ({channel.data?.members.length})
                                 </div>
                             </div> */}
-                {removeExternalConnection.error && (
-                  <p className="text-sm text-destructive">
-                    {removeExternalConnection.error.message}
-                  </p>
-                )}
-                <ItemGroup className="gap-0 overflow-hidden rounded-lg border">
-                  {channel.data?.externalConnections.map((item, index) => {
-                    return (
-                      <div key={item.id}>
-                        {index !== 0 && <Separator />}
-                        <Item className="flex rounded-none py-1 hover:bg-foreground/5">
-                          <ItemMedia variant={"icon"}>
-                            <Layers3Icon />
-                          </ItemMedia>
-                          <ItemContent>
-                            <ItemTitle>{item.workspace.name}</ItemTitle>
-                            <ItemDescription>
-                              {item.accepted ? "Connected" : "Invite pending"}
-                            </ItemDescription>
-                          </ItemContent>
-                          <ItemActions>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger
-                                render={
-                                  <Button size="icon" variant={"ghost"}>
-                                    <MoreVerticalIcon />
-                                  </Button>
-                                }
-                              />
-                              <DropdownMenuContent>
-                                <DropdownMenuItem
-                                  variant="destructive"
-                                  onClick={() => {
-                                    removeExternalConnection.mutate({
-                                      connectionId: item.id,
-                                    })
-                                  }}
-                                >
-                                  <TrashIcon /> Remove
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </ItemActions>
-                        </Item>
-                      </div>
-                    )
-                  })}
-                </ItemGroup>
-                <CreateExternalConnection channel={channel} />
-              </TabsContent>
-            </Tabs>
-          </DialogContent>
-        </Dialog>
-        {/* <p className="text-sm text-muted-foreground ml-2">Channel Description</p> */}
-        <div className="flex-1" />
-        <Button
-          variant={
-            connectionState == ConnectionState.Connected
-              ? "destructive"
-              : "ghost"
-          }
-          size={
-            connectionState == ConnectionState.Connected ? "default" : "icon"
-          }
-          onClick={() => {
-            if (connectionState == ConnectionState.Connected) {
-              lkroom.disconnect()
-            } else if (workspace.data) {
-              joinMeeting.mutate({
-                channelId: channelid,
-                workspaceId: workspace.data.id,
-              })
+                  {removeExternalConnection.error && (
+                    <p className="text-sm text-destructive">
+                      {removeExternalConnection.error.message}
+                    </p>
+                  )}
+                  <ItemGroup className="gap-0 overflow-hidden rounded-lg border">
+                    {channel.data?.externalConnections.map((item, index) => {
+                      return (
+                        <div key={item.id}>
+                          {index !== 0 && <Separator />}
+                          <Item className="flex rounded-none py-1 hover:bg-foreground/5">
+                            <ItemMedia variant={"icon"}>
+                              <Layers3Icon />
+                            </ItemMedia>
+                            <ItemContent>
+                              <ItemTitle>{item.workspace.name}</ItemTitle>
+                              <ItemDescription>
+                                {item.accepted ? "Connected" : "Invite pending"}
+                              </ItemDescription>
+                            </ItemContent>
+                            <ItemActions>
+                              <DropdownMenu>
+                                <DropdownMenuTrigger
+                                  render={
+                                    <Button size="icon" variant={"ghost"}>
+                                      <MoreVerticalIcon />
+                                    </Button>
+                                  }
+                                />
+                                <DropdownMenuContent>
+                                  <DropdownMenuItem
+                                    variant="destructive"
+                                    onClick={() => {
+                                      removeExternalConnection.mutate({
+                                        connectionId: item.id,
+                                      })
+                                    }}
+                                  >
+                                    <TrashIcon /> Remove
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </ItemActions>
+                          </Item>
+                        </div>
+                      )
+                    })}
+                  </ItemGroup>
+                  <CreateExternalConnection channel={channel} />
+                </TabsContent>
+              </Tabs>
+            </DialogContent>
+          </Dialog>
+          {/* <p className="text-sm text-muted-foreground ml-2">Channel Description</p> */}
+          <div className="flex-1" />
+          <Button
+            variant={
+              connectionState == ConnectionState.Connected
+                ? "destructive"
+                : "ghost"
             }
-          }}
-        >
-          {connectionState == ConnectionState.Connected ? (
-            <>
-              <PhoneOffIcon />
-              Leave
-            </>
-          ) : (
-            <PhoneIcon />
-          )}
-        </Button>
-        <Button
-          variant={"ghost"}
-          size="icon"
-          disabled={!channel.data}
-          onClick={() => {
-            window.dispatchEvent(
-              new CustomEvent("clatter:open-search", {
-                detail: { query: `channel:${channel.data?.name ?? ""} ` },
-              })
-            )
-          }}
-        >
-          <SearchIcon />
-        </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button size="icon" variant={"ghost"}>
-                <MoreVerticalIcon />
-              </Button>
+            size={
+              connectionState == ConnectionState.Connected ? "default" : "icon"
             }
-          />
-          <DropdownMenuContent className="w-auto">
-            <DropdownMenuItem
-              variant="destructive"
-              onClick={() => {
-                const memberId = channel.data?.members.find(
-                  (member) =>
-                    member.membership.userId == membership.data?.userId
-                )?.id
-                if (memberId)
-                  removeMemberMutaion.mutate({ membershipId: memberId })
-              }}
-            >
-              <LogOutIcon /> Leave Channel
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-      {connectionState == ConnectionState.Connected && (
-        <MeetingPanel workspaceslug={workspaceslug} />
-      )}
-      <div className="min-h-0 flex-1">{children}</div>
+            onClick={() => {
+              if (connectionState == ConnectionState.Connected) {
+                lkroom.disconnect()
+              } else if (workspace.data) {
+                joinMeeting.mutate({
+                  channelId: channelid,
+                  workspaceId: workspace.data.id,
+                })
+              }
+            }}
+          >
+            {connectionState == ConnectionState.Connected ? (
+              <>
+                <PhoneOffIcon />
+                Leave
+              </>
+            ) : (
+              <PhoneIcon />
+            )}
+          </Button>
+          <Button
+            variant={"ghost"}
+            size="icon"
+            disabled={!channel.data}
+            onClick={() => {
+              window.dispatchEvent(
+                new CustomEvent("clatter:open-search", {
+                  detail: { query: `channel:${channel.data?.name ?? ""} ` },
+                })
+              )
+            }}
+          >
+            <SearchIcon />
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button size="icon" variant={"ghost"}>
+                  <MoreVerticalIcon />
+                </Button>
+              }
+            />
+            <DropdownMenuContent className="w-auto">
+              <DropdownMenuItem
+                variant="destructive"
+                onClick={() => {
+                  const memberId = channel.data?.members.find(
+                    (member) =>
+                      member.membership.userId == membership.data?.userId
+                  )?.id
+                  if (memberId)
+                    removeMemberMutaion.mutate({ membershipId: memberId })
+                }}
+              >
+                <LogOutIcon /> Leave Channel
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        {connectionState == ConnectionState.Connected && (
+          <MeetingPanel workspaceslug={workspaceslug} />
+        )}
+        <div className="min-h-0 flex-1">{children}</div>
       </div>
       <div id="channel-replies-panel-slot" className="contents" />
     </div>

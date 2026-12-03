@@ -127,7 +127,9 @@ export default function ({
   const [repliesOpen, setRepliesOpen] = useState(false)
   const [replyMessageId, setReplyMessageId] = useState<string | null>(null)
   const [threadInput, setThreadInput] = useState("")
-  const [repliesPanelSlot, setRepliesPanelSlot] = useState<HTMLElement | null>(null)
+  const [repliesPanelSlot, setRepliesPanelSlot] = useState<HTMLElement | null>(
+    null
+  )
   useEffect(() => {
     setRepliesPanelSlot(document.getElementById("channel-replies-panel-slot"))
   }, [])
@@ -486,262 +488,273 @@ export default function ({
   return (
     <div className="flex h-full w-full flex-row">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div
-        ref={scrollRef}
-        onScroll={(ev) => {
-          const el = ev.currentTarget
-          stickToBottom.current =
-            el.scrollHeight - el.scrollTop - el.clientHeight < 80
-        }}
-        className="flex min-h-0 flex-1 flex-col overflow-y-auto py-4"
-      >
-        <div className="flex flex-1 flex-col px-6 pb-4">
-          <div className="flex-1" />
-          <div className="mb-1 text-xl">{channelTitle}</div>
-          <div className="mb-4">
-            This is the start of this{" "}
-            {channel.data?.visibility !== "DIRECT" ? "channel" : "conversation"}
-          </div>
-          <Separator />
-        </div>
-        {messages?.map((item, index) => {
-          if (channel.data?.replyType == "THREAD" && item.inReplyToId !== null) return null
-          return (
-            <MessageItem
-              channel={channel.data}
-              key={item.id}
-              message={item}
-              compact={shouldCompact(messages[index - 1], item)}
-              selected={selectedIds.has(item.id)}
-              selectedCount={selectedIds.size}
-              viewerId={membership.data?.id}
-              memberNames={memberNames}
-              onSelect={(ev) => selectMessage(item.id, ev)}
-              onToggleSelect={() => toggleMessage(item.id)}
-              onClearSelection={clearSelection}
-              onDelete={
-                canDeleteFor(item.id)
-                  ? () => setPendingDelete(deleteTargets(item.id))
-                  : undefined
-              }
-              onReply={
-                isMember
-                  ? () => {
-                      stickToBottom.current = true
-                      setReplyingTo(item)
-                      inputRef.current?.focus()
-                    }
-                  : undefined
-              }
-              onViewReplies={() => {
-                setReplyMessageId(item.id)
-                setRepliesOpen(true)
-              }}
-              quickReactions={quickReactions}
-              onReact={isMember ? (emoji) => react(item.id, emoji) : undefined}
-            />
-          )
-        })}
         <div
-          className={`relative w-full px-6 pt-0 ${!ready || isMember ? "" : "border-t"}`}
+          ref={scrollRef}
+          onScroll={(ev) => {
+            const el = ev.currentTarget
+            stickToBottom.current =
+              el.scrollHeight - el.scrollTop - el.clientHeight < 80
+          }}
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto py-4"
         >
-          {seenBy.length > 0 && (
-            <div className="pointer-events-none absolute right-6 bottom-full flex flex-row items-center gap-1 text-xs leading-4 text-muted-foreground">
-              <Eye size={12} />{" "}
-              {seenBy.length > 3
-                ? `${seenBy.slice(0, 3).join(", ")} +${seenBy.length - 3}`
-                : seenBy.join(", ")}
+          <div className="flex flex-1 flex-col px-6 pb-4">
+            <div className="flex-1" />
+            <div className="mb-1 text-xl">{channelTitle}</div>
+            <div className="mb-4">
+              This is the start of this{" "}
+              {channel.data?.visibility !== "DIRECT"
+                ? "channel"
+                : "conversation"}
+            </div>
+            <Separator />
+          </div>
+          {messages?.map((item, index) => {
+            if (
+              channel.data?.replyType == "THREAD" &&
+              item.inReplyToId !== null
+            )
+              return null
+            return (
+              <MessageItem
+                channel={channel.data}
+                key={item.id}
+                message={item}
+                compact={shouldCompact(messages[index - 1], item)}
+                selected={selectedIds.has(item.id)}
+                selectedCount={selectedIds.size}
+                viewerId={membership.data?.id}
+                memberNames={memberNames}
+                onSelect={(ev) => selectMessage(item.id, ev)}
+                onToggleSelect={() => toggleMessage(item.id)}
+                onClearSelection={clearSelection}
+                onDelete={
+                  canDeleteFor(item.id)
+                    ? () => setPendingDelete(deleteTargets(item.id))
+                    : undefined
+                }
+                onReply={
+                  isMember
+                    ? () => {
+                        stickToBottom.current = true
+                        setReplyingTo(item)
+                        inputRef.current?.focus()
+                      }
+                    : undefined
+                }
+                onViewReplies={() => {
+                  setReplyMessageId(item.id)
+                  setRepliesOpen(true)
+                }}
+                quickReactions={quickReactions}
+                onReact={
+                  isMember ? (emoji) => react(item.id, emoji) : undefined
+                }
+              />
+            )
+          })}
+          <div
+            className={`relative w-full px-6 pt-0 ${!ready || isMember ? "" : "border-t"}`}
+          >
+            {seenBy.length > 0 && (
+              <div className="pointer-events-none absolute right-6 bottom-full flex flex-row items-center gap-1 text-xs leading-4 text-muted-foreground">
+                <Eye size={12} />{" "}
+                {seenBy.length > 3
+                  ? `${seenBy.slice(0, 3).join(", ")} +${seenBy.length - 3}`
+                  : seenBy.join(", ")}
+              </div>
+            )}
+          </div>
+        </div>
+        <div
+          className={`relative w-full p-6 pt-0 ${!ready || isMember ? "" : "border-t"}`}
+        >
+          {mentionOptions.length > 0 && (
+            <div
+              onMouseDown={(ev) => ev.preventDefault()}
+              className="absolute bottom-full left-6 z-20 mb-1 w-64 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+            >
+              {mentionOptions.map((option, index) => (
+                <div
+                  key={option.userId}
+                  onClick={() => pickMention(option)}
+                  className={cn(
+                    "flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1 text-sm",
+                    index === mentionIndex && "bg-accent text-accent-foreground"
+                  )}
+                >
+                  <User size={16} className="shrink-0" />
+                  <span className="truncate">{option.membership.name}</span>
+                </div>
+              ))}
             </div>
           )}
-        </div>
-      </div>
-      <div
-        className={`relative w-full p-6 pt-0 ${!ready || isMember ? "" : "border-t"}`}
-      >
-        {mentionOptions.length > 0 && (
-          <div
-            onMouseDown={(ev) => ev.preventDefault()}
-            className="absolute bottom-full left-6 z-20 mb-1 w-64 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
-          >
-            {mentionOptions.map((option, index) => (
-              <div
-                key={option.userId}
-                onClick={() => pickMention(option)}
-                className={cn(
-                  "flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1 text-sm",
-                  index === mentionIndex && "bg-accent text-accent-foreground"
-                )}
-              >
-                <User size={16} className="shrink-0" />
-                <span className="truncate">{option.membership.name}</span>
-              </div>
-            ))}
-          </div>
-        )}
-        {isMember && typingText && (
-          <div className="pointer-events-none absolute bottom-1 left-6 flex animate-in items-center gap-1.5 text-xs text-muted-foreground duration-200 fade-in slide-in-from-bottom-1">
-            <span className="flex items-center gap-0.5">
-              <span className="size-1 animate-typing-dot rounded-full bg-current" />
-              <span className="size-1 animate-typing-dot rounded-full bg-current [animation-delay:150ms]" />
-              <span className="size-1 animate-typing-dot rounded-full bg-current [animation-delay:300ms]" />
-            </span>
-            {typingText}
-          </div>
-        )}
-        {!ready ? null : isMember ? (
-          <InputGroup>
-            {replyingTo && (
-              <InputGroupAddon align={"block-start"} className="border-b">
-                <CornerUpLeft className="size-3.5" />
-                <span className="text-xs">
-                  Replying to{" "}
-                  <span className="font-medium">{replyingTo.sentBy?.name}</span>
-                </span>
+          {isMember && typingText && (
+            <div className="pointer-events-none absolute bottom-1 left-6 flex animate-in items-center gap-1.5 text-xs text-muted-foreground duration-200 fade-in slide-in-from-bottom-1">
+              <span className="flex items-center gap-0.5">
+                <span className="size-1 animate-typing-dot rounded-full bg-current" />
+                <span className="size-1 animate-typing-dot rounded-full bg-current [animation-delay:150ms]" />
+                <span className="size-1 animate-typing-dot rounded-full bg-current [animation-delay:300ms]" />
+              </span>
+              {typingText}
+            </div>
+          )}
+          {!ready ? null : isMember ? (
+            <InputGroup>
+              {replyingTo && (
+                <InputGroupAddon align={"block-start"} className="border-b">
+                  <CornerUpLeft className="size-3.5" />
+                  <span className="text-xs">
+                    Replying to{" "}
+                    <span className="font-medium">
+                      {replyingTo.sentBy?.name}
+                    </span>
+                  </span>
+                  <div className="flex-1" />
+                  <Button
+                    size={"icon-sm"}
+                    variant={"ghost"}
+                    title="Cancel reply"
+                    onClick={() => setReplyingTo(null)}
+                  >
+                    <X />
+                  </Button>
+                </InputGroupAddon>
+              )}
+              <InputGroupTextarea
+                ref={inputRef}
+                value={inputContent}
+                onChange={(ev) => {
+                  const value = ev.target.value
+                  const upToCaret = value.slice(0, ev.target.selectionStart)
+                  const match = /(^|\s)@([^\s@]*)$/.exec(upToCaret)
+                  setInputContent(value)
+                  notifyTyping(value)
+                  setMentionQuery(
+                    match
+                      ? {
+                          start: upToCaret.length - match[2]!.length - 1,
+                          text: match[2]!,
+                        }
+                      : null
+                  )
+                  setMentionIndex(0)
+                }}
+                onBlur={() => setMentionQuery(null)}
+                onKeyDown={(ev) => {
+                  if (mentionOptions.length > 0) {
+                    if (ev.key == "ArrowDown" || ev.key == "ArrowUp") {
+                      ev.preventDefault()
+                      setMentionIndex(
+                        (index) =>
+                          (index +
+                            (ev.key == "ArrowDown" ? 1 : -1) +
+                            mentionOptions.length) %
+                          mentionOptions.length
+                      )
+                      return
+                    }
+                    if (ev.key == "Enter" || ev.key == "Tab") {
+                      ev.preventDefault()
+                      pickMention(
+                        mentionOptions[mentionIndex] ?? mentionOptions[0]!
+                      )
+                      return
+                    }
+                    if (ev.key == "Escape") {
+                      setMentionQuery(null)
+                      return
+                    }
+                  }
+                  if (ev.key == "Escape") setReplyingTo(null)
+                  if (!ev.shiftKey && ev.key == "Enter") {
+                    ev.preventDefault()
+                    submit()
+                  }
+                }}
+                rows={1}
+                placeholder={`Message ${channelTitle}`}
+                maxLength={LIMITS.messageText}
+              />
+              <InputGroupAddon className="flex flex-row" align={"block-end"}>
+                <Popover>
+                  <PopoverTrigger
+                    render={
+                      <Button size="icon-sm" variant={"ghost"}>
+                        <SmileIcon />
+                      </Button>
+                    }
+                  />
+                  <PopoverContent className={"w-fit p-0"}>
+                    <EmojiPicker
+                      className="h-85.5"
+                      onEmojiSelect={({ emoji }) => {
+                        setInputContent(inputContent + emoji)
+                      }}
+                    >
+                      <EmojiPickerSearch />
+                      <EmojiPickerContent />
+                      <EmojiPickerFooter />
+                    </EmojiPicker>
+                  </PopoverContent>
+                </Popover>
                 <div className="flex-1" />
-                <Button
-                  size={"icon-sm"}
-                  variant={"ghost"}
-                  title="Cancel reply"
-                  onClick={() => setReplyingTo(null)}
-                >
-                  <X />
+                <Button size="icon-sm" onClick={submit}>
+                  <Send />
                 </Button>
               </InputGroupAddon>
-            )}
-            <InputGroupTextarea
-              ref={inputRef}
-              value={inputContent}
-              onChange={(ev) => {
-                const value = ev.target.value
-                const upToCaret = value.slice(0, ev.target.selectionStart)
-                const match = /(^|\s)@([^\s@]*)$/.exec(upToCaret)
-                setInputContent(value)
-                notifyTyping(value)
-                setMentionQuery(
-                  match
-                    ? {
-                        start: upToCaret.length - match[2]!.length - 1,
-                        text: match[2]!,
-                      }
-                    : null
-                )
-                setMentionIndex(0)
-              }}
-              onBlur={() => setMentionQuery(null)}
-              onKeyDown={(ev) => {
-                if (mentionOptions.length > 0) {
-                  if (ev.key == "ArrowDown" || ev.key == "ArrowUp") {
-                    ev.preventDefault()
-                    setMentionIndex(
-                      (index) =>
-                        (index +
-                          (ev.key == "ArrowDown" ? 1 : -1) +
-                          mentionOptions.length) %
-                        mentionOptions.length
-                    )
-                    return
-                  }
-                  if (ev.key == "Enter" || ev.key == "Tab") {
-                    ev.preventDefault()
-                    pickMention(
-                      mentionOptions[mentionIndex] ?? mentionOptions[0]!
-                    )
-                    return
-                  }
-                  if (ev.key == "Escape") {
-                    setMentionQuery(null)
-                    return
-                  }
-                }
-                if (ev.key == "Escape") setReplyingTo(null)
-                if (!ev.shiftKey && ev.key == "Enter") {
-                  ev.preventDefault()
-                  submit()
-                }
-              }}
-              rows={1}
-              placeholder={`Message ${channelTitle}`}
-              maxLength={LIMITS.messageText}
+            </InputGroup>
+          ) : (
+            <JoinChanelRow
+              channel={channel}
+              workspace={workspace}
+              messagesListen={messagesListen}
             />
-            <InputGroupAddon className="flex flex-row" align={"block-end"}>
-              <Popover>
-                <PopoverTrigger
-                  render={
-                    <Button size="icon-sm" variant={"ghost"}>
-                      <SmileIcon />
-                    </Button>
-                  }
-                />
-                <PopoverContent className={"w-fit p-0"}>
-                  <EmojiPicker
-                    className="h-85.5"
-                    onEmojiSelect={({ emoji }) => {
-                      setInputContent(inputContent + emoji)
-                    }}
-                  >
-                    <EmojiPickerSearch />
-                    <EmojiPickerContent />
-                    <EmojiPickerFooter />
-                  </EmojiPicker>
-                </PopoverContent>
-              </Popover>
-              <div className="flex-1" />
-              <Button size="icon-sm" onClick={submit}>
-                <Send />
-              </Button>
-            </InputGroupAddon>
-          </InputGroup>
-        ) : (
-          <JoinChanelRow
-            channel={channel}
-            workspace={workspace}
-            messagesListen={messagesListen}
-          />
-        )}
-      </div>
-      <Dialog
-        open={pendingDelete.length > 0}
-        onOpenChange={(open) => {
-          if (!open) setPendingDelete([])
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              Delete{" "}
-              {pendingDelete.length === 1
-                ? "message"
-                : `${pendingDelete.length} messages`}
-              ?
-            </DialogTitle>
-            <DialogDescription>This can't be undone.</DialogDescription>
-          </DialogHeader>
-          {deleteMessagesMutation.error && (
-            <div className="text-sm text-destructive">
-              {deleteMessagesMutation.error.message}
-            </div>
           )}
-          <DialogFooter>
-            <Button variant={"ghost"} onClick={() => setPendingDelete([])}>
-              Cancel
-            </Button>
-            <Button
-              variant={"destructive"}
-              disabled={deleteMessagesMutation.isPending}
-              onClick={() =>
-                deleteMessagesMutation.mutate({
-                  channelId: channelid,
-                  messageIds: pendingDelete.map((item) => item.id),
-                })
-              }
-            >
-              Delete
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        </div>
+        <Dialog
+          open={pendingDelete.length > 0}
+          onOpenChange={(open) => {
+            if (!open) setPendingDelete([])
+          }}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>
+                Delete{" "}
+                {pendingDelete.length === 1
+                  ? "message"
+                  : `${pendingDelete.length} messages`}
+                ?
+              </DialogTitle>
+              <DialogDescription>This can't be undone.</DialogDescription>
+            </DialogHeader>
+            {deleteMessagesMutation.error && (
+              <div className="text-sm text-destructive">
+                {deleteMessagesMutation.error.message}
+              </div>
+            )}
+            <DialogFooter>
+              <Button variant={"ghost"} onClick={() => setPendingDelete([])}>
+                Cancel
+              </Button>
+              <Button
+                variant={"destructive"}
+                disabled={deleteMessagesMutation.isPending}
+                onClick={() =>
+                  deleteMessagesMutation.mutate({
+                    channelId: channelid,
+                    messageIds: pendingDelete.map((item) => item.id),
+                  })
+                }
+              >
+                Delete
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
-      {repliesOpen && repliesPanelSlot &&
+      {repliesOpen &&
+        repliesPanelSlot &&
         createPortal(
           <aside className="flex h-full w-[min(40rem,50vw)] shrink-0 flex-col border-l bg-background">
             <div className="flex h-12.5 items-center gap-2 border-b px-4">
@@ -759,30 +772,33 @@ export default function ({
             </div>
             <div className="shrink-0 py-3">
               {threadRootMessage && (
-                  <MessageItem
-                    channel={channel.data!}
-                    key={threadRootMessage.id}
-                    message={threadRootMessage}
-                    selected={selectedIds.has(threadRootMessage.id)}
-                    selectedCount={selectedIds.size}
-                    viewerId={membership.data?.id}
-                    memberNames={memberNames}
-                    onSelect={(event) => selectMessage(threadRootMessage.id, event)}
-                    onToggleSelect={() => toggleMessage(threadRootMessage.id)}
-                    onClearSelection={clearSelection}
-                    onDelete={
-                      canDeleteFor(threadRootMessage.id)
-                        ? () => setPendingDelete(deleteTargets(threadRootMessage.id))
-                        : undefined
-                    }
-                    hideViewReplies
-                    quickReactions={quickReactions}
-                    onReact={
-                      isMember
-                        ? (emoji) => react(threadRootMessage.id, emoji)
-                        : undefined
-                    }
-                  />
+                <MessageItem
+                  channel={channel.data!}
+                  key={threadRootMessage.id}
+                  message={threadRootMessage}
+                  selected={selectedIds.has(threadRootMessage.id)}
+                  selectedCount={selectedIds.size}
+                  viewerId={membership.data?.id}
+                  memberNames={memberNames}
+                  onSelect={(event) =>
+                    selectMessage(threadRootMessage.id, event)
+                  }
+                  onToggleSelect={() => toggleMessage(threadRootMessage.id)}
+                  onClearSelection={clearSelection}
+                  onDelete={
+                    canDeleteFor(threadRootMessage.id)
+                      ? () =>
+                          setPendingDelete(deleteTargets(threadRootMessage.id))
+                      : undefined
+                  }
+                  hideViewReplies
+                  quickReactions={quickReactions}
+                  onReact={
+                    isMember
+                      ? (emoji) => react(threadRootMessage.id, emoji)
+                      : undefined
+                  }
+                />
               )}
             </div>
             <Separator />
@@ -792,7 +808,10 @@ export default function ({
                   channel={channel.data!}
                   key={message.id}
                   message={message}
-                  compact={shouldCompact(threadReplyMessages[index - 1], message)}
+                  compact={shouldCompact(
+                    threadReplyMessages[index - 1],
+                    message
+                  )}
                   selected={selectedIds.has(message.id)}
                   selectedCount={selectedIds.size}
                   viewerId={membership.data?.id}
@@ -1054,14 +1073,21 @@ function MessageItem({
             }
           })}
         </div>
-        {(reactionEntries.length > 0 || (!hideViewReplies && channel.replyType == "THREAD" && message._count.replies !== 0)) && (
+        {(reactionEntries.length > 0 ||
+          (!hideViewReplies &&
+            channel.replyType == "THREAD" &&
+            message._count.replies !== 0)) && (
           <div
             className="mt-1 flex flex-row flex-wrap gap-1"
             onClick={(ev) => ev.stopPropagation()}
           >
-            {(!hideViewReplies && channel.replyType == "THREAD" && message._count.replies !== 0) && <Button size="sm" variant={"ghost"} onClick={onViewReplies}>
-              <ReplyIcon /> View Replies
-            </Button>}
+            {!hideViewReplies &&
+              channel.replyType == "THREAD" &&
+              message._count.replies !== 0 && (
+                <Button size="sm" variant={"ghost"} onClick={onViewReplies}>
+                  <ReplyIcon /> View Replies
+                </Button>
+              )}
             {reactionEntries.map(([key, users]) => {
               const emoji = decodeEmoji(key)
               const mine = !!viewerId && users.includes(viewerId)
