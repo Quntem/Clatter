@@ -386,7 +386,11 @@ export function WorkspaceSidebar({
             <SidebarGroupLabel>Channels</SidebarGroupLabel>
             <SidebarGroupContent>
               {workspace.data?.channels
-                .filter((channel) => channel.visibility !== "DIRECT" && channel.parentChannelId == null)
+                .filter(
+                  (channel) =>
+                    channel.visibility !== "DIRECT" &&
+                    channel.parentChannelId == null
+                )
                 .map((channel) => {
                   return (
                     <Fragment key={channel.id}>
@@ -415,29 +419,30 @@ export function WorkspaceSidebar({
                       </SidebarMenuButton>
                       <div className="ml-4 flex min-w-0 flex-col overflow-hidden border-l">
                         {workspace.data.channels
-                        .filter((item) => item.parentChannelId == channel.id)
-                        .map((channel2) => (
-                          <SidebarMenuButton
-                            key={channel2.id}
-                            className="ml-2 min-w-0 w-[calc(100%-0.5rem)]"
-                            onClick={() =>
-                              goTo(
-                                `/client/${workspaceslug}/channel/${channel2.id}`,
-                                () => nav.toChannel(workspaceslug, channel2.id)
-                              )
-                            }
-                            isActive={
-                              activePath ==
-                              `/client/${workspaceslug}/channel/${channel2.id}`
-                            }
-                          >
-                            <ListEndIcon />
-                            <span className="min-w-0 flex-1 truncate">
-                              {channel2.name}
-                            </span>
-                            <UnreadBadge count={unread.data?.[channel2.id]} />
-                          </SidebarMenuButton>
-                        ))}
+                          .filter((item) => item.parentChannelId == channel.id)
+                          .map((channel2) => (
+                            <SidebarMenuButton
+                              key={channel2.id}
+                              className="ml-2 w-[calc(100%-0.5rem)] min-w-0"
+                              onClick={() =>
+                                goTo(
+                                  `/client/${workspaceslug}/channel/${channel2.id}`,
+                                  () =>
+                                    nav.toChannel(workspaceslug, channel2.id)
+                                )
+                              }
+                              isActive={
+                                activePath ==
+                                `/client/${workspaceslug}/channel/${channel2.id}`
+                              }
+                            >
+                              <ListEndIcon />
+                              <span className="min-w-0 flex-1 truncate">
+                                {channel2.name}
+                              </span>
+                              <UnreadBadge count={unread.data?.[channel2.id]} />
+                            </SidebarMenuButton>
+                          ))}
                       </div>
                     </Fragment>
                   )
@@ -548,7 +553,7 @@ export default function WorkspaceLayout({
           onOpenChange={setOpenMobile}
           swipeDirection="left"
         >
-          <DrawerContent className="w-auto rounded-none! p-0 h-full">
+          <DrawerContent className="h-full w-auto rounded-none! p-0">
             <div className="flex h-full w-full flex-row">
               <WorkspaceSwitcherSidebar />
               <WorkspaceSidebar params={params} />

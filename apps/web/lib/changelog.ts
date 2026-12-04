@@ -99,6 +99,14 @@ const entries: ChangelogEntry[] = [
         type: "fixed",
         text: "Invalid reactions can no longer crash a channel",
       },
+      {
+        type: "added",
+        text: "Quntem palette",
+      },
+      {
+        type: "added",
+        text: "Markdown",
+      },
     ],
   },
   {

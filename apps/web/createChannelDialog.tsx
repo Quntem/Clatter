@@ -29,11 +29,11 @@ export function CreateChannelDialog({
   open,
   setOpen,
   workspace,
-  parentChannelId
+  parentChannelId,
 }: {
   open: boolean
   setOpen: (data: boolean) => void
-  workspace: { data: any; refetch: () => Promise<unknown> },
+  workspace: { data: any; refetch: () => Promise<unknown> }
   parentChannelId?: string
 }) {
   const [channelName, setChannelName] = useState("")
@@ -99,7 +99,7 @@ export function CreateChannelDialog({
                   name: channelName,
                   visibility: channelVisibility ?? "PUBLIC",
                   workspaceId: workspace.data.id,
-                  parentChannelId
+                  parentChannelId,
                 })
             }}
           >
