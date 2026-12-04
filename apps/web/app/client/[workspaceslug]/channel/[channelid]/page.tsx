@@ -63,6 +63,7 @@ import {
   topReactions,
 } from "@/lib/reactionUsage"
 import { Channel } from "@workspace/backend/generated/prisma/client"
+import { MessageMarkdown } from "@/components/client/MessageMarkdown"
 
 export default function ({
   params,
@@ -1061,11 +1062,8 @@ function MessageItem({
           {message?.content?.blocks?.map((block, index) => {
             if (block.type == "text") {
               return (
-                <div
-                  key={index}
-                  className="wrap-break-word whitespace-pre-wrap"
-                >
-                  <MessageText
+                <div key={index} className="wrap-break-word">
+                  <MessageMarkdown
                     text={trimBlankLines(block.content ?? "")}
                     mentions={message.content?.mentions}
                     viewerId={viewerId}
@@ -1311,41 +1309,6 @@ function ReplyPreview({
 
 const escapeRegExp = (value: string) =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-
-function MessageText({
-  text,
-  mentions,
-  viewerId,
-  memberNames,
-}: {
-  text: string
-  mentions?: string[]
-  viewerId?: string
-  memberNames: Map<string, string>
-}) {
-  if (!mentions?.length) return <>{text}</>
-  return (
-    <>
-      {text.split(/(<@[0-9a-fA-F-]{36}>)/g).map((part, index) => {
-        const id = /^<@([0-9a-fA-F-]{36})>$/.exec(part)?.[1]
-        if (!id || !mentions.includes(id)) return part
-        return (
-          <span
-            key={index}
-            className={cn(
-              "rounded px-0.5 font-medium",
-              id === viewerId
-                ? "bg-primary text-primary-foreground"
-                : "bg-primary/20 text-primary"
-            )}
-          >
-            @{memberNames.get(id) ?? "unknown"}
-          </span>
-        )
-      })}
-    </>
-  )
-}
 
 const plainMentions = (text: string, names: Map<string, string>) =>
   text.replace(

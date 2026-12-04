@@ -103,6 +103,10 @@ const entries: ChangelogEntry[] = [
         type: "added",
         text: "Quntem palette",
       },
+      {
+        type: "added",
+        text: "Markdown",
+      },
     ],
   },
   {
