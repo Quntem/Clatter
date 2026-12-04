@@ -43,7 +43,7 @@ import {
   CameraOffIcon,
   ListEndIcon,
 } from "lucide-react"
-import { Fragment, use, useEffect, useState } from "react"
+import { Fragment, use, useEffect, useRef, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { useAuthContext } from "@/lib/auth"
 import { InviteUserDialog } from "@/components/client/inviteUserDialog"
@@ -69,6 +69,7 @@ import { trpc } from "@/lib/trpc"
 import { skipToken } from "@tanstack/react-query"
 import {
   useConnectionState,
+  useParticipants,
   useRoomContext,
   useTrackToggle,
 } from "@livekit/components-react"
@@ -519,7 +520,7 @@ export function WorkspaceSidebar({
         </SidebarContent>
         {connectionState == ConnectionState.Connected && (
           <SidebarFooter className="border-t">
-            <MeetingCard />
+            <MeetingCard nav={nav} workspaceslug={workspaceslug} />
           </SidebarFooter>
         )}
         {!membership.data?.user.hideAds && (
@@ -566,34 +567,56 @@ export default function WorkspaceLayout({
   )
 }
 
-function MeetingCard() {
+function MeetingCard({workspaceslug, nav}: {workspaceslug: string, nav: ReturnType<typeof useReadyNavigation>}) {
+  const workspace = trpc.workspace.get.useQuery({slug: workspaceslug})
+  const holdMusicPlayerRef = useRef(new Audio("/client/assets/audio/holdmusic.mp3"))
+  holdMusicPlayerRef.current.loop = true
   const lkroom = useRoomContext()
+  const participents = useParticipants()
   const micToggle = useTrackToggle({
     source: Track.Source.Microphone,
   })
   const cameraToggle = useTrackToggle({
     source: Track.Source.Camera,
   })
+  useEffect(() => {
+    if (participents.length == 1) {
+      holdMusicPlayerRef.current.play()
+    } else {
+      holdMusicPlayerRef.current.pause()
+    }
+  }, [participents])
+  useEffect(() => {
+    const player = holdMusicPlayerRef.current
+    return () => {
+      player.pause()
+      player.currentTime = 0
+    }
+  }, [])
   return (
-    <div className="flex flex-row gap-1 rounded-lg border bg-white p-2">
+    <div className="flex flex-row gap-1 rounded-lg border bg-white p-2 items-center">
+      {/* <div className="ml-1">#{workspace.data?.channels.find(item => item.id == lkroom.name.replaceAll("clatter_meeting_channel_", ""))?.name}</div> */}
+      <Button onClick={() => {
+        nav.toChannel(workspaceslug, workspace.data?.channels.find(item => item.id == lkroom.name.replaceAll("clatter_meeting_channel_", ""))?.id)
+      }} variant="link" className="p-0 ml-1 text-foreground"><HashIcon />{workspace.data?.channels.find(item => item.id == lkroom.name.replaceAll("clatter_meeting_channel_", ""))?.name}</Button>
       <div className="flex-1" />
       <Button
         variant={micToggle.enabled ? "default" : "ghost"}
-        size="icon"
+        size="icon-sm"
         onClick={() => micToggle.toggle()}
       >
         {micToggle.enabled ? <MicIcon /> : <MicOffIcon />}
       </Button>
       <Button
         variant={cameraToggle.enabled ? "default" : "ghost"}
-        size="icon"
+        size="icon-sm"
         onClick={() => cameraToggle.toggle()}
       >
         {cameraToggle.enabled ? <CameraIcon /> : <CameraOffIcon />}
       </Button>
       <Button
         variant="destructive"
-        size="icon"
+        size="icon-sm"
         onClick={() => lkroom.disconnect()}
       >
         <PhoneOffIcon />
