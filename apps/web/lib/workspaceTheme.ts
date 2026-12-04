@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useSyncExternalStore } from "react"
 
-export type WorkspaceTheme = "default" | "blue" | "blossom"
+export type WorkspaceTheme = "default" | "blue" | "blossom" | "quntem"
 
 const listeners = new Set<() => void>()
 
