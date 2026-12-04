@@ -44,7 +44,7 @@ export const channelsRouter = t.router({
           .max(LIMITS.channelName),
         visibility: z.enum(ChannelVisibility),
         workspaceId: z.string(),
-        parentChannelId: z.string().optional()
+        parentChannelId: z.string().optional(),
       })
     )
     .mutation(async (opts) => {
@@ -77,15 +77,15 @@ export const channelsRouter = t.router({
 
       if (opts.input.parentChannelId) {
         const parentChannel = prisma.channel.findUnique({
-            where: {
-                id: opts.input.parentChannelId
-            }
+          where: {
+            id: opts.input.parentChannelId,
+          },
         })
         if (!parentChannel) {
-            throw new TRPCError({
-                message: "Parent channel not found",
-                code: "NOT_FOUND",
-            }) 
+          throw new TRPCError({
+            message: "Parent channel not found",
+            code: "NOT_FOUND",
+          })
         }
       }
 

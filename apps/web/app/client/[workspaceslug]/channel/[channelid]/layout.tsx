@@ -164,7 +164,7 @@ export default function ({
                 </Button>
               }
             />
-            <DialogContent className="gap-0 p-0 max-w-[500px]! w-[500px]!">
+            <DialogContent className="w-[500px]! max-w-[500px]! gap-0 p-0">
               <DialogHeader className="p-4 pb-2">
                 <DialogTitle>
                   {channel.data?.visibility === "DIRECT"
@@ -194,12 +194,13 @@ export default function ({
                         External
                       </TabsTrigger>
                     )}
-                    {(channel.data?.visibility !== "DIRECT" && channel.data?.parentChannelId == null) && (
-                      <TabsTrigger value={"subchannels"}>
-                        <ListEndIcon />
-                        Subchannels
-                      </TabsTrigger>
-                    )}
+                    {channel.data?.visibility !== "DIRECT" &&
+                      channel.data?.parentChannelId == null && (
+                        <TabsTrigger value={"subchannels"}>
+                          <ListEndIcon />
+                          Subchannels
+                        </TabsTrigger>
+                      )}
                   </TabsList>
                 </div>
                 <TabsContent
@@ -383,9 +384,7 @@ export default function ({
                               <ListEndIcon />
                             </ItemMedia>
                             <ItemContent>
-                              <ItemTitle>
-                                {item.name}
-                              </ItemTitle>
+                              <ItemTitle>{item.name}</ItemTitle>
                             </ItemContent>
                             <ItemActions>
                               <DropdownMenu>
@@ -419,7 +418,12 @@ export default function ({
                     <PlusIcon />
                     Create Subchannel
                   </Button>
-                  <CreateChannelDialog workspace={workspace} open={createSubchannelOpen} setOpen={setCreateSubchannelOpen} parentChannelId={channel.data?.id} />
+                  <CreateChannelDialog
+                    workspace={workspace}
+                    open={createSubchannelOpen}
+                    setOpen={setCreateSubchannelOpen}
+                    parentChannelId={channel.data?.id}
+                  />
                 </TabsContent>
               </Tabs>
             </DialogContent>
