@@ -1,0 +1,81 @@
+"use client"
+import { trpc } from "@/lib/trpc";
+import { Button } from "@workspace/ui/components/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu";
+import { Field, FieldTitle } from "@workspace/ui/components/field";
+import { Input } from "@workspace/ui/components/input";
+import { Sidebar, SidebarHeader } from "@workspace/ui/components/sidebar";
+import { BotIcon, PlusIcon } from "lucide-react";
+import { Usable, use, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+
+export default function DeveloperLayout({children, params}: {children: React.ReactNode, params: Usable<{workspaceslug: string}>}) {
+    const {workspaceslug} = use(params)
+    return <DeveloperWorkspaceLayout workspaceslug={workspaceslug}>{children}</DeveloperWorkspaceLayout>
+}
+
+function DeveloperWorkspaceLayout({children, workspaceslug}: {children: React.ReactNode, workspaceslug: string}) {
+    const workspace = trpc.workspace.get.useQuery({slug: workspaceslug})
+    const router = useRouter()
+    const {appId} = useParams<{appId?: string}>()
+    const selectedApp = workspace.data?.createdApps.find(app => app.id === appId)
+    const [createDialogOpen, setCreateDialogOpen] = useState(false)
+    const selectApp = (id: string) => {
+        router.push(`/developer/${workspaceslug}/${id}`)
+    }
+    return <div className="flex flex-row w-full h-full flex-1">
+        <Sidebar collapsible="none" className="h-full border-r-1">
+            <SidebarHeader>
+                <DropdownMenu>
+                    <DropdownMenuTrigger render={<Button variant={"outline"}><BotIcon />{selectedApp?.name ?? "Select App"}</Button>} />
+                    <DropdownMenuContent>
+                        <DropdownMenuRadioGroup value={selectedApp?.id ?? ""} onValueChange={selectApp}>
+                            {workspace.data?.createdApps.map(app => {
+                                return <DropdownMenuRadioItem key={app.id} value={app.id}>{app.name}</DropdownMenuRadioItem>
+                            })}
+                        </DropdownMenuRadioGroup>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => setCreateDialogOpen(true)}>
+                            <PlusIcon /> Create App
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </SidebarHeader>
+        </Sidebar>
+        <CreateAppDialog workspaceslug={workspaceslug} open={createDialogOpen} setOpen={setCreateDialogOpen} onCreated={selectApp} />
+        {children}
+    </div>
+}
+
+export function CreateAppDialog({workspaceslug, open, setOpen, onCreated}: {workspaceslug: string, open: boolean, setOpen: (open: boolean) => void, onCreated: (id: string) => void}) {
+    const [name, setName] = useState("")
+    const workspace = trpc.workspace.get.useQuery({slug: workspaceslug})
+    const createApp = trpc.developer.app.create.useMutation({
+        onSuccess: async (app) => {
+            await workspace.refetch()
+            setName("")
+            setOpen(false)
+            onCreated(app.id)
+        },
+    })
+    return <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>
+                    Create App
+                </DialogTitle>
+                <DialogDescription>
+                    Create a new App
+                </DialogDescription>
+            </DialogHeader>
+            <Field>
+                <FieldTitle>App Name</FieldTitle>
+                <Input value={name} onChange={(event) => setName(event.target.value)} maxLength={100} />
+            </Field>
+            <DialogFooter>
+                <Button disabled={!name.trim() || createApp.isPending} onClick={() => createApp.mutate({workspaceSlug: workspaceslug, name: name.trim()})}><PlusIcon />Create</Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
+}

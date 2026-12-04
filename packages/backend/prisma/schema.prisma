@@ -34,6 +34,11 @@ enum WorkspaceRole {
   OWNER
 }
 
+enum WorkspaceMembershipType {
+  USER
+  APP
+}
+
 enum userStatus {
   available
   appearOffline
@@ -105,6 +110,19 @@ model User {
   hideAds        Boolean               @default(false)
 }
 
+model App {
+  id             String                @id @default(uuid())
+  name           String
+  description    String?
+  icon           String?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @default(now()) @updatedAt
+  workspaceId    String
+  workspace      Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  memberships    WorkspaceMembership[]
+  appSecret      String                @default(uuid())
+}
+
 model WorkspaceGroup {
   id          String                     @id @default(uuid())
   memberships WorkspaceGroupMembership[]
@@ -126,12 +144,14 @@ model WorkspaceGroupMembership {
 
 model WorkspaceMembership {
   id                 String                     @id @default(uuid())
-  userId             String
+  userId             String?
   workspaceId        String
   name               String
   profilePicture     String?
   workspace          Workspace                  @relation(fields: [workspaceId], references: [id])
-  user               User                       @relation(fields: [userId], references: [id])
+  user               User?                       @relation(fields: [userId], references: [id])
+  app                App?                       @relation(fields: [appId], references: [id])
+  appId              String?
   channels           ChannelMembership[]
   role               WorkspaceRole              @default(MEMBER)
   status             userStatus                 @default(available)
@@ -146,6 +166,7 @@ model WorkspaceMembership {
   createdInviteLinks WorkspaceInviteLink[]      @relation("InviteLinkCreatedBy")
 
   @@unique([userId, workspaceId])
+  @@unique([appId, workspaceId])
 }
 
 model ChannelMembership {
@@ -186,6 +207,7 @@ model Workspace {
   externalConnections ExternalChannelConnection[]
   invites             WorkspaceInvite[]
   inviteLinks         WorkspaceInviteLink[]
+  createdApps         App[]
 }
 
 model Channel {
