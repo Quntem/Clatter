@@ -509,6 +509,7 @@ export default function ({
             <Separator />
           </div>
           {messages?.map((item, index) => {
+            if (!channel.data) return null
             if (
               channel.data?.replyType == "THREAD" &&
               item.inReplyToId !== null
@@ -910,6 +911,7 @@ type MessageView = {
     }
   } | null
   reactions?: Record<string, string[]> | null
+  _count?: { replies: number }
 }
 
 const trimBlankLines = (text: string) =>
@@ -998,6 +1000,7 @@ function MessageItem({
   const reactionEntries = Object.entries(message.reactions ?? {}).filter(
     ([, users]) => users.length > 0
   )
+  const replyCount = message._count?.replies ?? 0
   const mentioned =
     !!viewerId && !!message.content?.mentions?.includes(viewerId)
   return (
@@ -1076,14 +1079,14 @@ function MessageItem({
         {(reactionEntries.length > 0 ||
           (!hideViewReplies &&
             channel.replyType == "THREAD" &&
-            message._count.replies !== 0)) && (
+            replyCount !== 0)) && (
           <div
             className="mt-1 flex flex-row flex-wrap gap-1"
             onClick={(ev) => ev.stopPropagation()}
           >
             {!hideViewReplies &&
               channel.replyType == "THREAD" &&
-              message._count.replies !== 0 && (
+              replyCount !== 0 && (
                 <Button size="sm" variant={"ghost"} onClick={onViewReplies}>
                   <ReplyIcon /> View Replies
                 </Button>
