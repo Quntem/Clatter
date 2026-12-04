@@ -432,17 +432,20 @@ export default function ({
           <div className="flex-1" />
           <Button
             variant={
-              connectionState == ConnectionState.Connected
+              (connectionState == ConnectionState.Connected && lkroom.name == "clatter_meeting_channel_" + channel.data?.id)
                 ? "destructive"
                 : "ghost"
             }
             size={
-              connectionState == ConnectionState.Connected ? "default" : "icon"
+              (connectionState == ConnectionState.Connected && lkroom.name == "clatter_meeting_channel_" + channel.data?.id) ? "default" : "icon"
             }
             onClick={() => {
-              if (connectionState == ConnectionState.Connected) {
+              if (connectionState == ConnectionState.Connected && lkroom.name == "clatter_meeting_channel_" + channel.data?.id) {
                 lkroom.disconnect()
               } else if (workspace.data) {
+                if (connectionState == ConnectionState.Connected) {
+                  lkroom.disconnect()
+                }
                 joinMeeting.mutate({
                   channelId: channelid,
                   workspaceId: workspace.data.id,
@@ -450,7 +453,7 @@ export default function ({
               }
             }}
           >
-            {connectionState == ConnectionState.Connected ? (
+            {(connectionState == ConnectionState.Connected && lkroom.name == "clatter_meeting_channel_" + channel.data?.id) ? (
               <>
                 <PhoneOffIcon />
                 Leave
@@ -498,7 +501,7 @@ export default function ({
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        {connectionState == ConnectionState.Connected && (
+        {(connectionState == ConnectionState.Connected && lkroom.name == "clatter_meeting_channel_" + channel.data?.id) && (
           <MeetingPanel workspaceslug={workspaceslug} />
         )}
         <div className="min-h-0 flex-1">{children}</div>
@@ -557,9 +560,9 @@ function MeetingPanel({ workspaceslug }: { workspaceslug: string }) {
           onClick={() => screenshareToggle.toggle()}
         >
           {screenshareToggle.enabled ? (
-            <ScreenShareIcon />
-          ) : (
             <ScreenShareOffIcon />
+          ) : (
+            <ScreenShareIcon />
           )}
         </Button>
       </div>
