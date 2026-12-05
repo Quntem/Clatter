@@ -28,12 +28,26 @@ export function MessageMarkdown({
       p: ({ children }) => (
         <p className="whitespace-pre-wrap not-first:mt-2">{children}</p>
       ),
-      h1: ({ children }) => <p className="font-semibold">{children}</p>,
-      h2: ({ children }) => <p className="font-semibold">{children}</p>,
-      h3: ({ children }) => <p className="font-semibold">{children}</p>,
-      h4: ({ children }) => <p className="font-semibold">{children}</p>,
-      h5: ({ children }) => <p className="font-semibold">{children}</p>,
-      h6: ({ children }) => <p className="font-semibold">{children}</p>,
+      h1: ({ children }) => (
+        <h1 className="text-2xl font-bold not-first:mt-3">{children}</h1>
+      ),
+      h2: ({ children }) => (
+        <h2 className="text-xl font-bold not-first:mt-3">{children}</h2>
+      ),
+      h3: ({ children }) => (
+        <h3 className="text-lg font-semibold not-first:mt-3">{children}</h3>
+      ),
+      h4: ({ children }) => (
+        <h4 className="text-base font-semibold not-first:mt-3">{children}</h4>
+      ),
+      h5: ({ children }) => (
+        <h5 className="text-sm font-semibold not-first:mt-3">{children}</h5>
+      ),
+      h6: ({ children }) => (
+        <h6 className="text-xs font-semibold text-muted-foreground not-first:mt-3">
+          {children}
+        </h6>
+      ),
       a: ({ href, children }) => {
         if (href?.startsWith("mention:")) {
           return (
@@ -76,7 +90,18 @@ export function MessageMarkdown({
           {children}
         </blockquote>
       ),
-      ul: ({ children }) => <ul className="my-1 list-disc pl-5">{children}</ul>,
+      ul: ({ children, className }) => {
+        ;<ul
+          className={cn(
+            "my-1",
+            className?.includes("contains-task-list")
+              ? "list-none"
+              : "list-disc pl-5"
+          )}
+        >
+          {children}
+        </ul>
+      },
       ol: ({ children }) => (
         <ol className="my-1 list-decimal pl-5">{children}</ol>
       ),
@@ -93,6 +118,17 @@ export function MessageMarkdown({
       td: ({ children }) => (
         <td className="border border-border px-2 py-1">{children}</td>
       ),
+      hr: () => <hr className="my-2 border-border" />,
+      input: ({ type, checked }) =>
+        type === "checkbox" ? (
+          <input
+            type="checkbox"
+            checked={checked}
+            disabled
+            readOnly
+            className="mr-1.5 align-middle accent-primary"
+          />
+        ) : null,
     }),
     [viewerId, memberNames]
   )

@@ -19,15 +19,29 @@ import {
   EmojiPickerSearch,
 } from "@workspace/ui/components/ui/emoji-picker"
 import {
+  Bold,
+  Code,
   CornerUpLeft,
   Eye,
+  Heading,
+  Italic,
+  Link,
+  List,
+  ListChecks,
+  ListOrdered,
+  Minus,
   PlusIcon,
+  Quote,
   ReplyIcon,
   Send,
+  SeparatorVertical,
   SmileIcon,
   SmilePlus,
+  SquareCode,
   SquareDashed,
   SquareDashedX,
+  Strikethrough,
+  Table,
   Trash2,
   User,
   X,
@@ -174,7 +188,7 @@ export default function ({
     setPendingMentions([])
     setMentionQuery(null)
   }, [channelid])
-  const wrapSelection = (marker: string) => {
+  const wrapSelection = (marker: string, close = marker) => {
     const el = inputRef.current
     if (!el) return
     const { selectionStart: start, selectionEnd: end } = el
@@ -182,12 +196,88 @@ export default function ({
       inputContent.slice(0, start) +
         marker +
         inputContent.slice(start, end) +
-        marker +
+        close +
         inputContent.slice(end)
     )
     requestAnimationFrame(() => {
       el.focus()
       el.setSelectionRange(start + marker.length, end + marker.length)
+    })
+  }
+  const linkSelection = () => {
+    const el = inputRef.current
+    if (!el) return
+    const { selectionStart: start, selectionEnd: end } = el
+    const label = inputContent.slice(start, end) || "text"
+    setInputContent(
+      inputContent.slice(0, start) + `[${label}](url)` + inputContent.slice(end)
+    )
+    requestAnimationFrame(() => {
+      el.focus()
+      const urlStart = start + label.length + 3
+      el.setSelectionRange(urlStart, urlStart + 3)
+    })
+  }
+  const prefixLines = (prefix: string) => {
+    const el = inputRef.current
+    if (!el) return
+    const { selectionStart: start, selectionEnd: end } = el
+    const lineStart = inputContent.slice(0, start).lastIndexOf("\n") + 1
+    const lines = inputContent.slice(lineStart, end).split("\n")
+    setInputContent(
+      inputContent.slice(0, lineStart) +
+        lines.map((line) => prefix + line).join("\n") +
+        inputContent.slice(end)
+    )
+    requestAnimationFrame(() => {
+      el.focus()
+      el.setSelectionRange(
+        start + prefix.length,
+        end + prefix.length * lines.length
+      )
+    })
+  }
+  const setHeading = (level: number) => {
+    const el = inputRef.current
+    if (!el) return
+    const lineStart =
+      inputContent.slice(0, el.selectionStart).lastIndexOf("\n") + 1
+    const nl = inputContent.indexOf("\n", lineStart)
+    const lineEnd = nl === -1 ? inputContent.length : nl
+    const line = inputContent.slice(lineStart, lineEnd)
+    const existing = /^(#{1,6}) /.exec(line)
+    const text = existing ? line.slice(existing[0].length) : line
+    const next =
+      existing?.[1]?.length === level ? text : "#".repeat(level) + " " + text
+    setInputContent(
+      inputContent.slice(0, lineStart) + next + inputContent.slice(lineEnd)
+    )
+    requestAnimationFrame(() => {
+      el.focus()
+      el.setSelectionRange(lineStart + next.length, lineStart + next.length)
+    })
+  }
+  const insertBlock = (block: string, highlight?: string) => {
+    const el = inputRef.current
+    if (!el) return
+    const before = inputContent.slice(0, el.selectionEnd)
+    const lead = !before
+      ? ""
+      : before.endsWith("\n\n")
+        ? ""
+        : before.endsWith("\n")
+          ? "\n"
+          : "\n\n"
+    const at = before.length + lead.length
+    setInputContent(
+      before + lead + block + "\n\n" + inputContent.slice(el.selectionEnd)
+    )
+    requestAnimationFrame(() => {
+      el.focus()
+      const from = highlight
+        ? at + block.indexOf(highlight)
+        : at + block.length + 2
+      el.setSelectionRange(from, highlight ? from + highlight.length : from)
     })
   }
   const pickMention = (member: (typeof mentionOptions)[number]) => {
@@ -638,6 +728,159 @@ export default function ({
                   </Button>
                 </InputGroupAddon>
               )}
+              <InputGroupAddon
+                align={"block-start"}
+                className="flex-wrap gap-0.5 border-b"
+              >
+                <Popover>
+                  <PopoverTrigger
+                    render={
+                      <Button
+                        size={"icon-sm"}
+                        variant={"ghost"}
+                        title="Heading"
+                      >
+                        <Heading />
+                      </Button>
+                    }
+                  />
+                  <PopoverContent className="flex w-fit flex-row gap-0.5 p-1">
+                    <Button
+                      key={1}
+                      size={"icon-sm"}
+                      variant={"ghost"}
+                      title="Heading 1"
+                      onMouseDown={(ev) => ev.preventDefault()}
+                      onClick={() => setHeading(1)}
+                    >
+                      H1
+                    </Button>
+                    <Button
+                      key={2}
+                      size={"icon-sm"}
+                      variant={"ghost"}
+                      title="Heading 2"
+                      onMouseDown={(ev) => ev.preventDefault()}
+                      onClick={() => setHeading(2)}
+                    >
+                      H2
+                    </Button>
+                    <Button
+                      key={3}
+                      size={"icon-sm"}
+                      variant={"ghost"}
+                      title="Heading 3"
+                      onMouseDown={(ev) => ev.preventDefault()}
+                      onClick={() => setHeading(3)}
+                    >
+                      H3
+                    </Button>
+                    <Button
+                      key={4}
+                      size={"icon-sm"}
+                      variant={"ghost"}
+                      title="Heading 4"
+                      onMouseDown={(ev) => ev.preventDefault()}
+                      onClick={() => setHeading(4)}
+                    >
+                      H4
+                    </Button>
+                    <Button
+                      key={5}
+                      size={"icon-sm"}
+                      variant={"ghost"}
+                      title="Heading 5"
+                      onMouseDown={(ev) => ev.preventDefault()}
+                      onClick={() => setHeading(5)}
+                    >
+                      H5
+                    </Button>
+                    <Button
+                      key={6}
+                      size={"icon-sm"}
+                      variant={"ghost"}
+                      title="Heading 6"
+                      onMouseDown={(ev) => ev.preventDefault()}
+                      onClick={() => setHeading(6)}
+                    >
+                      H6
+                    </Button>
+                  </PopoverContent>
+                </Popover>
+                <FormatButton
+                  label="Bold (Ctrl+B)"
+                  onPress={() => wrapSelection("**")}
+                >
+                  <Bold />
+                </FormatButton>
+                <FormatButton
+                  label="Italic (Ctrl+I)"
+                  onPress={() => wrapSelection("_")}
+                >
+                  <Italic />
+                </FormatButton>
+                <FormatButton
+                  label="Strikethrough"
+                  onPress={() => wrapSelection("~~")}
+                >
+                  <Strikethrough />
+                </FormatButton>
+                <FormatButton
+                  label="Inline code (Ctrl+E)"
+                  onPress={() => wrapSelection("`")}
+                >
+                  <Code />
+                </FormatButton>
+                <Separator orientation="vertical" className="mx-1 h-8" />
+                <FormatButton label="Link" onPress={linkSelection}>
+                  <Link />
+                </FormatButton>
+                <FormatButton label="Quote" onPress={() => prefixLines("> ")}>
+                  <Quote />
+                </FormatButton>
+                <FormatButton
+                  label="Code block"
+                  onPress={() => wrapSelection("```\n", "\n```")}
+                >
+                  <SquareCode />
+                </FormatButton>
+                <FormatButton
+                  label="Divider"
+                  onPress={() => insertBlock("---")}
+                >
+                  <Minus />
+                </FormatButton>
+                <FormatButton
+                  label="Table"
+                  onPress={() =>
+                    insertBlock(
+                      "| Column 1 | Column 2|\n| --- | --- |\n| Cell | Cell |",
+                      "Column 1"
+                    )
+                  }
+                >
+                  <Table />
+                </FormatButton>
+                <Separator orientation="vertical" className="mx-1 h-8" />
+                <FormatButton
+                  label="Bulleted list"
+                  onPress={() => prefixLines("- ")}
+                >
+                  <List />
+                </FormatButton>
+                <FormatButton
+                  label="Numbered list"
+                  onPress={() => prefixLines("1. ")}
+                >
+                  <ListOrdered />
+                </FormatButton>
+                <FormatButton
+                  label="Tasklist"
+                  onPress={() => prefixLines("- [ ] ")}
+                >
+                  <ListChecks />
+                </FormatButton>
+              </InputGroupAddon>
               <InputGroupTextarea
                 ref={inputRef}
                 value={inputContent}
@@ -1361,5 +1604,28 @@ const encodeMentions = (
       const queue = ids.get(name)!
       return `<@${queue.length > 1 ? queue.shift() : queue[0]}>`
     }
+  )
+}
+
+function FormatButton({
+  label,
+  onPress,
+  children,
+}: {
+  label: string
+  onPress: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <Button
+      size={"icon-sm"}
+      variant={"ghost"}
+      title={label}
+      aria-label={label}
+      onMouseDown={(ev) => ev.preventDefault()}
+      onClick={onPress}
+    >
+      {children}
+    </Button>
   )
 }
