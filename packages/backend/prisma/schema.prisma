@@ -67,7 +67,7 @@ model WorkspaceInvite {
   status      WorkspaceInviteStatus @default(PENDING)
   invitedById String?
   invitedBy   WorkspaceMembership?  @relation(fields: [invitedById], references: [id], name: "InvitedBy", onDelete: SetNull)
-  
+
   @@unique([userId, workspaceId])
 }
 
@@ -111,16 +111,16 @@ model User {
 }
 
 model App {
-  id             String                @id @default(uuid())
-  name           String
-  description    String?
-  icon           String?
-  createdAt      DateTime              @default(now())
-  updatedAt      DateTime              @default(now()) @updatedAt
-  workspaceId    String
-  workspace      Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  memberships    WorkspaceMembership[]
-  appSecret      String                @default(uuid())
+  id          String                @id @default(uuid())
+  name        String
+  description String?
+  icon        String?
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @default(now()) @updatedAt
+  workspaceId String
+  workspace   Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  memberships WorkspaceMembership[]
+  appSecret   String                @default(uuid())
 }
 
 model WorkspaceGroup {
@@ -143,27 +143,29 @@ model WorkspaceGroupMembership {
 }
 
 model WorkspaceMembership {
-  id                 String                     @id @default(uuid())
-  userId             String?
-  workspaceId        String
-  name               String
-  profilePicture     String?
-  workspace          Workspace                  @relation(fields: [workspaceId], references: [id])
-  user               User?                       @relation(fields: [userId], references: [id])
-  app                App?                       @relation(fields: [appId], references: [id])
-  appId              String?
-  channels           ChannelMembership[]
-  role               WorkspaceRole              @default(MEMBER)
-  status             userStatus                 @default(available)
-  lastStatusChange   DateTime                   @default(now())
-  lastSeen           DateTime                   @default(now())
-  statusMessage      String?
-  groups             WorkspaceGroupMembership[]
-  messages           Message[]                  @relation("MessageSentBy")
-  invited            WorkspaceInvite[]          @relation("InvitedBy")
-  deactivated        Boolean                    @default(false)
-  position           Int                        @default(0)
-  createdInviteLinks WorkspaceInviteLink[]      @relation("InviteLinkCreatedBy")
+  id                    String                     @id @default(uuid())
+  userId                String?
+  workspaceId           String
+  name                  String
+  profilePicture        String?
+  workspace             Workspace                  @relation(fields: [workspaceId], references: [id])
+  user                  User?                      @relation(fields: [userId], references: [id])
+  app                   App?                       @relation(fields: [appId], references: [id])
+  appId                 String?
+  channels              ChannelMembership[]
+  role                  WorkspaceRole              @default(MEMBER)
+  status                userStatus                 @default(available)
+  lastStatusChange      DateTime                   @default(now())
+  lastSeen              DateTime                   @default(now())
+  statusMessage         String?
+  groups                WorkspaceGroupMembership[]
+  messages              Message[]                  @relation("MessageSentBy")
+  invited               WorkspaceInvite[]          @relation("InvitedBy")
+  deactivated           Boolean                    @default(false)
+  position              Int                        @default(0)
+  createdInviteLinks    WorkspaceInviteLink[]      @relation("InviteLinkCreatedBy")
+  createdDocuments      Document[]                 @relation("DocumentCreatedBy")
+  lastModifiedDocuments Document[]                 @relation("DocumentModifiedBy")
 
   @@unique([userId, workspaceId])
   @@unique([appId, workspaceId])
@@ -208,6 +210,7 @@ model Workspace {
   invites             WorkspaceInvite[]
   inviteLinks         WorkspaceInviteLink[]
   createdApps         App[]
+  documents           Document[]
 }
 
 model Channel {
@@ -225,6 +228,7 @@ model Channel {
   default             Boolean                     @default(false)
   required            Boolean                     @default(false)
   replyType           ReplyType                   @default(THREAD)
+  documents           Document[]                  @relation("ChannelDocuments")
 
   @@unique([workspaceId, name])
 }
@@ -242,4 +246,23 @@ model Message {
   reactions   Json?
   sentById    String
   sentBy      WorkspaceMembership @relation("MessageSentBy", fields: [sentById], references: [id], onDelete: Cascade)
+}
+
+model Document {
+  id               String               @id @default(uuid())
+  workspaceId      String
+  workspace        Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name             String
+  content          Json
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @default(now()) @updatedAt
+  channelId        String?
+  channel          Channel?             @relation("ChannelDocuments", fields: [channelId], references: [id], onDelete: Cascade)
+  createdById      String?
+  createdBy        WorkspaceMembership? @relation("DocumentCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  subDocuments     Document[]           @relation("DocumentSubDocuments")
+  parentDocumentId String?
+  parentDocument   Document?            @relation("DocumentSubDocuments", fields: [parentDocumentId], references: [id], onDelete: SetNull)
+  lastModifiedById String?
+  lastModifiedBy   WorkspaceMembership? @relation("DocumentModifiedBy", fields: [lastModifiedById], references: [id], onDelete: SetNull)
 }

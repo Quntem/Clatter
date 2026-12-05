@@ -42,6 +42,7 @@ import {
   MicOffIcon,
   CameraOffIcon,
   ListEndIcon,
+  FileIcon,
 } from "lucide-react"
 import { Fragment, use, useEffect, useRef, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
@@ -369,6 +370,17 @@ export function WorkspaceSidebar({
               >
                 <BookUserIcon />
                 Directory
+              </SidebarMenuButton>
+              <SidebarMenuButton
+                onClick={() =>
+                  goTo(`/client/${workspaceslug}/documents`, () =>
+                    router.push(`/client/${workspaceslug}/documents`)
+                  )
+                }
+                isActive={activePath == `/client/${workspaceslug}/documents`}
+              >
+                <FileIcon />
+                Documents
               </SidebarMenuButton>
               <SidebarMenuButton
                 onClick={() =>

@@ -220,6 +220,7 @@ export const workspaceRouter = t.router({
           slug: opts.input.slug,
         },
         include: {
+          documents: true,
           memberships: {
             include: {
               user: true,
