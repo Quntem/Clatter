@@ -2,10 +2,15 @@
 import { InviteUserDialog } from "@/components/client/inviteUserDialog"
 import { trpc } from "@/lib/trpc"
 import { Button } from "@workspace/ui/components/button"
+import { Input } from "@workspace/ui/components/input"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
 import {
@@ -23,41 +28,114 @@ import {
   CheckIcon,
   ChevronDownIcon,
   FileIcon,
+  InfoIcon,
+  LettersIcon,
   MessageSquareIcon,
   MoreVerticalIcon,
+  PencilLineIcon,
+  TextIcon,
   UserIcon,
   UserPlusIcon,
   XIcon,
 } from "lucide-react"
-import { use, useEffect, useMemo, useState } from "react"
+import { use, useEffect, useState } from "react"
 import { useMembership, useReadyNavigation, useWorkspace } from "@/lib/queries"
 import { usePageTitle } from "@/lib/pageTitle"
 import { PresenceDot } from "@/components/client/PresenceDot"
 import { presenceOrder } from "@/lib/presence"
 import { RoleIcon } from "@/components/client/RoleIcon"
 import { useIsMobile } from "@workspace/ui/hooks/use-mobile"
+import { DocumentEditor } from "./documenteditor"
 
 export default function ({
   params,
 }: {
-  params: Promise<{ workspaceslug: string }>
+  params: Promise<{ workspaceslug: string, documentid: string }>
 }) {
-  const { workspaceslug } = use(params)
+  const { workspaceslug, documentid } = use(params)
   const nav = useReadyNavigation()
   const workspace = useWorkspace(workspaceslug)
   usePageTitle("Editor", workspace.data?.name)
+  const document = trpc.document.get.useQuery(
+    {workspaceId: workspace.data?.id ?? "", documentId: documentid},
+    {enabled: Boolean(workspace.data?.id)}
+  )
+  const [renaming, setRenaming] = useState(false)
+  const [name, setName] = useState("")
+  const renameDocument = trpc.document.update.useMutation({
+    onSuccess: () => {
+      setRenaming(false)
+      void document.refetch()
+    },
+  })
+
+  useEffect(() => {
+    if (document.data?.name) setName(document.data.name)
+  }, [document.data?.name])
+
+  const saveName = () => {
+    if (renameDocument.isPending) return
+    const nextName = name.trim()
+    if (!nextName || !workspace.data?.id || !document.data) return
+    if (nextName === document.data.name) {
+      setRenaming(false)
+      return
+    }
+    renameDocument.mutate({workspaceId: workspace.data.id, documentId: documentid, name: nextName})
+  }
   return (
     <div className="flex h-full w-full flex-col">
       <div className="flex h-12.5 w-full flex-row items-center border-b px-2">
-        <Button variant={"ghost"}>
-          <FileIcon />
-          Document Name
-          <ChevronDownIcon />
-        </Button>
+        {renaming ? (
+          <Input
+            aria-label="Document name"
+            autoFocus
+            className="max-w-xs"
+            disabled={renameDocument.isPending}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            onBlur={saveName}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") saveName()
+              if (event.key === "Escape") {
+                setName(document.data?.name ?? "")
+                setRenaming(false)
+              }
+            }}
+          />
+        ) : (
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant={"ghost"}>
+              <FileIcon />
+              {document.data?.name}
+              <ChevronDownIcon />
+            </Button>} />
+            <DropdownMenuContent>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <InfoIcon />Document Info
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuGroup>
+                  <DropdownMenuItem disabled>
+                    Created: {new Date(document.data?.createdAt).toLocaleDateString()}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem disabled>
+                    Last Edited: {new Date(document.data?.updatedAt).toLocaleDateString()}
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+            <DropdownMenuItem onClick={() => setRenaming(true)}>
+              <PencilLineIcon />Rename
+            </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
         <div className="flex-1" />
       </div>
       <div className="flex-1 p-4">
-        
+        {workspace.data?.id && <DocumentEditor documentId={documentid} workspaceId={workspace.data.id} />}
       </div>
     </div>
   )
