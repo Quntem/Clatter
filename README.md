@@ -68,3 +68,13 @@ bunx prisma generate --config prisma7.config.ts
 ```
 
 Restart your development build, then you should be good to go!
+
+## Apply Pending DB Migrations
+
+To perform pending database migrations, run the following commands:
+
+```
+cd packages/backend
+bunx prisma migrate deploy
+bunx prisma generate
+```
