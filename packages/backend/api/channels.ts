@@ -286,6 +286,44 @@ export const channelsRouter = t.router({
       return readAt
     }),
 
+  modifyPinned: authProcedure
+    .input(z.object({ channelId: z.string(), pinnedState: z.boolean() }))
+    .mutation(async (opts) => {
+      const channel = await prisma.channel.findUnique({
+        where: {
+          id: opts.input.channelId,
+        },
+        include: {
+          workspace: {
+            select: {
+              readReceipts: true,
+            },
+          },
+        },
+      })
+      if (!channel) return null
+
+      const membership = await prisma.workspaceMembership.findFirst({
+        where: {
+          workspaceId: channel.workspaceId,
+          userId: opts.ctx.user.id,
+          deactivated: false,
+        },
+      })
+      if (!membership) return null
+
+      const updated = await prisma.channelMembership.updateMany({
+        where: {
+          channelId: channel.id,
+          userId: membership.id,
+        },
+        data: {
+          pinned: opts.input.pinnedState
+        },
+      })
+      return updated
+    }),
+
   typing: authProcedure
     .input(z.object({ channelId: z.string() }))
     .mutation(async (opts) => {

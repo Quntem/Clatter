@@ -730,7 +730,7 @@ export default function ({
               )}
               <InputGroupAddon
                 align={"block-start"}
-                className="flex-wrap gap-0.5 border-b"
+                className="flex-wrap gap-0.5 border-b py-2 flex flex-row items-center pb-2"
               >
                 <Popover>
                   <PopoverTrigger
@@ -831,7 +831,7 @@ export default function ({
                 >
                   <Code />
                 </FormatButton>
-                <Separator orientation="vertical" className="mx-1 h-8" />
+                <Separator orientation="vertical" className="mx-1 h-7" />
                 <FormatButton label="Link" onPress={linkSelection}>
                   <Link />
                 </FormatButton>
@@ -861,7 +861,7 @@ export default function ({
                 >
                   <Table />
                 </FormatButton>
-                <Separator orientation="vertical" className="mx-1 h-8" />
+                <Separator orientation="vertical" className="mx-1 h-7" />
                 <FormatButton
                   label="Bulleted list"
                   onPress={() => prefixLines("- ")}
