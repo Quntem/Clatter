@@ -18,7 +18,9 @@ export default function DeveloperAppPage({
   return (
     <div>
       <h1 className="text-2xl font-semibold">{app.name}</h1>
-      {app.description && <p className="mt-2 text-muted-foreground">{app.description}</p>}
+      {app.description && (
+        <p className="mt-2 text-muted-foreground">{app.description}</p>
+      )}
     </div>
   )
 }

@@ -174,6 +174,22 @@ export default function ({
     setPendingMentions([])
     setMentionQuery(null)
   }, [channelid])
+  const wrapSelection = (marker: string) => {
+    const el = inputRef.current
+    if (!el) return
+    const { selectionStart: start, selectionEnd: end } = el
+    setInputContent(
+      inputContent.slice(0, start) +
+        marker +
+        inputContent.slice(start, end) +
+        marker +
+        inputContent.slice(end)
+    )
+    requestAnimationFrame(() => {
+      el.focus()
+      el.setSelectionRange(start + marker.length, end + marker.length)
+    })
+  }
   const pickMention = (member: (typeof mentionOptions)[number]) => {
     if (!mentionQuery) return
     const caret = inputRef.current?.selectionStart ?? inputContent.length
@@ -643,6 +659,19 @@ export default function ({
                 }}
                 onBlur={() => setMentionQuery(null)}
                 onKeyDown={(ev) => {
+                  if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey) {
+                    const markers: Record<string, string> = {
+                      b: "**",
+                      i: "_",
+                      e: "`",
+                    }
+                    const marker = markers[ev.key.toLowerCase()]
+                    if (marker) {
+                      ev.preventDefault()
+                      wrapSelection(marker)
+                      return
+                    }
+                  }
                   if (mentionOptions.length > 0) {
                     if (ev.key == "ArrowDown" || ev.key == "ArrowUp") {
                       ev.preventDefault()
