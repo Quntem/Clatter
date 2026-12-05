@@ -118,6 +118,13 @@ export const workspaceRouter = t.router({
           userId: opts.ctx.user.id,
           status: "PENDING",
         },
+        include: {
+          workspace: {
+            include: {
+              channels: true
+            }
+          }
+        }
       })
       if (!invite) {
         throw new TRPCError({ message: "Invite not found", code: "NOT_FOUND" })
@@ -135,7 +142,7 @@ export const workspaceRouter = t.router({
       }
 
       return await prisma.$transaction(async (tx) => {
-        await tx.workspaceMembership.upsert({
+        const newMembership = await tx.workspaceMembership.upsert({
           where: {
             userId_workspaceId: {
               userId: invite.userId,
@@ -153,7 +160,7 @@ export const workspaceRouter = t.router({
             role: "MEMBER",
           },
         })
-        return await tx.workspaceInvite.update({
+        const updatedinvite = await tx.workspaceInvite.update({
           where: {
             id: invite.id,
           },
@@ -161,6 +168,16 @@ export const workspaceRouter = t.router({
             status: "ACCEPTED",
           },
         })
+        for (var channel of invite.workspace.channels.filter(ch => ch.default)) {
+          const channelMembership = await tx.channelMembership.create({
+            data: {
+              userId: newMembership.id,
+              role: "MEMBER",
+              channelId: channel.id
+            }
+          })
+        }
+        return updatedinvite
       })
     }),
 
@@ -697,9 +714,9 @@ export const workspaceRouter = t.router({
         },
         include: {
           workspace: {
-            select: {
-              slug: true,
-            },
+            include: {
+              channels: true
+            }
           },
         },
       })
@@ -741,7 +758,7 @@ export const workspaceRouter = t.router({
         if (updated.maxUses !== null && updated.uses > updated.maxUses) {
           throw invalidLink()
         }
-        await tx.workspaceMembership.create({
+        const newMembership = await tx.workspaceMembership.create({
           data: {
             userId: opts.ctx.user.id,
             workspaceId: link.workspaceId,
@@ -752,7 +769,17 @@ export const workspaceRouter = t.router({
             role: "MEMBER",
           },
         })
+        for (var channel of link.workspace.channels.filter(ch => ch.default)) {
+          const channelMembership = await tx.channelMembership.create({
+            data: {
+              userId: newMembership.id,
+              role: "MEMBER",
+              channelId: channel.id
+            }
+          })
+        }
       })
+
       return { slug: link.workspace.slug }
     }),
 

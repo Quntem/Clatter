@@ -45,6 +45,7 @@ export const channelsRouter = t.router({
         visibility: z.enum(ChannelVisibility),
         workspaceId: z.string(),
         parentChannelId: z.string().optional(),
+        default: z.boolean().default(false)
       })
     )
     .mutation(async (opts) => {
@@ -89,12 +90,13 @@ export const channelsRouter = t.router({
         }
       }
 
-      return await prisma.channel.create({
+      const channel = await prisma.channel.create({
         data: {
           name: opts.input.name,
           visibility: opts.input.visibility,
           workspaceId: opts.input.workspaceId,
           parentChannelId: opts.input.parentChannelId,
+          default: opts.input.default,
           members: {
             create: {
               userId: membership.id,
@@ -112,6 +114,20 @@ export const channelsRouter = t.router({
           },
         },
       })
+
+      if (opts.input.default) {
+        for (var member of workspace.memberships.filter(ms => ms.id !== membership.id)) {
+            const channelMembership = await prisma.channelMembership.create({
+                data: {
+                    userId: member.id,
+                    role: "MEMBER",
+                    channelId: channel.id
+                }
+            })
+        }
+      }
+
+      return channel
     }),
 
   get: authProcedure

@@ -172,7 +172,7 @@ export default function ({
                         (item) => item.userId !== membership.data?.id
                       )?.membership.name ?? "")
                     : "#" + (channel.data?.name || "")}
-                  #{channel?.data?.name || ""}
+                  {/* #{channel?.data?.name || ""} */}
                 </DialogTitle>
               </DialogHeader>
               <Tabs className="gap-0">

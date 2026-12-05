@@ -24,6 +24,7 @@ import { useState } from "react"
 import { trpc } from "./lib/trpc"
 import { Input } from "@workspace/ui/components/input"
 import { LIMITS } from "@workspace/backend/limits"
+import { Switch } from "@workspace/ui/components/switch"
 
 export function CreateChannelDialog({
   open,
@@ -40,6 +41,7 @@ export function CreateChannelDialog({
   const [channelVisibility, setChannelVisibility] = useState<
     "PUBLIC" | "PRIVATE" | null
   >(null)
+  const [isDefault, setIsDefault] = useState(false)
   const createChannel = trpc.channel.create.useMutation({
     onSuccess: () => {
       workspace.refetch()
@@ -85,6 +87,13 @@ export function CreateChannelDialog({
             </SelectContent>
           </Select>
         </Field>
+        <Field className="flex flex-row items-center">
+          <div>
+            <FieldTitle>Default Channel</FieldTitle>
+            <FieldDescription>Add all current and future members</FieldDescription>
+          </div>
+          <Switch checked={isDefault} onCheckedChange={setIsDefault} />
+        </Field>
         <DialogFooter>
           <Button
             disabled={
@@ -100,6 +109,7 @@ export function CreateChannelDialog({
                   visibility: channelVisibility ?? "PUBLIC",
                   workspaceId: workspace.data.id,
                   parentChannelId,
+                  default: isDefault
                 })
             }}
           >
