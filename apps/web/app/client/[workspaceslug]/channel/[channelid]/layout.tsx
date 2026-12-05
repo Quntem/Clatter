@@ -432,15 +432,22 @@ export default function ({
           <div className="flex-1" />
           <Button
             variant={
-              (connectionState == ConnectionState.Connected && lkroom.name == "clatter_meeting_channel_" + channel.data?.id)
+              connectionState == ConnectionState.Connected &&
+              lkroom.name == "clatter_meeting_channel_" + channel.data?.id
                 ? "destructive"
                 : "ghost"
             }
             size={
-              (connectionState == ConnectionState.Connected && lkroom.name == "clatter_meeting_channel_" + channel.data?.id) ? "default" : "icon"
+              connectionState == ConnectionState.Connected &&
+              lkroom.name == "clatter_meeting_channel_" + channel.data?.id
+                ? "default"
+                : "icon"
             }
             onClick={() => {
-              if (connectionState == ConnectionState.Connected && lkroom.name == "clatter_meeting_channel_" + channel.data?.id) {
+              if (
+                connectionState == ConnectionState.Connected &&
+                lkroom.name == "clatter_meeting_channel_" + channel.data?.id
+              ) {
                 lkroom.disconnect()
               } else if (workspace.data) {
                 if (connectionState == ConnectionState.Connected) {
@@ -453,7 +460,8 @@ export default function ({
               }
             }}
           >
-            {(connectionState == ConnectionState.Connected && lkroom.name == "clatter_meeting_channel_" + channel.data?.id) ? (
+            {connectionState == ConnectionState.Connected &&
+            lkroom.name == "clatter_meeting_channel_" + channel.data?.id ? (
               <>
                 <PhoneOffIcon />
                 Leave
@@ -501,9 +509,10 @@ export default function ({
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        {(connectionState == ConnectionState.Connected && lkroom.name == "clatter_meeting_channel_" + channel.data?.id) && (
-          <MeetingPanel workspaceslug={workspaceslug} />
-        )}
+        {connectionState == ConnectionState.Connected &&
+          lkroom.name == "clatter_meeting_channel_" + channel.data?.id && (
+            <MeetingPanel workspaceslug={workspaceslug} />
+          )}
         <div className="min-h-0 flex-1">{children}</div>
       </div>
       <div id="channel-replies-panel-slot" className="contents" />

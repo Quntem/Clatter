@@ -121,10 +121,10 @@ export const workspaceRouter = t.router({
         include: {
           workspace: {
             include: {
-              channels: true
-            }
-          }
-        }
+              channels: true,
+            },
+          },
+        },
       })
       if (!invite) {
         throw new TRPCError({ message: "Invite not found", code: "NOT_FOUND" })
@@ -168,13 +168,15 @@ export const workspaceRouter = t.router({
             status: "ACCEPTED",
           },
         })
-        for (var channel of invite.workspace.channels.filter(ch => ch.default)) {
+        for (var channel of invite.workspace.channels.filter(
+          (ch) => ch.default
+        )) {
           const channelMembership = await tx.channelMembership.create({
             data: {
               userId: newMembership.id,
               role: "MEMBER",
-              channelId: channel.id
-            }
+              channelId: channel.id,
+            },
           })
         }
         return updatedinvite
@@ -716,8 +718,8 @@ export const workspaceRouter = t.router({
         include: {
           workspace: {
             include: {
-              channels: true
-            }
+              channels: true,
+            },
           },
         },
       })
@@ -770,13 +772,15 @@ export const workspaceRouter = t.router({
             role: "MEMBER",
           },
         })
-        for (var channel of link.workspace.channels.filter(ch => ch.default)) {
+        for (var channel of link.workspace.channels.filter(
+          (ch) => ch.default
+        )) {
           const channelMembership = await tx.channelMembership.create({
             data: {
               userId: newMembership.id,
               role: "MEMBER",
-              channelId: channel.id
-            }
+              channelId: channel.id,
+            },
           })
         }
       })

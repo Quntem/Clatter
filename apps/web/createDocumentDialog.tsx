@@ -85,9 +85,7 @@ export function CreateDocumentDialog({
         </Field> */}
         <DialogFooter>
           <Button
-            disabled={
-              documentName == ""
-            }
+            disabled={documentName == ""}
             onClick={() => {
               if (workspace.data)
                 createDocument.mutate({

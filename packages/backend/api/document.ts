@@ -6,7 +6,7 @@ import { LIMITS } from "../limits"
 
 export const documentRouter = t.router({
   create: authProcedure
-    .input(z.object({workspaceId: z.string(), name: z.string()}))
+    .input(z.object({ workspaceId: z.string(), name: z.string() }))
     .mutation(async (opts) => {
       const workspace = await prisma.workspace.findUnique({
         where: {
@@ -14,7 +14,6 @@ export const documentRouter = t.router({
         },
         include: {
           memberships: true,
-
         },
       })
 
@@ -42,15 +41,15 @@ export const documentRouter = t.router({
           createdById: membership.id,
           content: {},
           lastModifiedById: membership.id,
-          workspaceId: workspace.id
-        }
+          workspaceId: workspace.id,
+        },
       })
 
       return document
     }),
 
   get: authProcedure
-    .input(z.object({workspaceId: z.string(), documentId: z.string()}))
+    .input(z.object({ workspaceId: z.string(), documentId: z.string() }))
     .query(async (opts) => {
       const workspace = await prisma.workspace.findUnique({
         where: {
@@ -58,7 +57,6 @@ export const documentRouter = t.router({
         },
         include: {
           memberships: true,
-
         },
       })
 
@@ -82,15 +80,22 @@ export const documentRouter = t.router({
 
       const document = await prisma.document.findUnique({
         where: {
-          id: opts.input.documentId
-        }
+          id: opts.input.documentId,
+        },
       })
 
       return document
     }),
-      
+
   update: authProcedure
-    .input(z.object({workspaceId: z.string(), documentId: z.string(), name: z.string().optional(), content: z.array(z.unknown()).optional()}))
+    .input(
+      z.object({
+        workspaceId: z.string(),
+        documentId: z.string(),
+        name: z.string().optional(),
+        content: z.array(z.unknown()).optional(),
+      })
+    )
     .mutation(async (opts) => {
       const workspace = await prisma.workspace.findUnique({
         where: {
@@ -98,7 +103,6 @@ export const documentRouter = t.router({
         },
         include: {
           memberships: true,
-
         },
       })
 
@@ -122,14 +126,14 @@ export const documentRouter = t.router({
 
       const document = await prisma.document.update({
         where: {
-          id: opts.input.documentId
+          id: opts.input.documentId,
         },
         data: {
           name: opts.input.name,
-          content: opts.input.content
-        }
+          content: opts.input.content,
+        },
       })
 
       return document
-    })
+    }),
 })

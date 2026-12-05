@@ -90,7 +90,9 @@ export function CreateChannelDialog({
         <Field className="flex flex-row items-center">
           <div>
             <FieldTitle>Default Channel</FieldTitle>
-            <FieldDescription>Add all current and future members</FieldDescription>
+            <FieldDescription>
+              Add all current and future members
+            </FieldDescription>
           </div>
           <Switch checked={isDefault} onCheckedChange={setIsDefault} />
         </Field>
@@ -109,7 +111,7 @@ export function CreateChannelDialog({
                   visibility: channelVisibility ?? "PUBLIC",
                   workspaceId: workspace.data.id,
                   parentChannelId,
-                  default: isDefault
+                  default: isDefault,
                 })
             }}
           >

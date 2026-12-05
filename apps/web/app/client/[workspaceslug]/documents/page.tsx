@@ -40,7 +40,8 @@ export default function ({
   const { workspaceslug } = use(params)
   const workspace = useWorkspace(workspaceslug)
   usePageTitle("Documents", workspace.data?.name)
-  const [createDocumentDialogOpen, setCreateDocumentDialogOpen] = useState(false)
+  const [createDocumentDialogOpen, setCreateDocumentDialogOpen] =
+    useState(false)
   const membership = useMembership(workspace.data?.id)
   const nav = useReadyNavigation()
   const isMobile = useIsMobile()
@@ -66,15 +67,15 @@ export default function ({
             <Button variant={"ghost"} size="icon">
                 <MoreVerticalIcon />
             </Button> */}
-          <Button
-            variant={"ghost"}
-            size="icon"
-            onClick={() => {
-              setCreateDocumentDialogOpen(true)
-            }}
-          >
-            <PlusIcon />
-          </Button>
+        <Button
+          variant={"ghost"}
+          size="icon"
+          onClick={() => {
+            setCreateDocumentDialogOpen(true)
+          }}
+        >
+          <PlusIcon />
+        </Button>
         <CreateDocumentDialog
           open={createDocumentDialogOpen}
           setOpen={setCreateDocumentDialogOpen}
@@ -93,16 +94,18 @@ export default function ({
                     {index !== 0 && <Separator />}
                     <Item
                       className="flex rounded-none py-1 hover:bg-foreground/5"
-                      onClick={() => router.push("/client/" + workspaceslug + "/document/" + item.id)}
+                      onClick={() =>
+                        router.push(
+                          "/client/" + workspaceslug + "/document/" + item.id
+                        )
+                      }
                     >
                       <ItemMedia variant={"icon"} className="pt-1.5">
                         <FileIcon />
                       </ItemMedia>
                       <ItemContent className="flex flex-row">
                         <ItemTitle>{item.name}</ItemTitle>
-                        <ItemDescription>
-
-                        </ItemDescription>
+                        <ItemDescription></ItemDescription>
                       </ItemContent>
                       <ItemActions onClick={(ev) => ev.stopPropagation()}>
                         <DropdownMenu>

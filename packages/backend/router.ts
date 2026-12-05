@@ -9,7 +9,7 @@ export const appRouter = router({
   workspace: workspaceRouter,
   channel: channelsRouter,
   developer: developerRouter,
-  document: documentRouter
+  document: documentRouter,
 })
 
 export type AppRouter = typeof appRouter

@@ -50,15 +50,15 @@ import { DocumentEditor } from "./documenteditor"
 export default function ({
   params,
 }: {
-  params: Promise<{ workspaceslug: string, documentid: string }>
+  params: Promise<{ workspaceslug: string; documentid: string }>
 }) {
   const { workspaceslug, documentid } = use(params)
   const nav = useReadyNavigation()
   const workspace = useWorkspace(workspaceslug)
   usePageTitle("Editor", workspace.data?.name)
   const document = trpc.document.get.useQuery(
-    {workspaceId: workspace.data?.id ?? "", documentId: documentid},
-    {enabled: Boolean(workspace.data?.id)}
+    { workspaceId: workspace.data?.id ?? "", documentId: documentid },
+    { enabled: Boolean(workspace.data?.id) }
   )
   const [renaming, setRenaming] = useState(false)
   const [name, setName] = useState("")
@@ -81,7 +81,11 @@ export default function ({
       setRenaming(false)
       return
     }
-    renameDocument.mutate({workspaceId: workspace.data.id, documentId: documentid, name: nextName})
+    renameDocument.mutate({
+      workspaceId: workspace.data.id,
+      documentId: documentid,
+      name: nextName,
+    })
   }
   return (
     <div className="flex h-full w-full flex-col">
@@ -105,37 +109,50 @@ export default function ({
           />
         ) : (
           <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant={"ghost"}>
-              <FileIcon />
-              {document.data?.name}
-              <ChevronDownIcon />
-            </Button>} />
+            <DropdownMenuTrigger
+              render={
+                <Button variant={"ghost"}>
+                  <FileIcon />
+                  {document.data?.name}
+                  <ChevronDownIcon />
+                </Button>
+              }
+            />
             <DropdownMenuContent>
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger>
-                <InfoIcon />Document Info
-              </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent>
-                <DropdownMenuGroup>
-                  <DropdownMenuItem disabled>
-                    Created: {new Date(document.data?.createdAt).toLocaleDateString()}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem disabled>
-                    Last Edited: {new Date(document.data?.updatedAt).toLocaleDateString()}
-                  </DropdownMenuItem>
-                </DropdownMenuGroup>
-              </DropdownMenuSubContent>
-            </DropdownMenuSub>
-            <DropdownMenuItem onClick={() => setRenaming(true)}>
-              <PencilLineIcon />Rename
-            </DropdownMenuItem>
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <InfoIcon />
+                  Document Info
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem disabled>
+                      Created:{" "}
+                      {new Date(document.data?.createdAt).toLocaleDateString()}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem disabled>
+                      Last Edited:{" "}
+                      {new Date(document.data?.updatedAt).toLocaleDateString()}
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+              <DropdownMenuItem onClick={() => setRenaming(true)}>
+                <PencilLineIcon />
+                Rename
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         )}
         <div className="flex-1" />
       </div>
       <div className="flex-1 p-4">
-        {workspace.data?.id && <DocumentEditor documentId={documentid} workspaceId={workspace.data.id} />}
+        {workspace.data?.id && (
+          <DocumentEditor
+            documentId={documentid}
+            workspaceId={workspace.data.id}
+          />
+        )}
       </div>
     </div>
   )

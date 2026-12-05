@@ -579,9 +579,17 @@ export default function WorkspaceLayout({
   )
 }
 
-function MeetingCard({workspaceslug, nav}: {workspaceslug: string, nav: ReturnType<typeof useReadyNavigation>}) {
-  const workspace = trpc.workspace.get.useQuery({slug: workspaceslug})
-  const holdMusicPlayerRef = useRef(new Audio("/client/assets/audio/holdmusic.mp3"))
+function MeetingCard({
+  workspaceslug,
+  nav,
+}: {
+  workspaceslug: string
+  nav: ReturnType<typeof useReadyNavigation>
+}) {
+  const workspace = trpc.workspace.get.useQuery({ slug: workspaceslug })
+  const holdMusicPlayerRef = useRef(
+    new Audio("/client/assets/audio/holdmusic.mp3")
+  )
   holdMusicPlayerRef.current.loop = true
   const lkroom = useRoomContext()
   const participents = useParticipants()
@@ -606,11 +614,30 @@ function MeetingCard({workspaceslug, nav}: {workspaceslug: string, nav: ReturnTy
     }
   }, [])
   return (
-    <div className="flex flex-row gap-1 rounded-lg border bg-white p-2 items-center">
+    <div className="flex flex-row items-center gap-1 rounded-lg border bg-white p-2">
       {/* <div className="ml-1">#{workspace.data?.channels.find(item => item.id == lkroom.name.replaceAll("clatter_meeting_channel_", ""))?.name}</div> */}
-      <Button onClick={() => {
-        nav.toChannel(workspaceslug, workspace.data?.channels.find(item => item.id == lkroom.name.replaceAll("clatter_meeting_channel_", ""))?.id)
-      }} variant="link" className="p-0 ml-1 text-foreground"><HashIcon />{workspace.data?.channels.find(item => item.id == lkroom.name.replaceAll("clatter_meeting_channel_", ""))?.name}</Button>
+      <Button
+        onClick={() => {
+          nav.toChannel(
+            workspaceslug,
+            workspace.data?.channels.find(
+              (item) =>
+                item.id ==
+                lkroom.name.replaceAll("clatter_meeting_channel_", "")
+            )?.id
+          )
+        }}
+        variant="link"
+        className="ml-1 p-0 text-foreground"
+      >
+        <HashIcon />
+        {
+          workspace.data?.channels.find(
+            (item) =>
+              item.id == lkroom.name.replaceAll("clatter_meeting_channel_", "")
+          )?.name
+        }
+      </Button>
       <div className="flex-1" />
       <Button
         variant={micToggle.enabled ? "default" : "ghost"}
