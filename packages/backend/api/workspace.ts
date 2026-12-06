@@ -873,6 +873,15 @@ export const workspaceRouter = t.router({
         },
         include: {
           user: true,
+          channels: {
+            include: {
+              channel: {
+                include: {
+                  externalConnections: true
+                }
+              },
+            }
+          }
         },
       })
 

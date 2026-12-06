@@ -530,8 +530,29 @@ export default function ({
             markTyping(event.membershipId)
         } else {
           clearTyping(event.message.sentById)
+          if (event.message.inReplyToId) {
+            const parentId = event.message.inReplyToId
+            utils.channel.get.setData({ id: channelid }, (old) =>
+              old
+                ? {
+                    ...old,
+                    messages: old.messages.map((message) =>
+                      message.id === parentId
+                        ? {
+                            ...message,
+                            _count: {
+                              ...message._count,
+                              replies: (message._count?.replies ?? 0) + 1,
+                            },
+                          }
+                        : message
+                    ),
+                  }
+                : old
+            )
+          }
           setLiveMessages((current) => [
-            ...current,
+            ...current.filter((message) => message.id !== event.message.id),
             event.message as MessageView,
           ])
         }
@@ -642,10 +663,15 @@ export default function ({
                 }
                 onReply={
                   isMember
-                    ? () => {
+                    ? channel.data.replyType == "DIRECT" 
+                      ? () => {
                         stickToBottom.current = true
                         setReplyingTo(item)
                         inputRef.current?.focus()
+                      }
+                      : () => {
+                        setReplyMessageId(item.id)
+                        setRepliesOpen(true)
                       }
                     : undefined
                 }
@@ -730,7 +756,7 @@ export default function ({
               )}
               <InputGroupAddon
                 align={"block-start"}
-                className="flex-wrap gap-0.5 border-b"
+                className="flex-wrap gap-0.5 border-b py-2 flex flex-row items-center pb-2"
               >
                 <Popover>
                   <PopoverTrigger
@@ -831,7 +857,7 @@ export default function ({
                 >
                   <Code />
                 </FormatButton>
-                <Separator orientation="vertical" className="mx-1 h-8" />
+                <Separator orientation="vertical" className="mx-1 h-7" />
                 <FormatButton label="Link" onPress={linkSelection}>
                   <Link />
                 </FormatButton>
@@ -861,7 +887,7 @@ export default function ({
                 >
                   <Table />
                 </FormatButton>
-                <Separator orientation="vertical" className="mx-1 h-8" />
+                <Separator orientation="vertical" className="mx-1 h-7" />
                 <FormatButton
                   label="Bulleted list"
                   onPress={() => prefixLines("- ")}
@@ -1031,12 +1057,18 @@ export default function ({
         repliesPanelSlot &&
         createPortal(
           <aside className="flex h-full w-[min(40rem,50vw)] shrink-0 flex-col border-l bg-background">
-            <div className="flex h-12.5 items-center gap-2 border-b px-4">
-              <ReplyIcon className="size-4" />
-              <div className="font-semibold">Replies</div>
+            <div className="flex h-12.5 items-center gap-2 border-b px-2">
+              {/* <ReplyIcon className="size-4" />
+              <div className="font-semibold">Replies</div> */}
+              <Button
+                variant="ghost"
+              >
+                <ReplyIcon />
+                Replies
+              </Button>
               <div className="flex-1" />
               <Button
-                size="icon-sm"
+                size="icon"
                 variant="ghost"
                 title="Close replies"
                 onClick={() => setRepliesOpen(false)}
@@ -1066,6 +1098,7 @@ export default function ({
                       : undefined
                   }
                   hideViewReplies
+                  isInReplyPanel
                   quickReactions={quickReactions}
                   onReact={
                     isMember
@@ -1099,6 +1132,7 @@ export default function ({
                       : undefined
                   }
                   hideViewReplies
+                  isInReplyPanel
                   quickReactions={quickReactions}
                   onReact={
                     isMember ? (emoji) => react(message.id, emoji) : undefined
@@ -1252,6 +1286,7 @@ function MessageItem({
   hideViewReplies = false,
   quickReactions,
   onReact,
+  isInReplyPanel = false,
 }: {
   channel: Channel
   compact?: boolean
@@ -1269,6 +1304,7 @@ function MessageItem({
   hideViewReplies?: boolean
   quickReactions: string[]
   onReact?: (emoji: string) => void
+  isInReplyPanel?: boolean
 }) {
   const reactionEntries = Object.entries(message.reactions ?? {}).filter(
     ([, users]) => users.length > 0
@@ -1318,7 +1354,7 @@ function MessageItem({
         </div>
       )}
       <div className="flex flex-col">
-        {message.inReplyToId != null && (
+        {(message.inReplyToId != null && !isInReplyPanel) && (
           <ReplyPreview reply={message.inReplyTo} memberNames={memberNames} />
         )}
         {!compact && (
@@ -1358,7 +1394,7 @@ function MessageItem({
               channel.replyType == "THREAD" &&
               replyCount !== 0 && (
                 <Button size="sm" variant={"ghost"} onClick={onViewReplies}>
-                  <ReplyIcon /> View Replies
+                  <ReplyIcon /> {replyCount} Repl{replyCount == 1 ? "y" : "ies"}
                 </Button>
               )}
             {reactionEntries.map(([key, users]) => {

@@ -4,6 +4,7 @@ import { Button } from "@workspace/ui/components/button"
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -52,8 +53,10 @@ import {
 import {
   CameraIcon,
   CameraOffIcon,
+  ClockIcon,
   CrownIcon,
   EyeIcon,
+  FileIcon,
   FingerprintIcon,
   HandshakeIcon,
   Hash,
@@ -67,6 +70,7 @@ import {
   MicIcon,
   MicOffIcon,
   MoreVerticalIcon,
+  PencilIcon,
   PhoneIcon,
   PhoneOffIcon,
   PlusIcon,
@@ -94,8 +98,9 @@ import {
 } from "@livekit/components-react"
 import { ConnectionState, Track } from "livekit-client"
 import { useConnectionState } from "@livekit/components-react"
-import { useParams } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import { CreateChannelDialog } from "@/createChannelDialog"
+import { Empty, EmptyContent, EmptyDescription, EmptyMedia, EmptyTitle } from "@workspace/ui/components/empty"
 
 export default function ({
   children,
@@ -111,6 +116,18 @@ export default function ({
   const workspace = useWorkspace(workspaceslug)
   const membership = useMembership(workspace.data?.id)
   const channel = useChannel(channelid)
+  const [currentTab, setCurrentTab] = useState("chat")
+  const [channelSettingsOpen, setChannelSettingsOpen] = useState(false)
+  const [channelName, setChannelName] = useState("")
+  const [channelVisibility, setChannelVisibility] = useState<"PUBLIC" | "PRIVATE">("PUBLIC")
+  const router = useRouter()
+  useEffect(() => {
+    if (currentTab == "chat") {
+      router.push("/client/" + workspaceslug + "/channel/" + channelid)
+    } else if (currentTab.startsWith("document_")) {
+      router.push("/client/" + workspaceslug + "/channel/" + channelid + "/document/" + currentTab.replaceAll("document_", ""))
+    }
+  }, [currentTab])
   const settled =
     !!channel.data &&
     !channel.isPlaceholderData &&
@@ -120,6 +137,7 @@ export default function ({
     onSuccess: () => {
       channel.refetch()
       workspace.refetch()
+      membership.refetch()
     },
   })
   const removeExternalConnection =
@@ -134,6 +152,26 @@ export default function ({
       lkroom.connect(process.env.NEXT_PUBLIC_LIVEKIT_URL!, data)
     },
   })
+  const updateChannel = trpc.channel.update.useMutation({
+    onSuccess: async () => {
+      await Promise.all([channel.refetch(), workspace.refetch()])
+      setChannelSettingsOpen(false)
+    },
+  })
+  const canEditChannel = channel.data?.members.some(
+    (member) => member.userId === membership.data?.id && member.role === "ADMIN"
+  )
+  const openChannelSettings = () => {
+    if (!channel.data) return
+    setChannelName(channel.data.name)
+    setChannelVisibility(channel.data.visibility === "PRIVATE" ? "PRIVATE" : "PUBLIC")
+    updateChannel.reset()
+    setChannelSettingsOpen(true)
+  }
+  const isMember =
+    (channel.data?.visibility === "DIRECT" ||
+      !!workspace.data?.channels.some((item) => item.id === channel.data?.id) ||
+      !!channel.data?.members.some((m) => m.userId === membership.data?.id))
   return (
     <div className="flex h-full w-full flex-row">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -164,8 +202,8 @@ export default function ({
                 </Button>
               }
             />
-            <DialogContent className="w-[500px]! max-w-[500px]! gap-0 p-0">
-              <DialogHeader className="p-4 pb-2">
+            <DialogContent className="w-[500px]! max-w-[500px]! h-[700px] max-h-[700px] gap-0 p-0 flex flex-col overflow-hidden">
+              <DialogHeader className="p-4 pb-2 shrink!">
                 <DialogTitle>
                   {channel.data?.visibility === "DIRECT"
                     ? (channel.data.members.find(
@@ -175,8 +213,8 @@ export default function ({
                   {/* #{channel?.data?.name || ""} */}
                 </DialogTitle>
               </DialogHeader>
-              <Tabs className="gap-0">
-                <div className="fles-row flex h-auto w-full border-b px-2">
+              <Tabs className="gap-0 h-full! flex-1!">
+                <div className="flex-row flex h-auto w-full border-b px-2">
                   <TabsList variant={"line"}>
                     <TabsTrigger value={"about"}>
                       <InfoIcon />
@@ -205,66 +243,93 @@ export default function ({
                 </div>
                 <TabsContent
                   value={"about"}
-                  className="flex flex-col gap-2 p-4"
+                  className="flex flex-col gap-4 p-4"
                 >
                   {/* <div className="flex flex-row items-center">
                                 <div className="text-lg font-medium">
                                     Channel Info
                                 </div>
                             </div> */}
-                  <Item className="p-0">
-                    <ItemMedia variant={"icon"}>
-                      <FingerprintIcon />
-                    </ItemMedia>
-                    <ItemContent>
-                      <ItemTitle>Channel ID</ItemTitle>
-                      <ItemDescription>{channel.data?.id}</ItemDescription>
-                    </ItemContent>
-                  </Item>
-                  {channel.data?.visibility !== "DIRECT" && (
-                    <Item className="p-0">
+                  <ItemGroup className="rounded-lg overflow-hidden border-1 gap-0">
+                    <Item className="">
                       <ItemMedia variant={"icon"}>
-                        <Hash />
+                        <FingerprintIcon />
                       </ItemMedia>
                       <ItemContent>
-                        <ItemTitle>Channel Name</ItemTitle>
-                        <ItemDescription>{channel.data?.name}</ItemDescription>
+                        <ItemTitle>Channel ID</ItemTitle>
+                        <ItemDescription>{channel.data?.id}</ItemDescription>
                       </ItemContent>
                     </Item>
-                  )}
-                  <Item className="p-0">
-                    <ItemMedia variant={"icon"}>
-                      <EyeIcon />
-                    </ItemMedia>
-                    <ItemContent>
-                      <ItemTitle>Channel Visibility</ItemTitle>
-                      <ItemDescription>
-                        {channel.data?.visibility}
-                      </ItemDescription>
-                    </ItemContent>
-                  </Item>
-                  <Item className="p-0">
-                    <ItemMedia variant={"icon"}>
-                      <MessageSquareIcon />
-                    </ItemMedia>
-                    <ItemContent>
-                      <ItemTitle>Message Count</ItemTitle>
-                      <ItemDescription>
-                        {channel.data?.messages.length}
-                      </ItemDescription>
-                    </ItemContent>
-                  </Item>
+                    <Separator />
+                    {channel.data?.visibility !== "DIRECT" && (
+                      <><Item className="">
+                        <ItemMedia variant={"icon"}>
+                          <Hash />
+                        </ItemMedia>
+                        <ItemContent>
+                          <ItemTitle>Channel Name</ItemTitle>
+                          <ItemDescription className="flex flex-row items-center"><p>{channel.data?.name}</p><div className="flex-1"/>{canEditChannel && <Button variant={"link"} size="sm" className="p-0" onClick={openChannelSettings}><PencilIcon />Edit</Button>}</ItemDescription>
+                        </ItemContent>
+                      </Item><Separator /></>
+                    )}
+                    <Item className="">
+                      <ItemMedia variant={"icon"}>
+                        <EyeIcon />
+                      </ItemMedia>
+                      <ItemContent>
+                        <ItemTitle>Channel Visibility</ItemTitle>
+                      <ItemDescription className="flex flex-row items-center"><p>{channel.data?.visibility}</p><div className="flex-1"/>{canEditChannel && channel.data?.visibility !== "DIRECT" && <Button variant={"link"} size="sm" className="p-0" onClick={openChannelSettings}><PencilIcon />Edit</Button>}</ItemDescription>
+                      </ItemContent>
+                    </Item>
+                    <Separator />
+                    <Item className="">
+                      <ItemMedia variant={"icon"}>
+                        <MessageSquareIcon />
+                      </ItemMedia>
+                      <ItemContent>
+                        <ItemTitle>Message Count</ItemTitle>
+                        <ItemDescription>
+                          {channel.data?.messages.length}
+                        </ItemDescription>
+                      </ItemContent>
+                    </Item>
+                  </ItemGroup>
+                  {isMember && <Button variant={"destructive"} onClick={() => {
+                    const memberId = channel.data?.members.find(
+                      (member) =>
+                        member.membership.userId == membership.data?.userId
+                    )?.id
+                    if (memberId)
+                      removeMemberMutaion.mutate({ membershipId: memberId })
+                  }}>
+                    <LogOutIcon />Leave Channel
+                  </Button>}
                 </TabsContent>
                 <TabsContent
                   value={"members"}
                   className="flex flex-col gap-4 p-4"
                 >
-                  {/* <div className="flex flex-row items-center">
-                                <div className="text-lg font-medium">
-                                    Members ({channel.data?.members.length})
-                                </div>
-                            </div> */}
+                  <Item className="rounded-lg border-1 border-border">
+                    <ItemMedia variant={"icon"}>
+                      <UsersIcon />
+                    </ItemMedia>
+                    <ItemContent>
+                      <ItemTitle>Members</ItemTitle>
+                      <ItemDescription>
+                        Manage members in your channel. you can add or remove members from this channel
+                      </ItemDescription>
+                    </ItemContent>
+                  </Item>
                   <ItemGroup className="gap-0 overflow-hidden rounded-lg border">
+                    {channel.data?.members.length == 0 && <Empty className="gap-2">
+                      <EmptyMedia variant={"icon"} className="border-1">
+                        <UsersIcon />
+                      </EmptyMedia>
+                      <EmptyContent className="gap-1">
+                        <EmptyTitle>No Members Here</EmptyTitle>
+                        <EmptyDescription>No-one is in this channel, you will be the first.</EmptyDescription>
+                      </EmptyContent>
+                    </Empty>}
                     {channel.data?.members.map((item, index) => {
                       return (
                         <div key={item.id}>
@@ -306,10 +371,10 @@ export default function ({
                       )
                     })}
                   </ItemGroup>
-                  <AddUserToChannel
+                  {isMember && <AddUserToChannel
                     channel={channel}
                     workspaceslug={workspaceslug}
-                  />
+                  />}
                 </TabsContent>
                 <TabsContent
                   value={"external"}
@@ -325,14 +390,34 @@ export default function ({
                       {removeExternalConnection.error.message}
                     </p>
                   )}
+                  <Item className="rounded-lg border-1 border-border">
+                    <ItemMedia variant={"icon"}>
+                      <HandshakeIcon />
+                    </ItemMedia>
+                    <ItemContent>
+                      <ItemTitle>External Connections</ItemTitle>
+                      <ItemDescription>
+                        External Connections allow you to share this channel with other workspaces, without inviting them into your whole workspace
+                      </ItemDescription>
+                    </ItemContent>
+                  </Item>
                   <ItemGroup className="gap-0 overflow-hidden rounded-lg border">
+                    {channel.data?.externalConnections.length == 0 && <Empty className="gap-2">
+                      <EmptyMedia variant={"icon"} className="border-1">
+                        <HandshakeIcon />
+                      </EmptyMedia>
+                      <EmptyContent className="gap-1">
+                        <EmptyTitle>No External Connections</EmptyTitle>
+                        <EmptyDescription>Create one below</EmptyDescription>
+                      </EmptyContent>
+                    </Empty>}
                     {channel.data?.externalConnections.map((item, index) => {
                       return (
                         <div key={item.id}>
                           {index !== 0 && <Separator />}
                           <Item className="flex rounded-none py-1 hover:bg-foreground/5">
                             <ItemMedia variant={"icon"}>
-                              <Layers3Icon />
+                              {item.accepted ? <HandshakeIcon /> : <ClockIcon />}
                             </ItemMedia>
                             <ItemContent>
                               <ItemTitle>{item.workspace.name}</ItemTitle>
@@ -368,18 +453,40 @@ export default function ({
                       )
                     })}
                   </ItemGroup>
-                  <CreateExternalConnection channel={channel} />
+                  {isMember && <CreateExternalConnection channel={channel} />}
                 </TabsContent>
                 <TabsContent
                   value={"subchannels"}
                   className="flex flex-col gap-4 p-4"
                 >
+                  <Item className="rounded-lg border-1 border-border">
+                    <ItemMedia variant={"icon"}>
+                      <ListEndIcon />
+                    </ItemMedia>
+                    <ItemContent>
+                      <ItemTitle>Subchannels</ItemTitle>
+                      <ItemDescription>
+                        Subchannels allow you to create new channels inside of an existing channel. Use them to keep related channels organised together
+                      </ItemDescription>
+                    </ItemContent>
+                  </Item>
                   <ItemGroup className="gap-0 overflow-hidden rounded-lg border">
+                    {channel.data?.externalConnections.length == 0 && <Empty className="gap-2">
+                      <EmptyMedia variant={"icon"} className="border-1">
+                        <ListEndIcon />
+                      </EmptyMedia>
+                      <EmptyContent className="gap-1">
+                        <EmptyTitle>No Subchannels</EmptyTitle>
+                        <EmptyDescription>Create one below</EmptyDescription>
+                      </EmptyContent>
+                    </Empty>}
                     {channel.data?.subChannels.map((item, index) => {
                       return (
                         <div key={item.id}>
                           {index !== 0 && <Separator />}
-                          <Item className="flex rounded-none py-1 hover:bg-foreground/5">
+                          <Item className="flex rounded-none py-1 hover:bg-foreground/5" onClick={() => {
+                            router.push("/client/" + workspaceslug + "/channel/" + item.id)
+                          }}>
                             <ItemMedia variant={"icon"}>
                               <ListEndIcon />
                             </ItemMedia>
@@ -396,7 +503,7 @@ export default function ({
                                   }
                                 />
                                 <DropdownMenuContent>
-                                  <DropdownMenuItem
+                                  {/* <DropdownMenuItem
                                     variant="destructive"
                                     onClick={() => {
                                       removeMemberMutaion.mutate({
@@ -405,7 +512,7 @@ export default function ({
                                     }}
                                   >
                                     <TrashIcon /> Remove
-                                  </DropdownMenuItem>
+                                  </DropdownMenuItem> */}
                                 </DropdownMenuContent>
                               </DropdownMenu>
                             </ItemActions>
@@ -414,10 +521,10 @@ export default function ({
                       )
                     })}
                   </ItemGroup>
-                  <Button onClick={() => setCreateSubchannelOpen(true)}>
+                  {isMember && <Button onClick={() => setCreateSubchannelOpen(true)}>
                     <PlusIcon />
                     Create Subchannel
-                  </Button>
+                  </Button>}
                   <CreateChannelDialog
                     workspace={workspace}
                     open={createSubchannelOpen}
@@ -428,6 +535,27 @@ export default function ({
               </Tabs>
             </DialogContent>
           </Dialog>
+          <div className="h-5 w-px bg-border mx-2 mr-3" />
+          {(channel.data?.documents.length > 0) && <Tabs className="h-[50px]! self-stretch p-0" value={currentTab} onValueChange={setCurrentTab}>
+            <TabsList variant="line" className="h-[50px]! p-0! pb-0! gap-2">
+              <TabsTrigger
+                value="chat"
+                className="items-center after:bottom-0! h-[50px] top-0"
+              >
+                <MessageSquareIcon className="size-4" />
+                Chat
+              </TabsTrigger>
+              {channel.data?.documents.map(doc => {
+                return <TabsTrigger
+                  value={"document_" + doc.id}
+                  className="items-center after:bottom-0! h-[50px] top-0"
+                >
+                  <FileIcon className="size-4" />
+                  {doc.name}
+                </TabsTrigger>
+              })}
+            </TabsList>
+          </Tabs>}
           {/* <p className="text-sm text-muted-foreground ml-2">Channel Description</p> */}
           <div className="flex-1" />
           <Button
@@ -516,6 +644,54 @@ export default function ({
         <div className="min-h-0 flex-1">{children}</div>
       </div>
       <div id="channel-replies-panel-slot" className="contents" />
+      <Dialog open={channelSettingsOpen} onOpenChange={setChannelSettingsOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Channel settings</DialogTitle>
+            <DialogDescription>Change the channel name and who can find it.</DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-4 py-4">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="channel-name">Channel name</Label>
+              <Input
+                id="channel-name"
+                value={channelName}
+                maxLength={LIMITS.channelName}
+                onChange={(event) => setChannelName(event.target.value)}
+              />
+              <p className="text-sm text-muted-foreground">Use one word; spaces aren’t allowed.</p>
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="channel-visibility">Visibility</Label>
+              <Select value={channelVisibility} onValueChange={(value) => {
+                if (value === "PUBLIC" || value === "PRIVATE") setChannelVisibility(value)
+              }}>
+                <SelectTrigger id="channel-visibility"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="PUBLIC">Public</SelectItem>
+                    <SelectItem value="PRIVATE">Private</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
+            {updateChannel.error && <p className="text-sm text-destructive">{updateChannel.error.message}</p>}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setChannelSettingsOpen(false)}>Cancel</Button>
+            <Button
+              disabled={updateChannel.isPending || !channelName.trim() || channelName.trim() === "#"}
+              onClick={() => updateChannel.mutate({
+                channelId,
+                name: channelName.trim(),
+                visibility: channelVisibility,
+              })}
+            >
+              {updateChannel.isPending ? "Saving…" : "Save changes"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

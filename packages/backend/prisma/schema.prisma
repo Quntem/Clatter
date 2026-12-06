@@ -172,10 +172,11 @@ model WorkspaceMembership {
 }
 
 model ChannelMembership {
-  id         String              @id @default(uuid())
+  pinned     Boolean     @default(false)
+  id         String      @id @default(uuid())
   channelId  String
   userId     String
-  role       ChannelRole         @default(MEMBER)
+  role       ChannelRole @default(MEMBER)
   lastReadAt DateTime?
   channel    Channel             @relation(fields: [channelId], references: [id], onDelete: Cascade)
   membership WorkspaceMembership @relation(fields: [userId], references: [id], onDelete: Cascade)
