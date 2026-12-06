@@ -83,8 +83,8 @@ export const documentRouter = t.router({
           id: opts.input.documentId,
         },
         include: {
-          channel: true
-        }
+          channel: true,
+        },
       })
 
       return document
@@ -97,7 +97,7 @@ export const documentRouter = t.router({
         documentId: z.string(),
         name: z.string().optional(),
         content: z.array(z.unknown()).optional(),
-        channelId: z.string().nullable().optional()
+        channelId: z.string().nullable().optional(),
       })
     )
     .mutation(async (opts) => {

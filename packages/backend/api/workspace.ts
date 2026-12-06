@@ -877,11 +877,11 @@ export const workspaceRouter = t.router({
             include: {
               channel: {
                 include: {
-                  externalConnections: true
-                }
+                  externalConnections: true,
+                },
               },
-            }
-          }
+            },
+          },
         },
       })
 

@@ -663,16 +663,16 @@ export default function ({
                 }
                 onReply={
                   isMember
-                    ? channel.data.replyType == "DIRECT" 
+                    ? channel.data.replyType == "DIRECT"
                       ? () => {
-                        stickToBottom.current = true
-                        setReplyingTo(item)
-                        inputRef.current?.focus()
-                      }
+                          stickToBottom.current = true
+                          setReplyingTo(item)
+                          inputRef.current?.focus()
+                        }
                       : () => {
-                        setReplyMessageId(item.id)
-                        setRepliesOpen(true)
-                      }
+                          setReplyMessageId(item.id)
+                          setRepliesOpen(true)
+                        }
                     : undefined
                 }
                 onViewReplies={() => {
@@ -756,7 +756,7 @@ export default function ({
               )}
               <InputGroupAddon
                 align={"block-start"}
-                className="flex-wrap gap-0.5 border-b py-2 flex flex-row items-center pb-2"
+                className="flex flex-row flex-wrap items-center gap-0.5 border-b py-2 pb-2"
               >
                 <Popover>
                   <PopoverTrigger
@@ -1060,9 +1060,7 @@ export default function ({
             <div className="flex h-12.5 items-center gap-2 border-b px-2">
               {/* <ReplyIcon className="size-4" />
               <div className="font-semibold">Replies</div> */}
-              <Button
-                variant="ghost"
-              >
+              <Button variant="ghost">
                 <ReplyIcon />
                 Replies
               </Button>
@@ -1354,7 +1352,7 @@ function MessageItem({
         </div>
       )}
       <div className="flex flex-col">
-        {(message.inReplyToId != null && !isInReplyPanel) && (
+        {message.inReplyToId != null && !isInReplyPanel && (
           <ReplyPreview reply={message.inReplyTo} memberNames={memberNames} />
         )}
         {!compact && (

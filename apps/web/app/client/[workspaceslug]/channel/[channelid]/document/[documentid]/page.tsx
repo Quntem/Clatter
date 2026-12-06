@@ -68,12 +68,12 @@ export default function ({
   )
   return (
     <div className="flex-1 p-4">
-    {workspace.data?.id && (
+      {workspace.data?.id && (
         <DocumentEditor
-        documentId={documentid}
-        workspaceId={workspace.data.id}
+          documentId={documentid}
+          workspaceId={workspace.data.id}
         />
-    )}
+      )}
     </div>
   )
 }

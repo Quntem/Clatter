@@ -36,13 +36,26 @@ const replyPreview = {
 export const channelsRouter = t.router({
   update: authProcedure
     .input(
-      z.object({
-        channelId: z.string(),
-        name: z.string().toLowerCase().trim().regex(/^\S+$/, "Spaces are not allowed").max(LIMITS.channelName).optional(),
-        visibility: z.enum([ChannelVisibility.PUBLIC, ChannelVisibility.PRIVATE]).optional(),
-      }).refine((input) => input.name !== undefined || input.visibility !== undefined, {
-        message: "Provide a channel name or visibility",
-      })
+      z
+        .object({
+          channelId: z.string(),
+          name: z
+            .string()
+            .toLowerCase()
+            .trim()
+            .regex(/^\S+$/, "Spaces are not allowed")
+            .max(LIMITS.channelName)
+            .optional(),
+          visibility: z
+            .enum([ChannelVisibility.PUBLIC, ChannelVisibility.PRIVATE])
+            .optional(),
+        })
+        .refine(
+          (input) => input.name !== undefined || input.visibility !== undefined,
+          {
+            message: "Provide a channel name or visibility",
+          }
+        )
     )
     .mutation(async ({ input, ctx }) => {
       const channel = await prisma.channel.findUnique({
@@ -52,23 +65,29 @@ export const channelsRouter = t.router({
           workspace: { include: { memberships: true } },
         },
       })
-      if (!channel) throw new TRPCError({ message: "Channel not found", code: "NOT_FOUND" })
+      if (!channel)
+        throw new TRPCError({ message: "Channel not found", code: "NOT_FOUND" })
 
       const membership = channel.workspace.memberships.find(
         (member) => member.userId === ctx.user.id && !member.deactivated
       )
-      const channelMembership = membership && channel.members.find(
-        (member) => member.userId === membership.id
-      )
+      const channelMembership =
+        membership &&
+        channel.members.find((member) => member.userId === membership.id)
       if (!channelMembership || channelMembership.role !== "ADMIN") {
-        throw new TRPCError({ message: "Only channel admins can update channel settings", code: "FORBIDDEN" })
+        throw new TRPCError({
+          message: "Only channel admins can update channel settings",
+          code: "FORBIDDEN",
+        })
       }
 
       return prisma.channel.update({
         where: { id: channel.id },
         data: {
           ...(input.name !== undefined ? { name: input.name } : {}),
-          ...(input.visibility !== undefined ? { visibility: input.visibility } : {}),
+          ...(input.visibility !== undefined
+            ? { visibility: input.visibility }
+            : {}),
         },
       })
     }),
@@ -358,7 +377,7 @@ export const channelsRouter = t.router({
           userId: membership.id,
         },
         data: {
-          pinned: opts.input.pinnedState
+          pinned: opts.input.pinnedState,
         },
       })
       return updated

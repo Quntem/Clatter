@@ -142,7 +142,7 @@ export function WorkspaceSidebar({
   const modifyPinned = trpc.channel.modifyPinned.useMutation({
     onSuccess: () => {
       membership.refetch()
-    }
+    },
   })
   const unread = trpc.channel.unreadCounts.useQuery(
     workspaceId ? { workspaceId } : skipToken,
@@ -403,68 +403,87 @@ export function WorkspaceSidebar({
               </SidebarMenuButton>
             </SidebarGroupContent>
           </SidebarGroup>
-          {membership.data?.channels.filter(ch => ch.pinned).length !== 0 && <SidebarGroup>
-            <SidebarGroupLabel>Pinned</SidebarGroupLabel>
-            <SidebarGroupContent>
-              {membership.data?.channels
-                .filter(
-                  (channel) =>
-                    channel.pinned
-                )
-                .map(channel => channel.channel)
-                .map((channel) => {
-                  return (
-                    <Fragment key={channel.id}>
-                      <div className="group/channel-item relative">
-                        <SidebarMenuButton
-                          className="pr-8"
-                          onClick={() =>
-                            goTo(
-                              `/client/${workspaceslug}/channel/${channel.id}`,
-                              () => nav.toChannel(workspaceslug, channel.id)
-                            )
-                          }
-                          isActive={
-                            activePath ==
-                            `/client/${workspaceslug}/channel/${channel.id}`
-                          }
-                        >
-                          {channel.workspaceId !== workspace.data?.id ||
-                          channel.externalConnections.length > 0 ? (
-                            <HandshakeIcon />
-                          ) : channel.visibility == "PRIVATE" ? (
-                            <LockIcon />
-                          ) : (
-                            <HashIcon />
-                          )}
-                          {channel.name}
-                          <UnreadBadge count={unread.data?.[channel.id]} />
-                        </SidebarMenuButton>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger
-                            render={
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                aria-label={`More options for ${channel.name}`}
-                                className="absolute top-1 right-1 size-6 opacity-0 group-hover/channel-item:opacity-100 group-focus-within/channel-item:opacity-100"
-                              >
-                                <EllipsisIcon />
-                              </Button>
+          {membership.data?.channels.filter((ch) => ch.pinned).length !== 0 && (
+            <SidebarGroup>
+              <SidebarGroupLabel>Pinned</SidebarGroupLabel>
+              <SidebarGroupContent>
+                {membership.data?.channels
+                  .filter((channel) => channel.pinned)
+                  .map((channel) => channel.channel)
+                  .map((channel) => {
+                    return (
+                      <Fragment key={channel.id}>
+                        <div className="group/channel-item relative">
+                          <SidebarMenuButton
+                            className="pr-8"
+                            onClick={() =>
+                              goTo(
+                                `/client/${workspaceslug}/channel/${channel.id}`,
+                                () => nav.toChannel(workspaceslug, channel.id)
+                              )
                             }
-                          />
-                          <DropdownMenuContent className="w-auto">
-                            <DropdownMenuItem onClick={() => {
-                              modifyPinned.mutate({channelId: channel.id, pinnedState: !membership.data?.channels.find(ch => ch.channelId == channel.id)?.pinned})
-                            }}>{!membership.data?.channels.find(ch => ch.channelId == channel.id)?.pinned ? <><PinIcon /> Pin Channel</> : <><PinOffIcon /> Unpin Channel</>}</DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </div>
-                    </Fragment>
-                  )
-                })}
-            </SidebarGroupContent>
-          </SidebarGroup>}
+                            isActive={
+                              activePath ==
+                              `/client/${workspaceslug}/channel/${channel.id}`
+                            }
+                          >
+                            {channel.workspaceId !== workspace.data?.id ||
+                            channel.externalConnections.length > 0 ? (
+                              <HandshakeIcon />
+                            ) : channel.visibility == "PRIVATE" ? (
+                              <LockIcon />
+                            ) : (
+                              <HashIcon />
+                            )}
+                            {channel.name}
+                            <UnreadBadge count={unread.data?.[channel.id]} />
+                          </SidebarMenuButton>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger
+                              render={
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`More options for ${channel.name}`}
+                                  className="absolute top-1 right-1 size-6 opacity-0 group-focus-within/channel-item:opacity-100 group-hover/channel-item:opacity-100"
+                                >
+                                  <EllipsisIcon />
+                                </Button>
+                              }
+                            />
+                            <DropdownMenuContent className="w-auto">
+                              <DropdownMenuItem
+                                onClick={() => {
+                                  modifyPinned.mutate({
+                                    channelId: channel.id,
+                                    pinnedState:
+                                      !membership.data?.channels.find(
+                                        (ch) => ch.channelId == channel.id
+                                      )?.pinned,
+                                  })
+                                }}
+                              >
+                                {!membership.data?.channels.find(
+                                  (ch) => ch.channelId == channel.id
+                                )?.pinned ? (
+                                  <>
+                                    <PinIcon /> Pin Channel
+                                  </>
+                                ) : (
+                                  <>
+                                    <PinOffIcon /> Unpin Channel
+                                  </>
+                                )}
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
+                      </Fragment>
+                    )
+                  })}
+              </SidebarGroupContent>
+            </SidebarGroup>
+          )}
           <SidebarGroup>
             <SidebarGroupLabel>Channels</SidebarGroupLabel>
             <SidebarGroupContent>
@@ -509,16 +528,35 @@ export function WorkspaceSidebar({
                                 variant="ghost"
                                 size="icon"
                                 aria-label={`More options for ${channel.name}`}
-                                className="absolute top-1 right-1 size-6 opacity-0 group-hover/channel-item:opacity-100 group-focus-within/channel-item:opacity-100"
+                                className="absolute top-1 right-1 size-6 opacity-0 group-focus-within/channel-item:opacity-100 group-hover/channel-item:opacity-100"
                               >
                                 <EllipsisIcon />
                               </Button>
                             }
                           />
                           <DropdownMenuContent className="w-auto">
-                            <DropdownMenuItem onClick={() => {
-                              modifyPinned.mutate({channelId: channel.id, pinnedState: !membership.data?.channels.find(ch => ch.channelId == channel.id)?.pinned})
-                            }}>{!membership.data?.channels.find(ch => ch.channelId == channel.id)?.pinned ? <><PinIcon /> Pin Channel</> : <><PinOffIcon /> Unpin Channel</>}</DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => {
+                                modifyPinned.mutate({
+                                  channelId: channel.id,
+                                  pinnedState: !membership.data?.channels.find(
+                                    (ch) => ch.channelId == channel.id
+                                  )?.pinned,
+                                })
+                              }}
+                            >
+                              {!membership.data?.channels.find(
+                                (ch) => ch.channelId == channel.id
+                              )?.pinned ? (
+                                <>
+                                  <PinIcon /> Pin Channel
+                                </>
+                              ) : (
+                                <>
+                                  <PinOffIcon /> Unpin Channel
+                                </>
+                              )}
+                            </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div>
@@ -548,7 +586,9 @@ export function WorkspaceSidebar({
                                 <span className="min-w-0 flex-1 truncate">
                                   {channel2.name}
                                 </span>
-                                <UnreadBadge count={unread.data?.[channel2.id]} />
+                                <UnreadBadge
+                                  count={unread.data?.[channel2.id]}
+                                />
                               </SidebarMenuButton>
                               <DropdownMenu>
                                 <DropdownMenuTrigger
@@ -557,16 +597,36 @@ export function WorkspaceSidebar({
                                       variant="ghost"
                                       size="icon"
                                       aria-label={`More options for ${channel2.name}`}
-                                      className="absolute top-1 right-1 size-6 opacity-0 group-hover/channel-item:opacity-100 group-focus-within/channel-item:opacity-100"
+                                      className="absolute top-1 right-1 size-6 opacity-0 group-focus-within/channel-item:opacity-100 group-hover/channel-item:opacity-100"
                                     >
                                       <EllipsisIcon />
                                     </Button>
                                   }
                                 />
                                 <DropdownMenuContent className="w-auto">
-                                  <DropdownMenuItem onClick={() => {
-                                    modifyPinned.mutate({channelId: channel2.id, pinnedState: !membership.data?.channels.find(ch => ch.channelId == channel2.id)?.pinned})
-                                  }}>{!membership.data?.channels.find(ch => ch.channelId == channel2.id)?.pinned ? <><PinIcon /> Pin Channel</> : <><PinOffIcon /> Unpin Channel</>}</DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onClick={() => {
+                                      modifyPinned.mutate({
+                                        channelId: channel2.id,
+                                        pinnedState:
+                                          !membership.data?.channels.find(
+                                            (ch) => ch.channelId == channel2.id
+                                          )?.pinned,
+                                      })
+                                    }}
+                                  >
+                                    {!membership.data?.channels.find(
+                                      (ch) => ch.channelId == channel2.id
+                                    )?.pinned ? (
+                                      <>
+                                        <PinIcon /> Pin Channel
+                                      </>
+                                    ) : (
+                                      <>
+                                        <PinOffIcon /> Unpin Channel
+                                      </>
+                                    )}
+                                  </DropdownMenuItem>
                                 </DropdownMenuContent>
                               </DropdownMenu>
                             </div>

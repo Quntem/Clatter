@@ -62,7 +62,9 @@ export default function ({
   const { workspaceslug, documentid } = use(params)
   const nav = useReadyNavigation()
   const workspace = useWorkspace(workspaceslug)
-  const membership = trpc.workspace.getMembership.useQuery({workspaceId: workspace.data?.id})
+  const membership = trpc.workspace.getMembership.useQuery({
+    workspaceId: workspace.data?.id,
+  })
   usePageTitle("Editor", workspace.data?.name)
   const document = trpc.document.get.useQuery(
     { workspaceId: workspace.data?.id ?? "", documentId: documentid },
@@ -153,42 +155,54 @@ export default function ({
                 <DropdownMenuSubContent>
                   <DropdownMenuItem disabled>
                     Location:{" "}
-                    {document.data?.channelId ? document.data?.channel?.name : "None"}
+                    {document.data?.channelId
+                      ? document.data?.channel?.name
+                      : "None"}
                   </DropdownMenuItem>
                   <DropdownMenuSub>
                     <DropdownMenuSubTrigger>
-                      <FolderIcon />Move
+                      <FolderIcon />
+                      Move
                     </DropdownMenuSubTrigger>
                     <DropdownMenuSubContent>
-                      <DropdownMenuItem onClick={() => {
+                      <DropdownMenuItem
+                        onClick={() => {
                           renameDocument.mutate({
                             workspaceId: workspace.data.id,
                             documentId: documentid,
-                            channelId: null
+                            channelId: null,
                           })
-                        }}>
+                        }}
+                      >
                         <XIcon /> No Channel
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
-                      {membership.data?.channels.filter(item => item.channel.visibility !== "DIRECT").map(item => {
-                        return (<DropdownMenuItem onClick={() => {
-                          renameDocument.mutate({
-                            workspaceId: workspace.data.id,
-                            documentId: documentid,
-                            channelId: item.channelId
-                          })
-                        }}>
-                          {item.channel.workspaceId !== workspace.data?.id ||
-                          item.channel.externalConnections.length > 0 ? (
-                            <HandshakeIcon />
-                          ) : item.channel.visibility == "PRIVATE" ? (
-                            <LockIcon />
-                          ) : (
-                            <HashIcon />
-                          )}
-                          {item.channel.name}
-                        </DropdownMenuItem>)
-                      })}
+                      {membership.data?.channels
+                        .filter((item) => item.channel.visibility !== "DIRECT")
+                        .map((item) => {
+                          return (
+                            <DropdownMenuItem
+                              onClick={() => {
+                                renameDocument.mutate({
+                                  workspaceId: workspace.data.id,
+                                  documentId: documentid,
+                                  channelId: item.channelId,
+                                })
+                              }}
+                            >
+                              {item.channel.workspaceId !==
+                                workspace.data?.id ||
+                              item.channel.externalConnections.length > 0 ? (
+                                <HandshakeIcon />
+                              ) : item.channel.visibility == "PRIVATE" ? (
+                                <LockIcon />
+                              ) : (
+                                <HashIcon />
+                              )}
+                              {item.channel.name}
+                            </DropdownMenuItem>
+                          )
+                        })}
                     </DropdownMenuSubContent>
                   </DropdownMenuSub>
                 </DropdownMenuSubContent>
