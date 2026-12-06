@@ -142,8 +142,9 @@ export const insertBlock = (
 
       return
     }
-    if (type in insertBlockMap) {
-      insertBlockMap[type](editor, type)
+    const insertCustom = insertBlockMap[type]
+    if (insertCustom) {
+      insertCustom(editor, type)
     } else {
       editor.tf.insertNodes(editor.api.create.block({ type }), {
         at: PathApi.next(path),
@@ -219,8 +220,9 @@ export const setBlockType = (
       if (node[KEYS.listType]) {
         editor.tf.unsetNodes([KEYS.listType, "indent"], { at: path })
       }
-      if (type in setBlockMap) {
-        return setBlockMap[type](editor, type, entry)
+      const setCustom = setBlockMap[type]
+      if (setCustom) {
+        return setCustom(editor, type, entry)
       }
       if (node.type !== type) {
         editor.tf.setNodes({ type }, { at: path })
@@ -239,7 +241,7 @@ export const setBlockType = (
 
     const entries = editor.api.blocks({ mode: "lowest" })
 
-    entries.forEach((entry) => {
+    entries.forEach((entry: NodeEntry<TElement>) => {
       setEntry(entry)
     })
   })
