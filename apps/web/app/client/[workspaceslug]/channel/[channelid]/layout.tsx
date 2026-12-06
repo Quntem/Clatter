@@ -620,16 +620,16 @@ export default function ({
             </DialogContent>
           </Dialog>
           <div className="mx-2 mr-3 h-5 w-px bg-border" />
-          {channel.data?.documents.length > 0 && (
+          {(channel.data?.documents.length ?? 0) > 0 && (
             <Tabs
-              className="h-[50px]! self-stretch p-0"
+              className="h-12.5! self-stretch p-0"
               value={currentTab}
               onValueChange={setCurrentTab}
             >
-              <TabsList variant="line" className="h-[50px]! gap-2 p-0! pb-0!">
+              <TabsList variant="line" className="h-12.5! gap-2 p-0! pb-0!">
                 <TabsTrigger
                   value="chat"
-                  className="top-0 h-[50px] items-center after:bottom-0!"
+                  className="top-0 h-12.5 items-center after:bottom-0!"
                 >
                   <MessageSquareIcon className="size-4" />
                   Chat
@@ -638,7 +638,7 @@ export default function ({
                   return (
                     <TabsTrigger
                       value={"document_" + doc.id}
-                      className="top-0 h-[50px] items-center after:bottom-0!"
+                      className="top-0 h-12.5 items-center after:bottom-0!"
                     >
                       <FileIcon className="size-4" />
                       {doc.name}
@@ -798,7 +798,7 @@ export default function ({
               }
               onClick={() =>
                 updateChannel.mutate({
-                  channelId,
+                  channelId: channelid,
                   name: channelName.trim(),
                   visibility: channelVisibility,
                 })

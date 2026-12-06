@@ -62,9 +62,10 @@ export default function ({
   const { workspaceslug, documentid } = use(params)
   const nav = useReadyNavigation()
   const workspace = useWorkspace(workspaceslug)
-  const membership = trpc.workspace.getMembership.useQuery({
-    workspaceId: workspace.data?.id,
-  })
+  const membership = trpc.workspace.getMembership.useQuery(
+    { workspaceId: workspace.data?.id ?? "" },
+    { enabled: Boolean(workspace.data?.id) }
+  )
   usePageTitle("Editor", workspace.data?.name)
   const document = trpc.document.get.useQuery(
     { workspaceId: workspace.data?.id ?? "", documentId: documentid },
@@ -138,11 +139,15 @@ export default function ({
                   <DropdownMenuGroup>
                     <DropdownMenuItem disabled>
                       Created:{" "}
-                      {new Date(document.data?.createdAt).toLocaleDateString()}
+                      {document.data
+                        ? new Date(document.data.createdAt).toLocaleDateString()
+                        : "?"}
                     </DropdownMenuItem>
                     <DropdownMenuItem disabled>
                       Last Edited:{" "}
-                      {new Date(document.data?.updatedAt).toLocaleDateString()}
+                      {document.data
+                        ? new Date(document.data.updatedAt).toLocaleDateString()
+                        : "?"}
                     </DropdownMenuItem>
                   </DropdownMenuGroup>
                 </DropdownMenuSubContent>
@@ -167,6 +172,7 @@ export default function ({
                     <DropdownMenuSubContent>
                       <DropdownMenuItem
                         onClick={() => {
+                          if (!workspace.data) return
                           renameDocument.mutate({
                             workspaceId: workspace.data.id,
                             documentId: documentid,
@@ -183,6 +189,7 @@ export default function ({
                           return (
                             <DropdownMenuItem
                               onClick={() => {
+                                if (!workspace.data) return
                                 renameDocument.mutate({
                                   workspaceId: workspace.data.id,
                                   documentId: documentid,
