@@ -74,6 +74,7 @@ import {
   PhoneIcon,
   PhoneOffIcon,
   PlusIcon,
+  ReplyIcon,
   ScreenShareIcon,
   ScreenShareOffIcon,
   SearchIcon,
@@ -107,6 +108,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@workspace/ui/components/empty"
+import { ReplyType } from "@workspace/backend/generated/prisma/enums"
 
 export default function ({
   children,
@@ -128,6 +130,7 @@ export default function ({
   const [channelVisibility, setChannelVisibility] = useState<
     "PUBLIC" | "PRIVATE"
   >("PUBLIC")
+  const [replyType, setReplyType] = useState<ReplyType>("THREAD")
   const router = useRouter()
   useEffect(() => {
     if (currentTab == "chat") {
@@ -333,6 +336,30 @@ export default function ({
                     <Separator />
                     <Item className="">
                       <ItemMedia variant={"icon"}>
+                        <ReplyIcon />
+                      </ItemMedia>
+                      <ItemContent>
+                        <ItemTitle>Reply Type</ItemTitle>
+                        <ItemDescription className="flex flex-row items-center">
+                          <p>{channel.data?.replyType}</p>
+                          <div className="flex-1" />
+                          {canEditChannel &&(
+                              <Button
+                                variant={"link"}
+                                size="sm"
+                                className="p-0"
+                                onClick={openChannelSettings}
+                              >
+                                <PencilIcon />
+                                Edit
+                              </Button>
+                            )}
+                        </ItemDescription>
+                      </ItemContent>
+                    </Item>
+                    <Separator />
+                    <Item className="">
+                      <ItemMedia variant={"icon"}>
                         <MessageSquareIcon />
                       </ItemMedia>
                       <ItemContent>
@@ -395,7 +422,7 @@ export default function ({
                         <div key={item.id}>
                           {index !== 0 && <Separator />}
                           <Item className="flex rounded-none py-1 hover:bg-foreground/5" onClick={() => {
-                            router.push("/client/" + workspaceslug + "/directory/user/" + item.id)
+                            router.push("/client/" + workspaceslug + "/directory/user/" + item.membership.id)
                           }}>
                             <ItemMedia variant={"icon"}>
                               <UserIcon />
@@ -743,11 +770,11 @@ export default function ({
           <DialogHeader>
             <DialogTitle>Channel settings</DialogTitle>
             <DialogDescription>
-              Change the channel name and who can find it.
+              Change settings about this channel
             </DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col gap-4 py-4">
-            <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-4">
+            {channel.data?.visibility !== "DIRECT" && <div className="flex flex-col gap-2">
               <Label htmlFor="channel-name">Channel name</Label>
               <Input
                 id="channel-name"
@@ -758,8 +785,8 @@ export default function ({
               <p className="text-sm text-muted-foreground">
                 Use one word; spaces aren’t allowed.
               </p>
-            </div>
-            <div className="flex flex-col gap-2">
+            </div>}
+            {channel.data?.visibility !== "DIRECT" && <div className="flex flex-col gap-2">
               <Label htmlFor="channel-visibility">Visibility</Label>
               <Select
                 value={channelVisibility}
@@ -768,13 +795,33 @@ export default function ({
                     setChannelVisibility(value)
                 }}
               >
-                <SelectTrigger id="channel-visibility">
+                <SelectTrigger id="channel-visibility" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
                     <SelectItem value="PUBLIC">Public</SelectItem>
                     <SelectItem value="PRIVATE">Private</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>}
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="channel-visibility">Reply Type</Label>
+              <Select
+                value={replyType}
+                onValueChange={(value) => {
+                  if (value === "THREAD" || value === "DIRECT")
+                    setReplyType(value)
+                }}
+              >
+                <SelectTrigger id="channel-visibility" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="THREAD">Threaded</SelectItem>
+                    <SelectItem value="DIRECT">Direct</SelectItem>
                   </SelectGroup>
                 </SelectContent>
               </Select>
@@ -803,6 +850,7 @@ export default function ({
                   channelId: channelid,
                   name: channelName.trim(),
                   visibility: channelVisibility,
+                  replyType
                 })
               }
             >
