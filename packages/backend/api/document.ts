@@ -3,6 +3,7 @@ import { authProcedure, t } from "../trpc"
 import { prisma } from "../prisma"
 import { TRPCError } from "@trpc/server"
 import { LIMITS } from "../limits"
+import type { Prisma } from "../generated/prisma/client"
 
 export const documentRouter = t.router({
   create: authProcedure
@@ -134,7 +135,7 @@ export const documentRouter = t.router({
         },
         data: {
           name: opts.input.name,
-          content: opts.input.content,
+          content: opts.input.content as Prisma.InputJsonValue | undefined,
           channelId: opts.input.channelId,
         },
       })

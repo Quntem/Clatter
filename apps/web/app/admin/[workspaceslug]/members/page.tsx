@@ -98,7 +98,7 @@ export default function AdminHome({
               return (
                 <TableRow key={item.id}>
                   <TableCell>{item.name}</TableCell>
-                  <TableCell>{item.user.email}</TableCell>
+                  <TableCell>{item.user?.email ?? "?"}</TableCell>
                   <TableCell>{item.role}</TableCell>
                   <TableCell>
                     <PresenceDot presence={item.presence} />

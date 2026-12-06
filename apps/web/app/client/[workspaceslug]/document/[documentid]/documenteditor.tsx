@@ -1,6 +1,7 @@
 "use client"
 
 import { Plate, usePlateEditor } from "platejs/react"
+import type { Value } from "platejs"
 import { useEffect, useState } from "react"
 import { trpc } from "@/lib/trpc"
 import { Editor, EditorContainer } from "@workspace/ui/components/editor"
@@ -18,14 +19,14 @@ export function DocumentEditor({
 }) {
   const document = trpc.document.get.useQuery({ workspaceId, documentId })
   const updateDocument = trpc.document.update.useMutation()
-  const [content, setContent] = useState<unknown[] | null>(null)
+  const [content, setContent] = useState<Value | null>(null)
 
   useEffect(() => {
     if (document.data) {
       const savedContent = document.data.content
       setContent(
         Array.isArray(savedContent) && savedContent.length > 0
-          ? savedContent
+          ? (savedContent as unknown as Value)
           : [{ type: "p", children: [{ text: "" }] }]
       )
     }
@@ -59,8 +60,8 @@ function LoadedDocumentEditor({
   content,
   onChange,
 }: {
-  content: unknown[]
-  onChange: (content: unknown[]) => void
+  content: Value
+  onChange: (content: Value) => void
 }) {
   const editor = usePlateEditor({
     value: content,
