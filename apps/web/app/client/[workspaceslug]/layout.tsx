@@ -728,6 +728,8 @@ export default function WorkspaceLayout({
   params: Promise<{ workspaceslug: string }>
 }) {
   const { workspaceslug } = use(params)
+  const workspace = useWorkspace(workspaceslug)
+  const membership = useMembership(workspace.data?.id)
   useApplyWorkspaceTheme(workspaceslug)
   const isMobile = useIsMobile()
   const { openMobile, setOpenMobile } = useSidebar()
@@ -749,7 +751,7 @@ export default function WorkspaceLayout({
           </DrawerContent>
         </Drawer>
       )}
-      {children}
+      {!(workspace.isError || membership.isError) && children}
     </div>
   )
 }

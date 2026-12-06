@@ -54,6 +54,7 @@ import { RoleIcon } from "@/components/client/RoleIcon"
 import { useIsMobile } from "@workspace/ui/hooks/use-mobile"
 import { DocumentEditor } from "./documenteditor"
 import { skipToken } from "@tanstack/react-query"
+import { useRouter } from "next/navigation"
 
 export default function ({
   params,
@@ -61,6 +62,7 @@ export default function ({
   params: Promise<{ workspaceslug: string; documentid: string }>
 }) {
   const { workspaceslug, documentid } = use(params)
+  const router = useRouter()
   const nav = useReadyNavigation()
   const workspace = useWorkspace(workspaceslug)
   const membership = trpc.workspace.getMembership.useQuery(
@@ -77,6 +79,11 @@ export default function ({
     onSuccess: () => {
       setRenaming(false)
       void document.refetch()
+    },
+  })
+  const deleteDocument = trpc.document.delete.useMutation({
+    onSuccess: () => {
+      router.push(`/client/${workspaceslug}/documents`)
     },
   })
 
@@ -218,6 +225,26 @@ export default function ({
                 <PencilLineIcon />
                 Rename
               </DropdownMenuItem>
+              {document.data?.createdById === membership.data?.id && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    className="text-destructive focus:text-destructive"
+                    disabled={deleteDocument.isPending}
+                    onClick={() => {
+                      if (!workspace.data?.id || deleteDocument.isPending) return
+                      if (!window.confirm("Delete this document? This cannot be undone.")) return
+                      deleteDocument.mutate({
+                        workspaceId: workspace.data.id,
+                        documentId: documentid,
+                      })
+                    }}
+                  >
+                    <XIcon />
+                    {deleteDocument.isPending ? "Deleting…" : "Delete document"}
+                  </DropdownMenuItem>
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         )}

@@ -92,6 +92,66 @@ export const documentRouter = t.router({
       return document
     }),
 
+  delete: authProcedure
+    .input(z.object({ workspaceId: z.string(), documentId: z.string() }))
+    .mutation(async (opts) => {
+      const workspace = await prisma.workspace.findUnique({
+        where: {
+          id: opts.input.workspaceId,
+        },
+        include: {
+          memberships: true,
+        },
+      })
+
+      if (!workspace) {
+        throw new TRPCError({
+          message: "Workspace not found",
+          code: "NOT_FOUND",
+        })
+      }
+
+      const membership = workspace.memberships.find(
+        (member) => member.userId === opts.ctx.user.id
+      )
+
+      if (!membership) {
+        throw new TRPCError({
+          message: "Unauthorized",
+          code: "UNAUTHORIZED",
+        })
+      }
+
+      const document = await prisma.document.findUnique({
+        where: {
+          id: opts.input.documentId,
+          workspaceId: workspace.id,
+        },
+        include: {
+          channel: true,
+        },
+      })
+
+      if (document?.createdById !== membership.id) {
+        throw new TRPCError({
+          message: "Unauthorized",
+          code: "UNAUTHORIZED",
+        })
+      }
+
+      await prisma.document.delete({
+        where: {
+          id: opts.input.documentId,
+          workspaceId: workspace.id,
+        },
+        include: {
+          channel: true,
+        },
+      })
+
+      return document
+    }),
+
   update: authProcedure
     .input(
       z.object({
