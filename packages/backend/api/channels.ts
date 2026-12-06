@@ -307,9 +307,7 @@ export const channelsRouter = t.router({
         },
         include: {
           workspace: {
-            select: {
-              readReceipts: true,
-            },
+            select: { readReceipts: true },
           },
         },
       })
@@ -352,13 +350,7 @@ export const channelsRouter = t.router({
         where: {
           id: opts.input.channelId,
         },
-        include: {
-          workspace: {
-            select: {
-              readReceipts: true,
-            },
-          },
-        },
+        include: { members: true },
       })
       if (!channel) return null
 
@@ -370,6 +362,16 @@ export const channelsRouter = t.router({
         },
       })
       if (!membership) return null
+
+      if (
+        channel.visibility !== ChannelVisibility.PUBLIC &&
+        !channel.members.some((member) => member.userId === membership.id)
+      ) {
+        throw new TRPCError({
+          message: "You are not a member of this private channel",
+          code: "FORBIDDEN",
+        })
+      }
 
       const updated = await prisma.channelMembership.updateMany({
         where: {

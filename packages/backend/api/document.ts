@@ -79,9 +79,10 @@ export const documentRouter = t.router({
         })
       }
 
-      const document = await prisma.document.findUnique({
+      const document = await prisma.document.findFirst({
         where: {
           id: opts.input.documentId,
+          workspaceId: workspace.id,
         },
         include: {
           channel: true,
@@ -129,10 +130,34 @@ export const documentRouter = t.router({
         })
       }
 
-      const document = await prisma.document.update({
-        where: {
-          id: opts.input.documentId,
-        },
+      const document = await prisma.document.findFirst({
+        where: { id: opts.input.documentId, workspaceId: workspace.id },
+      })
+      if (!document) {
+        throw new TRPCError({ message: "Document not found", code: "NOT_FOUND" })
+      }
+
+      if (opts.input.channelId) {
+        const channel = await prisma.channel.findFirst({
+          where: { id: opts.input.channelId, workspaceId: workspace.id },
+          include: { members: true },
+        })
+        if (!channel) {
+          throw new TRPCError({ message: "Channel not found", code: "NOT_FOUND" })
+        }
+        if (
+          channel.visibility !== "PUBLIC" &&
+          !channel.members.some((member) => member.userId === membership.id)
+        ) {
+          throw new TRPCError({
+            message: "You are not a member of this private channel",
+            code: "FORBIDDEN",
+          })
+        }
+      }
+
+      const updatedDocument = await prisma.document.update({
+        where: { id: document.id },
         data: {
           name: opts.input.name,
           content: opts.input.content as Prisma.InputJsonValue | undefined,
@@ -140,6 +165,6 @@ export const documentRouter = t.router({
         },
       })
 
-      return document
+      return updatedDocument
     }),
 })
