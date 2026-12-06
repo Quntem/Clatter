@@ -1,6 +1,10 @@
 import z from "zod"
 import { authProcedure, t } from "../trpc"
-import { ChannelRole, ChannelVisibility, ReplyType } from "../generated/prisma/enums"
+import {
+  ChannelRole,
+  ChannelVisibility,
+  ReplyType,
+} from "../generated/prisma/enums"
 import { prisma } from "../prisma"
 import { TRPCError } from "@trpc/server"
 import { EventEmitter, on } from "events"
@@ -38,21 +42,24 @@ export const channelsRouter = t.router({
     .input(
       z
         .object({
-            channelId: z.string(),
-            name: z
-                .string()
-                .toLowerCase()
-                .trim()
-                .regex(/^\S+$/, "Spaces are not allowed")
-                .max(LIMITS.channelName)
-                .optional(),
-            visibility: z
-                .enum([ChannelVisibility.PUBLIC, ChannelVisibility.PRIVATE])
-                .optional(),
-            replyType: z.enum(ReplyType).optional()
+          channelId: z.string(),
+          name: z
+            .string()
+            .toLowerCase()
+            .trim()
+            .regex(/^\S+$/, "Spaces are not allowed")
+            .max(LIMITS.channelName)
+            .optional(),
+          visibility: z
+            .enum([ChannelVisibility.PUBLIC, ChannelVisibility.PRIVATE])
+            .optional(),
+          replyType: z.enum(ReplyType).optional(),
         })
         .refine(
-          (input) => input.name !== undefined || input.visibility !== undefined || input.replyType !== undefined,
+          (input) =>
+            input.name !== undefined ||
+            input.visibility !== undefined ||
+            input.replyType !== undefined,
           {
             message: "Provide a channel name, visibility or reply type",
           }
@@ -86,11 +93,12 @@ export const channelsRouter = t.router({
         where: { id: channel.id },
         data: {
           ...(input.name !== undefined ? { name: input.name } : {}),
-          ...(input.replyType !== undefined ? { replyType: input.replyType } : {}),
+          ...(input.replyType !== undefined
+            ? { replyType: input.replyType }
+            : {}),
           ...(input.visibility !== undefined
             ? { visibility: input.visibility }
             : {}),
-            
         },
       })
     }),
