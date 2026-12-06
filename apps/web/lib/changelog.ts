@@ -48,6 +48,10 @@ const entries: ChangelogEntry[] = [
         text: "Directory now seperates Online, Offline, and Deactivated users into sections",
       },
       {
+        type: "added",
+        text: "Partial mobile support",
+      },
+      {
         type: "changed",
         text: "Moderators can now delete other user's messages",
       },
@@ -84,6 +88,10 @@ const entries: ChangelogEntry[] = [
         text: "Private channel meetings can no longer be joined by non-members",
       },
       {
+        type: "added",
+        text: "Threading",
+      },
+      {
         type: "fixed",
         text: "Workspace invites can now only be accepted or rejected by the invited user",
       },
@@ -101,11 +109,27 @@ const entries: ChangelogEntry[] = [
       },
       {
         type: "added",
+        text: "Sub-channels",
+      },
+      {
+        type: "added",
         text: "Quntem palette",
       },
       {
         type: "added",
         text: "Markdown",
+      },
+      {
+        type: "added",
+        text: "Documents",
+      },
+      {
+        type: "added",
+        text: "Pinned channels",
+      },
+      {
+        type: "changed",
+        text: "Improved channel information dialog",
       },
     ],
   },
