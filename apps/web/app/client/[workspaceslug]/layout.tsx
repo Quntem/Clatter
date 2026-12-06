@@ -794,10 +794,10 @@ function MeetingCard({
       <Button
         onClick={() => {
           const channelId = workspace.data?.channels.find(
-              (item) =>
-                item.id ==
-                lkroom.name.replaceAll("clatter_meeting_channel_", "")
-            )?.id
+            (item) =>
+              item.id ==
+              lkroom.name.replaceAll("clatter_meeting_channel_", "")
+          )?.id
           if (channelId) nav.toChannel(workspaceslug, channelId)
         }}
         variant="link"

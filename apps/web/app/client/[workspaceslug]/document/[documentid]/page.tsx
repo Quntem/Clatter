@@ -141,13 +141,13 @@ export default function ({
                       Created:{" "}
                       {document.data?.createdAt
                         ? new Date(document.data.createdAt).toLocaleDateString()
-                        : ""}
+                        : "?"}
                     </DropdownMenuItem>
                     <DropdownMenuItem disabled>
                       Last Edited:{" "}
                       {document.data?.updatedAt
                         ? new Date(document.data.updatedAt).toLocaleDateString()
-                        : ""}
+                        : "?"}
                     </DropdownMenuItem>
                   </DropdownMenuGroup>
                 </DropdownMenuSubContent>
