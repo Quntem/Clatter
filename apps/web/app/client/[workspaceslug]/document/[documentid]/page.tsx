@@ -53,6 +53,7 @@ import { presenceOrder } from "@/lib/presence"
 import { RoleIcon } from "@/components/client/RoleIcon"
 import { useIsMobile } from "@workspace/ui/hooks/use-mobile"
 import { DocumentEditor } from "./documenteditor"
+import { skipToken } from "@tanstack/react-query"
 
 export default function ({
   params,
@@ -62,9 +63,9 @@ export default function ({
   const { workspaceslug, documentid } = use(params)
   const nav = useReadyNavigation()
   const workspace = useWorkspace(workspaceslug)
-  const membership = trpc.workspace.getMembership.useQuery({
-    workspaceId: workspace.data?.id,
-  })
+  const membership = trpc.workspace.getMembership.useQuery(
+    workspace.data?.id ? { workspaceId: workspace.data.id } : skipToken
+  )
   usePageTitle("Editor", workspace.data?.name)
   const document = trpc.document.get.useQuery(
     { workspaceId: workspace.data?.id ?? "", documentId: documentid },
@@ -98,7 +99,7 @@ export default function ({
     })
   }
   return (
-    <div className="flex h-full w-full flex-col">
+    <div className="flex h-full min-h-0 min-w-0 w-full flex-col">
       <div className="flex h-12.5 w-full flex-row items-center border-b px-2">
         {renaming ? (
           <Input
@@ -138,11 +139,15 @@ export default function ({
                   <DropdownMenuGroup>
                     <DropdownMenuItem disabled>
                       Created:{" "}
-                      {new Date(document.data?.createdAt).toLocaleDateString()}
+                      {document.data?.createdAt
+                        ? new Date(document.data.createdAt).toLocaleDateString()
+                        : ""}
                     </DropdownMenuItem>
                     <DropdownMenuItem disabled>
                       Last Edited:{" "}
-                      {new Date(document.data?.updatedAt).toLocaleDateString()}
+                      {document.data?.updatedAt
+                        ? new Date(document.data.updatedAt).toLocaleDateString()
+                        : ""}
                     </DropdownMenuItem>
                   </DropdownMenuGroup>
                 </DropdownMenuSubContent>
@@ -167,6 +172,7 @@ export default function ({
                     <DropdownMenuSubContent>
                       <DropdownMenuItem
                         onClick={() => {
+                          if (!workspace.data?.id) return
                           renameDocument.mutate({
                             workspaceId: workspace.data.id,
                             documentId: documentid,
@@ -183,6 +189,7 @@ export default function ({
                           return (
                             <DropdownMenuItem
                               onClick={() => {
+                                if (!workspace.data?.id) return
                                 renameDocument.mutate({
                                   workspaceId: workspace.data.id,
                                   documentId: documentid,
@@ -216,7 +223,7 @@ export default function ({
         )}
         <div className="flex-1" />
       </div>
-      <div className="flex-1 p-4">
+      <div className="min-h-0 min-w-0 flex-1 p-4">
         {workspace.data?.id && (
           <DocumentEditor
             documentId={documentid}

@@ -710,7 +710,7 @@ export function WorkspaceSidebar({
             <MeetingCard nav={nav} workspaceslug={workspaceslug} />
           </SidebarFooter>
         )}
-        {!membership.data?.user.hideAds && (
+        {!membership.data?.user?.hideAds && (
           <SidebarFooter className="border-t">
             <AdBanner />
           </SidebarFooter>
@@ -793,14 +793,12 @@ function MeetingCard({
       {/* <div className="ml-1">#{workspace.data?.channels.find(item => item.id == lkroom.name.replaceAll("clatter_meeting_channel_", ""))?.name}</div> */}
       <Button
         onClick={() => {
-          nav.toChannel(
-            workspaceslug,
-            workspace.data?.channels.find(
+          const channelId = workspace.data?.channels.find(
               (item) =>
                 item.id ==
                 lkroom.name.replaceAll("clatter_meeting_channel_", "")
             )?.id
-          )
+          if (channelId) nav.toChannel(workspaceslug, channelId)
         }}
         variant="link"
         className="ml-1 p-0 text-foreground"

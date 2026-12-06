@@ -25,7 +25,7 @@ import {
   Eye,
   Heading,
   Italic,
-  Link,
+  LinkIcon,
   List,
   ListChecks,
   ListOrdered,
@@ -46,6 +46,8 @@ import {
   User,
   X,
 } from "lucide-react"
+
+import Link from "next/link"
 import React, {
   use,
   useEffect,
@@ -167,6 +169,15 @@ export default function ({
       new Map(
         (channel.data?.members ?? []).map(
           (m) => [m.userId, m.membership.name] as const
+        )
+      ),
+    [channel.data?.members]
+  )
+  const memberMembershipIds = useMemo(
+    () =>
+      new Map(
+        (channel.data?.members ?? []).map(
+          (m) => [m.userId, m.membership.id] as const
         )
       ),
     [channel.data?.members]
@@ -648,6 +659,8 @@ export default function ({
                 channel={channel.data}
                 key={item.id}
                 message={item}
+                workspaceslug={workspaceslug}
+                memberMembershipIds={memberMembershipIds}
                 compact={shouldCompact(messages[index - 1], item)}
                 selected={selectedIds.has(item.id)}
                 selectedCount={selectedIds.size}
@@ -859,7 +872,7 @@ export default function ({
                 </FormatButton>
                 <Separator orientation="vertical" className="mx-1 h-7" />
                 <FormatButton label="Link" onPress={linkSelection}>
-                  <Link />
+                  <LinkIcon />
                 </FormatButton>
                 <FormatButton label="Quote" onPress={() => prefixLines("> ")}>
                   <Quote />
@@ -1080,6 +1093,8 @@ export default function ({
                   channel={channel.data!}
                   key={threadRootMessage.id}
                   message={threadRootMessage}
+                  workspaceslug={workspaceslug}
+                  memberMembershipIds={memberMembershipIds}
                   selected={selectedIds.has(threadRootMessage.id)}
                   selectedCount={selectedIds.size}
                   viewerId={membership.data?.id}
@@ -1113,6 +1128,8 @@ export default function ({
                   channel={channel.data!}
                   key={message.id}
                   message={message}
+                  workspaceslug={workspaceslug}
+                  memberMembershipIds={memberMembershipIds}
                   compact={shouldCompact(
                     threadReplyMessages[index - 1],
                     message
@@ -1271,6 +1288,8 @@ function MessageItem({
   channel,
   compact = false,
   message,
+  workspaceslug,
+  memberMembershipIds,
   selected = false,
   selectedCount = 0,
   viewerId,
@@ -1289,6 +1308,8 @@ function MessageItem({
   channel: Channel
   compact?: boolean
   message: MessageView
+  workspaceslug: string
+  memberMembershipIds: Map<string, string>
   selected?: boolean
   selectedCount?: number
   viewerId?: string
@@ -1357,7 +1378,17 @@ function MessageItem({
         )}
         {!compact && (
           <div className="flex flex-row items-center gap-2">
-            <div className="text-sm font-semibold">{message.sentBy?.name}</div>
+            {memberMembershipIds.has(message.sentById) ? (
+              <Link
+                href={`/client/${workspaceslug}/directory/user/${memberMembershipIds.get(message.sentById)}`}
+                onClick={(event) => event.stopPropagation()}
+                className="text-sm font-semibold hover:underline"
+              >
+                {message.sentBy?.name}
+              </Link>
+            ) : (
+              <div className="text-sm font-semibold">{message.sentBy?.name}</div>
+            )}
             <MessageTime
               date={message.createdAt}
               className="text-xs text-muted-foreground"

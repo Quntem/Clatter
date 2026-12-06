@@ -394,7 +394,9 @@ export default function ({
                       return (
                         <div key={item.id}>
                           {index !== 0 && <Separator />}
-                          <Item className="flex rounded-none py-1 hover:bg-foreground/5">
+                          <Item className="flex rounded-none py-1 hover:bg-foreground/5" onClick={() => {
+                            router.push("/client/" + workspaceslug + "/directory/user/" + item.id)
+                          }}>
                             <ItemMedia variant={"icon"}>
                               <UserIcon />
                             </ItemMedia>
@@ -543,7 +545,7 @@ export default function ({
                     </ItemContent>
                   </Item>
                   <ItemGroup className="gap-0 overflow-hidden rounded-lg border">
-                    {channel.data?.externalConnections.length == 0 && (
+                    {channel.data?.subChannels.length == 0 && (
                       <Empty className="gap-2">
                         <EmptyMedia variant={"icon"} className="border-1">
                           <ListEndIcon />
@@ -620,7 +622,7 @@ export default function ({
             </DialogContent>
           </Dialog>
           <div className="mx-2 mr-3 h-5 w-px bg-border" />
-          {channel.data?.documents.length > 0 && (
+          {(channel.data?.documents.length ?? 0) > 0 && (
             <Tabs
               className="h-[50px]! self-stretch p-0"
               value={currentTab}
@@ -733,7 +735,7 @@ export default function ({
           lkroom.name == "clatter_meeting_channel_" + channel.data?.id && (
             <MeetingPanel workspaceslug={workspaceslug} />
           )}
-        <div className="min-h-0 flex-1">{children}</div>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
       </div>
       <div id="channel-replies-panel-slot" className="contents" />
       <Dialog open={channelSettingsOpen} onOpenChange={setChannelSettingsOpen}>
@@ -798,7 +800,7 @@ export default function ({
               }
               onClick={() =>
                 updateChannel.mutate({
-                  channelId,
+                  channelId: channelid,
                   name: channelName.trim(),
                   visibility: channelVisibility,
                 })

@@ -861,13 +861,12 @@ export const workspaceRouter = t.router({
     }),
 
   getMembership: authProcedure
-    .input(z.object({ workspaceId: z.string(), userId: z.string().optional() }))
+    .input(z.object({ workspaceId: z.string() }))
     .query(async (opts) => {
-      const userId = opts.input.userId ?? opts.ctx.user.id
       const membership = await prisma.workspaceMembership.findUnique({
         where: {
           userId_workspaceId: {
-            userId,
+            userId: opts.ctx.user.id,
             workspaceId: opts.input.workspaceId,
           },
         },
@@ -886,6 +885,89 @@ export const workspaceRouter = t.router({
       })
 
       return membership
+    }),
+
+  getOtherMembership: authProcedure
+    .input(z.object({ workspaceId: z.string(), membershipId: z.string() }))
+    .query(async (opts) => {
+      const ownMembership = await prisma.workspaceMembership.findUnique({
+        where: {
+          userId_workspaceId: {
+            userId: opts.ctx.user.id,
+            workspaceId: opts.input.workspaceId,
+          },
+        },
+        select: { id: true, deactivated: true },
+      })
+
+      if (!ownMembership || ownMembership.deactivated) {
+        throw new TRPCError({ message: "Unauthorized", code: "UNAUTHORIZED" })
+      }
+
+      const member = await prisma.workspaceMembership.findFirst({
+        where: {
+          id: opts.input.membershipId,
+          workspaceId: opts.input.workspaceId,
+        },
+        select: {
+          id: true,
+          userId: true,
+          name: true,
+          profilePicture: true,
+          role: true,
+          status: true,
+          lastSeen: true,
+          deactivated: true,
+          user: { select: { email: true } },
+          channels: {
+            where: {
+              channel: {
+                OR: [
+                  { visibility: ChannelVisibility.PUBLIC },
+                  { members: { some: { userId: ownMembership.id } } },
+                ],
+              },
+            },
+            select: {
+              pinned: true,
+              role: true,
+              channel: { include: { externalConnections: true } },
+            },
+          },
+        },
+      })
+
+      if (!member) return null
+
+      const requesterChannelMemberships = member.channels.length
+        ? await prisma.channelMembership.findMany({
+            where: {
+              userId: ownMembership.id,
+              channelId: {
+                in: member.channels.map(({ channel }) => channel.id),
+              },
+            },
+            select: { channelId: true },
+          })
+        : []
+      const requesterChannelIds = new Set(
+        requesterChannelMemberships.map(({ channelId }) => channelId)
+      )
+
+      return {
+        id: member.id,
+        userId: member.userId,
+        name: member.name,
+        email: member.user?.email ?? null,
+        profilePicture: member.profilePicture,
+        role: member.role,
+        presence: presenceOf(member, member.id === ownMembership.id),
+        deactivated: member.deactivated,
+        channels: member.channels.map((channelMembership) => ({
+          ...channelMembership,
+          isInCommon: requesterChannelIds.has(channelMembership.channel.id),
+        })),
+      }
     }),
 
   modifyUserActivation: authProcedure

@@ -34,6 +34,7 @@ import { PresenceDot } from "@/components/client/PresenceDot"
 import { presenceOrder } from "@/lib/presence"
 import { RoleIcon } from "@/components/client/RoleIcon"
 import { useIsMobile } from "@workspace/ui/hooks/use-mobile"
+import { useRouter } from "next/navigation"
 
 export default function ({
   params,
@@ -79,6 +80,7 @@ export default function ({
       workspace.refetch()
     },
   })
+  const router = useRouter()
   return (
     <div className="flex h-full w-full flex-col">
       <div className="flex h-12.5 w-full flex-row items-center border-b px-2">
@@ -124,6 +126,9 @@ export default function ({
                     <div key={index}>
                       {index !== 0 && <Separator />}
                       <Item
+                        onClick={() => [
+                          router.push("/client/" + workspaceslug + "/directory/user/" + item.id)
+                        ]}
                         className={`flex rounded-none py-1 ${item.id === membership.data?.id ? "bg-border" : "hover:bg-foreground/5"} ${item.deactivated ? "opacity-50" : ""}`}
                       >
                         <ItemMedia variant={"icon"} className="pt-1.5">
