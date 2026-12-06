@@ -22,7 +22,7 @@ import {
   InlineComboboxGroupLabel,
   InlineComboboxInput,
   InlineComboboxItem,
-} from "./inline-combobox"
+} from "@workspace/ui/components/inline-combobox.js"
 
 type Group = {
   group: string
