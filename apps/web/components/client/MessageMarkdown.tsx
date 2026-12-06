@@ -19,8 +19,10 @@ export function MessageMarkdown({
   viewerId?: string
   memberNames: Map<string, string>
 }) {
-  const source = text.replace(/<@([0-9a-fA-F-]{36})>/g, (token, id: string) =>
-    mentions?.includes(id) ? `[@](mention:${id})` : token
+  const source = endBlocks(
+    text.replace(/<@([0-9a-fA-F-]{36})>/g, (token, id: string) =>
+      mentions?.includes(id) ? `[@](mention:${id})` : token
+    )
   )
 
   const components = useMemo<Components>(
@@ -90,8 +92,8 @@ export function MessageMarkdown({
           {children}
         </blockquote>
       ),
-      ul: ({ children, className }) => {
-        ;<ul
+      ul: ({ children, className }) => (
+        <ul
           className={cn(
             "my-1",
             className?.includes("contains-task-list")
@@ -101,7 +103,7 @@ export function MessageMarkdown({
         >
           {children}
         </ul>
-      },
+      ),
       ol: ({ children }) => (
         <ol className="my-1 list-decimal pl-5">{children}</ol>
       ),
@@ -143,4 +145,36 @@ export function MessageMarkdown({
       {source}
     </Markdown>
   )
+}
+
+function endBlocks(text: string) {
+  let inFence = false
+  let open: "quote" | "list" | null = null
+  const out: string[] = []
+  for (const line of text.split("\n")) {
+    const fence = /^\s{0,3}(```|~~~)/.test(line)
+    if (!inFence && open && line.trim() !== "") {
+      const carriesOn =
+        open === "quote"
+          ? /^\s{0,3}>/.test(line)
+          : /^\s*([-*+]|\d{1,9}[.)])\s/.test(line) || /^\s/.test(line)
+      if (!carriesOn) {
+        out.push("")
+        open = null
+      }
+    }
+    if (fence) {
+      inFence = !inFence
+    } else if (!inFence) {
+      if (line.trim() === "") {
+        open = null
+      } else if (/^\s{0,3}>/.test(line)) {
+        open = "quote"
+      } else if (/^\s*([-*+]|\d{1,9}[.)])\s/.test(line)) {
+        open = "list"
+      }
+    }
+    out.push(line)
+  }
+  return out.join("\n")
 }
