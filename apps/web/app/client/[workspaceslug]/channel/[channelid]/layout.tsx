@@ -54,6 +54,7 @@ import {
   CameraOffIcon,
   CrownIcon,
   EyeIcon,
+  FileIcon,
   FingerprintIcon,
   HandshakeIcon,
   Hash,
@@ -94,7 +95,7 @@ import {
 } from "@livekit/components-react"
 import { ConnectionState, Track } from "livekit-client"
 import { useConnectionState } from "@livekit/components-react"
-import { useParams } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import { CreateChannelDialog } from "@/createChannelDialog"
 
 export default function ({
@@ -111,6 +112,15 @@ export default function ({
   const workspace = useWorkspace(workspaceslug)
   const membership = useMembership(workspace.data?.id)
   const channel = useChannel(channelid)
+  const [currentTab, setCurrentTab] = useState("chat")
+  const router = useRouter()
+  useEffect(() => {
+    if (currentTab == "chat") {
+      router.push("/client/" + workspaceslug + "/channel/" + channelid)
+    } else if (currentTab.startsWith("document_")) {
+      router.push("/client/" + workspaceslug + "/channel/" + channelid + "/document/" + currentTab.replaceAll("document_", ""))
+    }
+  }, [currentTab])
   const settled =
     !!channel.data &&
     !channel.isPlaceholderData &&
@@ -428,6 +438,27 @@ export default function ({
               </Tabs>
             </DialogContent>
           </Dialog>
+          <div className="h-5 w-px bg-border mx-2 mr-3" />
+          {(channel.data?.documents.length > 0) && <Tabs className="h-[50px]! self-stretch p-0" value={currentTab} onValueChange={setCurrentTab}>
+            <TabsList variant="line" className="h-[50px]! p-0! pb-0! gap-2">
+              <TabsTrigger
+                value="chat"
+                className="items-center after:bottom-0! h-[50px] top-0"
+              >
+                <MessageSquareIcon className="size-4" />
+                Chat
+              </TabsTrigger>
+              {channel.data?.documents.map(doc => {
+                return <TabsTrigger
+                  value={"document_" + doc.id}
+                  className="items-center after:bottom-0! h-[50px] top-0"
+                >
+                  <FileIcon className="size-4" />
+                  {doc.name}
+                </TabsTrigger>
+              })}
+            </TabsList>
+          </Tabs>}
           {/* <p className="text-sm text-muted-foreground ml-2">Channel Description</p> */}
           <div className="flex-1" />
           <Button
