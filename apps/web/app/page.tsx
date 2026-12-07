@@ -37,6 +37,12 @@ export default function Page() {
                         className="hover:outline-background-2 h-[25dvh] rounded-xl outline-0 drop-shadow-lg transition-all duration-100 ease-in hover:scale-105 hover:outline-5"
                       />
                     </div>
+                    <div className="flex shrink-0 items-center gap-4 px-8">
+                      <img
+                        src={"/home/ticker/screenshot_3.png"}
+                        className="hover:outline-background-2 h-[25dvh] rounded-xl outline-0 drop-shadow-lg transition-all duration-100 ease-in hover:scale-105 hover:outline-5"
+                      />
+                    </div>
                   </Fragment>
                 ))}
               </div>
