@@ -127,7 +127,12 @@ export default function ({
                       {index !== 0 && <Separator />}
                       <Item
                         onClick={() => [
-                          router.push("/client/" + workspaceslug + "/directory/user/" + item.id)
+                          router.push(
+                            "/client/" +
+                              workspaceslug +
+                              "/directory/user/" +
+                              item.id
+                          ),
                         ]}
                         className={`flex rounded-none py-1 ${item.id === membership.data?.id ? "bg-border" : "hover:bg-foreground/5"} ${item.deactivated ? "opacity-50" : ""}`}
                       >

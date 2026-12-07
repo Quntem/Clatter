@@ -343,17 +343,17 @@ export default function ({
                         <ItemDescription className="flex flex-row items-center">
                           <p>{channel.data?.replyType}</p>
                           <div className="flex-1" />
-                          {canEditChannel &&(
-                              <Button
-                                variant={"link"}
-                                size="sm"
-                                className="p-0"
-                                onClick={openChannelSettings}
-                              >
-                                <PencilIcon />
-                                Edit
-                              </Button>
-                            )}
+                          {canEditChannel && (
+                            <Button
+                              variant={"link"}
+                              size="sm"
+                              className="p-0"
+                              onClick={openChannelSettings}
+                            >
+                              <PencilIcon />
+                              Edit
+                            </Button>
+                          )}
                         </ItemDescription>
                       </ItemContent>
                     </Item>
@@ -421,9 +421,17 @@ export default function ({
                       return (
                         <div key={item.id}>
                           {index !== 0 && <Separator />}
-                          <Item className="flex rounded-none py-1 hover:bg-foreground/5" onClick={() => {
-                            router.push("/client/" + workspaceslug + "/directory/user/" + item.membership.id)
-                          }}>
+                          <Item
+                            className="flex rounded-none py-1 hover:bg-foreground/5"
+                            onClick={() => {
+                              router.push(
+                                "/client/" +
+                                  workspaceslug +
+                                  "/directory/user/" +
+                                  item.membership.id
+                              )
+                            }}
+                          >
                             <ItemMedia variant={"icon"}>
                               <UserIcon />
                             </ItemMedia>
@@ -774,38 +782,42 @@ export default function ({
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-4">
-            {channel.data?.visibility !== "DIRECT" && <div className="flex flex-col gap-2">
-              <Label htmlFor="channel-name">Channel name</Label>
-              <Input
-                id="channel-name"
-                value={channelName}
-                maxLength={LIMITS.channelName}
-                onChange={(event) => setChannelName(event.target.value)}
-              />
-              <p className="text-sm text-muted-foreground">
-                Use one word; spaces aren’t allowed.
-              </p>
-            </div>}
-            {channel.data?.visibility !== "DIRECT" && <div className="flex flex-col gap-2">
-              <Label htmlFor="channel-visibility">Visibility</Label>
-              <Select
-                value={channelVisibility}
-                onValueChange={(value) => {
-                  if (value === "PUBLIC" || value === "PRIVATE")
-                    setChannelVisibility(value)
-                }}
-              >
-                <SelectTrigger id="channel-visibility" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectItem value="PUBLIC">Public</SelectItem>
-                    <SelectItem value="PRIVATE">Private</SelectItem>
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </div>}
+            {channel.data?.visibility !== "DIRECT" && (
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="channel-name">Channel name</Label>
+                <Input
+                  id="channel-name"
+                  value={channelName}
+                  maxLength={LIMITS.channelName}
+                  onChange={(event) => setChannelName(event.target.value)}
+                />
+                <p className="text-sm text-muted-foreground">
+                  Use one word; spaces aren’t allowed.
+                </p>
+              </div>
+            )}
+            {channel.data?.visibility !== "DIRECT" && (
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="channel-visibility">Visibility</Label>
+                <Select
+                  value={channelVisibility}
+                  onValueChange={(value) => {
+                    if (value === "PUBLIC" || value === "PRIVATE")
+                      setChannelVisibility(value)
+                  }}
+                >
+                  <SelectTrigger id="channel-visibility" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="PUBLIC">Public</SelectItem>
+                      <SelectItem value="PRIVATE">Private</SelectItem>
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div className="flex flex-col gap-2">
               <Label htmlFor="channel-visibility">Reply Type</Label>
               <Select
@@ -850,7 +862,7 @@ export default function ({
                   channelId: channelid,
                   name: channelName.trim(),
                   visibility: channelVisibility,
-                  replyType
+                  replyType,
                 })
               }
             >

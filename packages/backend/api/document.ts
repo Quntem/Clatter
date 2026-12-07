@@ -194,7 +194,10 @@ export const documentRouter = t.router({
         where: { id: opts.input.documentId, workspaceId: workspace.id },
       })
       if (!document) {
-        throw new TRPCError({ message: "Document not found", code: "NOT_FOUND" })
+        throw new TRPCError({
+          message: "Document not found",
+          code: "NOT_FOUND",
+        })
       }
 
       if (opts.input.channelId) {
@@ -203,7 +206,10 @@ export const documentRouter = t.router({
           include: { members: true },
         })
         if (!channel) {
-          throw new TRPCError({ message: "Channel not found", code: "NOT_FOUND" })
+          throw new TRPCError({
+            message: "Channel not found",
+            code: "NOT_FOUND",
+          })
         }
         if (
           channel.visibility !== "PUBLIC" &&

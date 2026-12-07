@@ -1387,7 +1387,9 @@ function MessageItem({
                 {message.sentBy?.name}
               </Link>
             ) : (
-              <div className="text-sm font-semibold">{message.sentBy?.name}</div>
+              <div className="text-sm font-semibold">
+                {message.sentBy?.name}
+              </div>
             )}
             <MessageTime
               date={message.createdAt}

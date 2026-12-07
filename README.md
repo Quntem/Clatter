@@ -78,3 +78,15 @@ cd packages/backend
 bunx prisma migrate deploy
 bunx prisma generate
 ```
+
+# Other
+
+## Why Clatter Was Created
+
+Clatter was originally created in January 2025 for the High Seas YSWS program by Hack Club as a successor to TeamSpace, an extremely simple chatting service. Since then, as we are displeased with our previous work, we have remade the entirity of Clatter. The backend, frontend, and framework are completely different. Most features have already been implemented in the new Clatter, and new features have been added.
+
+## Project Demo
+
+![The Clatter Client Channel Page, in Light Mode - Blue.](apps/web/public/home/ticker/screenshot_1.png)
+![The Clatter Client Directory Page, in Light Mode - Blossom.](apps/web/public/home/ticker/screenshot_2.png)
+![The Clatter Client Document Editor Page, in Light Mode - Quntem.](apps/web/public/home/ticker/screenshot_3.png)

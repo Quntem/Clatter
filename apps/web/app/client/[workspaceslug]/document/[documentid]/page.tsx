@@ -106,7 +106,7 @@ export default function ({
     })
   }
   return (
-    <div className="flex h-full min-h-0 min-w-0 w-full flex-col">
+    <div className="flex h-full min-h-0 w-full min-w-0 flex-col">
       <div className="flex h-12.5 w-full flex-row items-center border-b px-2">
         {renaming ? (
           <Input
@@ -232,8 +232,14 @@ export default function ({
                     className="text-destructive focus:text-destructive"
                     disabled={deleteDocument.isPending}
                     onClick={() => {
-                      if (!workspace.data?.id || deleteDocument.isPending) return
-                      if (!window.confirm("Delete this document? This cannot be undone.")) return
+                      if (!workspace.data?.id || deleteDocument.isPending)
+                        return
+                      if (
+                        !window.confirm(
+                          "Delete this document? This cannot be undone."
+                        )
+                      )
+                        return
                       deleteDocument.mutate({
                         workspaceId: workspace.data.id,
                         documentId: documentid,
