@@ -26,10 +26,30 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { version } = await params
   const entry = changelog[findReleaseIndex(version)]
   if (!entry) return { title: "Update not found - Clatter" }
+
+  const title = `${formatVersion(entry.parsed)} - Changelog - Clatter`
+  const counts = groupChanges(entry)
+    .map((g) => `${g.items.length} ${g.type}`)
+    .join(", ")
+  const description = `${entry.title ?? `Release notes for Clatter ${formatVersion(entry.parsed)}`} - ${counts}.`
+
   return {
-    title: `${formatVersion(entry.parsed)} - Changelog - Clatter`,
-    description:
-      entry.title ?? `Release notes for Clatter ${formatVersion(entry.parsed)}`,
+    title,
+    description,
+    alternates: { canonical: `/changelog/${entry.version}` },
+    openGraph: {
+      type: "article",
+      siteName: "Clatter",
+      title,
+      description,
+      url: `/changelog/${entry.version}`,
+      publishedTime: `${entry.date}T00:00:00Z`,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
   }
 }
 

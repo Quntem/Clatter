@@ -12,8 +12,14 @@ export type ChangelogEntry = {
 
 const entries: ChangelogEntry[] = [
   {
+    version: "v1.0+0-b1",
+    date: "2026-12-13",
+    title: "First beta build",
+    changes: [],
+  },
+  {
     version: "v1.0+0-a3",
-    date: "2026-12-07",
+    date: "2026-12-06",
     title: "Third alpha build",
     changes: [
       { type: "added", text: "Dynamic page titles" },
