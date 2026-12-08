@@ -267,6 +267,10 @@ export const workspaceRouter = t.router({
         })
       }
 
+      if (membership.role == "MEMBER") {
+        workspace.createdApps = []
+      }
+
       // Get public channels and private channels
       // that the current user is a member of
       const channels = await prisma.channel.findMany({
