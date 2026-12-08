@@ -37,12 +37,10 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
     (item) => item.workspace.slug === selectedWorkspaceSlug
   )?.workspace
   return (
-    <div className="fixed top-0 left-0 flex h-dvh h-full w-dvw flex-col">
-      <header className="flex h-[50px] w-full flex-row items-center border-b-1 bg-muted">
-        <img
-          src="/home/icon/regular_64x64.png"
-          className="ml-4 h-[20px] w-[20px]"
-        />
+    <div className="fixed top-0 left-0 flex h-dvh w-dvw flex-col">
+      <title>Developer - Clatter</title>
+      <header className="flex h-12.5 w-full flex-row items-center border-b bg-muted">
+        <img src="/home/icon/regular_64x64.png" className="ml-4 h-5 w-5" />
         <div className="ml-2 font-medium">Developer</div>
         <div className="flex-1" />
         <DropdownMenu>

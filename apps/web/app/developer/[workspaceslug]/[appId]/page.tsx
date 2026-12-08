@@ -14,6 +14,8 @@ import { Field, FieldTitle } from "@workspace/ui/components/field"
 import { Input } from "@workspace/ui/components/input"
 import { Button } from "@workspace/ui/components/button"
 import { SaveIcon } from "lucide-react"
+import { CopyInput } from "@/components/client/CopyInput"
+import { SecretCopyInput } from "@/components/client/SecretCopyInput"
 
 export default function DeveloperAppPage({
   params,
@@ -107,11 +109,11 @@ export default function DeveloperAppPage({
           <div className="flex flex-row gap-4">
             <Field>
               <FieldTitle>App ID</FieldTitle>
-              <Input disabled value={app.data?.id} />
+              <CopyInput value={app.data?.id} />
             </Field>
             <Field>
               <FieldTitle>App Secret</FieldTitle>
-              <Input disabled value={app.data?.appSecret} />
+              <SecretCopyInput value={app.data?.appSecret} />
             </Field>
           </div>
         </CardContent>
