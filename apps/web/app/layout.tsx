@@ -6,6 +6,7 @@ import { cn } from "@workspace/ui/lib/utils"
 import { TooltipProvider } from "@workspace/ui/components/tooltip"
 import { DevAuthBadge } from "@/components/dev-auth-badge"
 import { DebugOverlay } from "@/components/debug-overlay"
+import { Metadata } from "next"
 
 const figtree = Figtree({
   subsets: ["latin"],
@@ -16,6 +17,12 @@ const fontMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
 })
+
+export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
+  ),
+}
 
 export default function RootLayout({
   children,
