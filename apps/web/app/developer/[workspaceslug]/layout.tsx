@@ -64,7 +64,7 @@ function DeveloperWorkspaceLayout({
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
-                <Button variant={"outline"}>
+                <Button variant={"outline"} className="justify-start">
                   <BotIcon />
                   {selectedApp?.name ?? "Select App"}
                 </Button>
@@ -78,7 +78,8 @@ function DeveloperWorkspaceLayout({
                 {workspace.data?.createdApps.map((app) => {
                   return (
                     <DropdownMenuRadioItem key={app.id} value={app.id}>
-                      {app.name}
+                        <BotIcon />
+                        {app.name}
                     </DropdownMenuRadioItem>
                   )
                 })}

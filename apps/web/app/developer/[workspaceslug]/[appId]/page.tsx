@@ -1,7 +1,12 @@
 "use client"
 
 import { trpc } from "@/lib/trpc"
-import { Usable, use } from "react"
+import { Usable, use, useEffect, useState } from "react"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@workspace/ui/components/card"
+import { Field, FieldTitle } from "@workspace/ui/components/field"
+import { Input } from "@workspace/ui/components/input"
+import { Button } from "@workspace/ui/components/button"
+import { SaveIcon } from "lucide-react"
 
 export default function DeveloperAppPage({
   params,
@@ -10,17 +15,95 @@ export default function DeveloperAppPage({
 }) {
   const { workspaceslug, appId } = use(params)
   const workspace = trpc.workspace.get.useQuery({ slug: workspaceslug })
-  const app = workspace.data?.createdApps.find((item) => item.id === appId)
+  const app = trpc.developer.app.get.useQuery({workspaceSlug: workspaceslug, appId})
+  const [name, setName] = useState(null)
+  const [icon, setIcon] = useState(null)
+  const [description, setDescription] = useState(null)
+  useEffect(() => {
+    if (app.data && (name == null && icon == null && description == null)) {
+      setName(app.data.name)
+      setIcon(app.data.icon)
+      setDescription(app.data.description)
+    }
+  }, [app])
+
+  const updateApp = trpc.developer.app.update.useMutation({
+    onSuccess: () => {
+      app.refetch()
+    }
+  })
 
   if (workspace.isLoading) return null
   if (!app) return <p>App not found in this workspace.</p>
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold">{app.name}</h1>
-      {app.description && (
-        <p className="mt-2 text-muted-foreground">{app.description}</p>
+      <h1 className="text-2xl font-semibold">{app.data?.name}</h1>
+      {app.data?.description && (
+        <p className="mt-2 text-muted-foreground">{app.data?.description}</p>
       )}
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>
+            App Info
+          </CardTitle>
+          <CardDescription>
+            Information about this app
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <div className="flex flex-row gap-4">
+            <Field>
+              <FieldTitle>
+                App Name
+              </FieldTitle>
+              <Input value={name} onChange={(ev) => setName(ev.target.value)} />
+            </Field>
+            <Field>
+              <FieldTitle>
+                App Icon
+              </FieldTitle>
+              <Input value={icon} onChange={(ev) => setIcon(ev.target.value)} />
+            </Field>
+          </div>
+          <Field>
+            <FieldTitle>
+              App Description
+            </FieldTitle>
+            <Input value={description} onChange={(ev) => setDescription(ev.target.value)} />
+          </Field>
+        </CardContent>
+        <CardFooter>
+          <Button disabled={name == null || (name == app.data?.name && icon == app.data?.icon && description == app.data?.description)} onClick={() => {
+            updateApp.mutateAsync({workspaceSlug: workspaceslug, appId, description, name, icon})
+          }}>
+            <SaveIcon />Save
+          </Button>
+        </CardFooter>
+      </Card>
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>
+            Developer Info
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-row gap-4">
+            <Field>
+              <FieldTitle>
+                App ID
+              </FieldTitle>
+              <Input disabled value={app.data?.id} />
+            </Field>
+            <Field>
+              <FieldTitle>
+                App Secret
+              </FieldTitle>
+              <Input disabled value={app.data?.appSecret} />
+            </Field>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   )
 }
