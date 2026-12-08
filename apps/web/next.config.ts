@@ -10,6 +10,10 @@ const nextConfig: NextConfig = {
         source: "/trpc/:path*",
         destination: `http://localhost:${backendPort}/trpc/:path*`,
       },
+      {
+        source: "/api/v1/:path*",
+        destination: `http://localhost:${backendPort}/api/v1/:path*`,
+      },
     ]
   },
 }

@@ -78,8 +78,8 @@ function DeveloperWorkspaceLayout({
                 {workspace.data?.createdApps.map((app) => {
                   return (
                     <DropdownMenuRadioItem key={app.id} value={app.id}>
-                        <BotIcon />
-                        {app.name}
+                      <BotIcon />
+                      {app.name}
                     </DropdownMenuRadioItem>
                   )
                 })}

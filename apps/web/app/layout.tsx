@@ -41,7 +41,10 @@ export default function RootLayout({
       )}
     >
       <head>
-        <meta name="google-adsense-account" content={process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID}></meta>
+        <meta
+          name="google-adsense-account"
+          content={process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID}
+        ></meta>
         <script
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var m=location.pathname.match(/^\\/client\\/([^\\/]+)/);if(!m)return;var t=JSON.parse(localStorage.getItem("clatter-workspace-themes")||"{}")[decodeURIComponent(m[1])];if(t&&t!=="default")document.documentElement.setAttribute("data-workspace-theme",t)}catch(e){}})()`,

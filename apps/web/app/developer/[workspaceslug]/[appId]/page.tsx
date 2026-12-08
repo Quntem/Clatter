@@ -2,7 +2,14 @@
 
 import { trpc } from "@/lib/trpc"
 import { Usable, use, useEffect, useState } from "react"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@workspace/ui/components/card"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@workspace/ui/components/card"
 import { Field, FieldTitle } from "@workspace/ui/components/field"
 import { Input } from "@workspace/ui/components/input"
 import { Button } from "@workspace/ui/components/button"
@@ -15,12 +22,15 @@ export default function DeveloperAppPage({
 }) {
   const { workspaceslug, appId } = use(params)
   const workspace = trpc.workspace.get.useQuery({ slug: workspaceslug })
-  const app = trpc.developer.app.get.useQuery({workspaceSlug: workspaceslug, appId})
+  const app = trpc.developer.app.get.useQuery({
+    workspaceSlug: workspaceslug,
+    appId,
+  })
   const [name, setName] = useState(null)
   const [icon, setIcon] = useState(null)
   const [description, setDescription] = useState(null)
   useEffect(() => {
-    if (app.data && (name == null && icon == null && description == null)) {
+    if (app.data && name == null && icon == null && description == null) {
       setName(app.data.name)
       setIcon(app.data.icon)
       setDescription(app.data.description)
@@ -30,7 +40,7 @@ export default function DeveloperAppPage({
   const updateApp = trpc.developer.app.update.useMutation({
     onSuccess: () => {
       app.refetch()
-    }
+    },
   })
 
   if (workspace.isLoading) return null
@@ -44,61 +54,63 @@ export default function DeveloperAppPage({
       )}
       <Card className="mt-6">
         <CardHeader>
-          <CardTitle>
-            App Info
-          </CardTitle>
-          <CardDescription>
-            Information about this app
-          </CardDescription>
+          <CardTitle>App Info</CardTitle>
+          <CardDescription>Information about this app</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-row gap-4">
             <Field>
-              <FieldTitle>
-                App Name
-              </FieldTitle>
+              <FieldTitle>App Name</FieldTitle>
               <Input value={name} onChange={(ev) => setName(ev.target.value)} />
             </Field>
             <Field>
-              <FieldTitle>
-                App Icon
-              </FieldTitle>
+              <FieldTitle>App Icon</FieldTitle>
               <Input value={icon} onChange={(ev) => setIcon(ev.target.value)} />
             </Field>
           </div>
           <Field>
-            <FieldTitle>
-              App Description
-            </FieldTitle>
-            <Input value={description} onChange={(ev) => setDescription(ev.target.value)} />
+            <FieldTitle>App Description</FieldTitle>
+            <Input
+              value={description}
+              onChange={(ev) => setDescription(ev.target.value)}
+            />
           </Field>
         </CardContent>
         <CardFooter>
-          <Button disabled={name == null || (name == app.data?.name && icon == app.data?.icon && description == app.data?.description)} onClick={() => {
-            updateApp.mutateAsync({workspaceSlug: workspaceslug, appId, description, name, icon})
-          }}>
-            <SaveIcon />Save
+          <Button
+            disabled={
+              name == null ||
+              (name == app.data?.name &&
+                icon == app.data?.icon &&
+                description == app.data?.description)
+            }
+            onClick={() => {
+              updateApp.mutateAsync({
+                workspaceSlug: workspaceslug,
+                appId,
+                description,
+                name,
+                icon,
+              })
+            }}
+          >
+            <SaveIcon />
+            Save
           </Button>
         </CardFooter>
       </Card>
       <Card className="mt-6">
         <CardHeader>
-          <CardTitle>
-            Developer Info
-          </CardTitle>
+          <CardTitle>Developer Info</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex flex-row gap-4">
             <Field>
-              <FieldTitle>
-                App ID
-              </FieldTitle>
+              <FieldTitle>App ID</FieldTitle>
               <Input disabled value={app.data?.id} />
             </Field>
             <Field>
-              <FieldTitle>
-                App Secret
-              </FieldTitle>
+              <FieldTitle>App Secret</FieldTitle>
               <Input disabled value={app.data?.appSecret} />
             </Field>
           </div>

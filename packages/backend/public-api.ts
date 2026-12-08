@@ -1,0 +1,328 @@
+import { timingSafeEqual } from "node:crypto"
+import type { IncomingMessage, ServerResponse } from "node:http"
+import { prisma } from "./prisma"
+import { ChannelVisibility } from "./generated/prisma/enums"
+import z from "zod"
+import { LIMITS, messageWithinLimits } from "./limits"
+import { ee, replyPreview, type ChannelEvent } from "./api/channels"
+
+class HttpError extends Error {
+  constructor(
+    public status: number,
+    message: string
+  ) {
+    super(message)
+  }
+}
+
+function send(res: ServerResponse, status: number, body: unknown) {
+  res.writeHead(status, { "Content-Type": "application/json" })
+  res.end(JSON.stringify(body))
+}
+
+function safeEqual(a: string, b: string) {
+  const ab = Buffer.from(a)
+  const bb = Buffer.from(b)
+  return ab.length === bb.length && timingSafeEqual(ab, bb)
+}
+
+async function authenticate(req: IncomingMessage) {
+  const token = (req.headers.authorization ?? "")
+    .replace(/^Bearer\s+/i, "")
+    .trim()
+  const [appId, secret] = token.split(":")
+  const app = appId
+    ? await prisma.app.findUnique({ where: { id: appId } })
+    : null
+  if (!app || !secret || !safeEqual(app.appSecret, secret)) {
+    throw new HttpError(401, "Invalid app credentials")
+  }
+
+  const membership = await prisma.workspaceMembership.upsert({
+    where: {
+      appId_workspaceId: { appId: app.id, workspaceId: app.workspaceId },
+    },
+    update: {
+      name: app.name,
+      profilePicture: app.icon,
+    },
+    create: {
+      appId: app.id,
+      workspaceId: app.workspaceId,
+      name: app.name,
+      profilePicture: app.icon,
+    },
+  })
+  if (membership.deactivated) throw new HttpError(403, "App is deactivated")
+
+  return { app, membership }
+}
+type Authed = Awaited<ReturnType<typeof authenticate>>
+
+const hits = new Map<string, { count: number; resetAt: number }>()
+function rateLimit(appId: string) {
+  const now = Date.now()
+  const entry = hits.get(appId)
+  if (!entry || entry.resetAt < now) {
+    hits.set(appId, { count: 1, resetAt: now + 60000 })
+    return
+  }
+  if (++entry.count > 120) {
+    throw new HttpError(429, "Rate limit exceeded")
+  }
+}
+
+async function readJson(req: IncomingMessage) {
+  const chunks: Buffer[] = []
+  let size = 0
+  for await (const chunk of req) {
+    size += chunk.length
+    if (size > 200000) {
+      throw new HttpError(413, "Body too large")
+    }
+    chunks.push(chunk)
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString() || "{}")
+  } catch {
+    throw new HttpError(400, "Invalid JSON")
+  }
+}
+
+const channelAccess = (a: Authed) => ({
+  workspaceId: a.app.workspaceId,
+  OR: [
+    {
+      visibility: ChannelVisibility.PUBLIC,
+    },
+    {
+      members: {
+        some: {
+          userId: a.membership.id,
+        },
+      },
+    },
+  ],
+})
+
+async function getChannel(a: Authed, channelId: string) {
+  const channel = await prisma.channel.findFirst({
+    where: {
+      id: channelId,
+      ...channelAccess(a),
+    },
+    select: {
+      id: true,
+    },
+  })
+  if (!channel) {
+    throw new HttpError(404, "Channel not found")
+  }
+  return channel
+}
+
+function publicMessage(m: {
+  id: string
+  channelId: string
+  content: unknown
+  inReplyToId: string | null
+  createdAt: Date
+  updatedAt: Date
+  sentBy: { id: string; name: string; appId: string | null }
+}) {
+  const blocks = (m.content as any)?.blocks
+  const text = Array.isArray(blocks)
+    ? blocks
+        .filter((b) => b?.type === "text" && typeof b.content === "string")
+        .map((b) => b.content)
+        .join("\n")
+    : ""
+  return {
+    id: m.id,
+    channelId: m.channelId,
+    text,
+    inReplyToId: m.inReplyToId,
+    createdAt: m.createdAt,
+    updatedAt: m.updatedAt,
+    sender: {
+      id: m.sentBy.id,
+      name: m.sentBy.name,
+      isApp: m.sentBy.appId !== null,
+    },
+  }
+}
+
+const sendBody = z.object({
+  text: z.string().trim().min(1).max(LIMITS.messageText),
+  inReplyToId: z.string().optional(),
+})
+
+async function route(req: IncomingMessage, res: ServerResponse) {
+  const url = new URL(req.url ?? "/", "http://localhost")
+  const parts = url.pathname
+    .replace(/^\/api\/v1/, "")
+    .split("/")
+    .filter(Boolean)
+
+  const a = await authenticate(req)
+  rateLimit(a.app.id)
+
+  // GET /api/v1/me
+  if (req.method === "GET" && parts.length === 1 && parts[0] === "me") {
+    return send(res, 200, {
+      app: {
+        id: a.app.id,
+        name: a.app.name,
+        description: a.app.description,
+      },
+      workspaceId: a.app.workspaceId,
+      memberId: a.membership.id,
+    })
+  }
+
+  if (parts[0] === "channels") {
+    if (req.method === "GET" && parts.length === 1) {
+      const channels = await prisma.channel.findMany({
+        where: channelAccess(a),
+        select: {
+          id: true,
+          name: true,
+          visibility: true,
+          parentChannelId: true,
+        },
+        orderBy: { name: "asc" },
+      })
+      return send(res, 200, { channels })
+    }
+
+    if (parts.length === 3 && parts[2] === "messages") {
+      const channel = await getChannel(a, parts[1]!)
+
+      if (req.method === "GET") {
+        const limit = Math.min(
+          Math.max(Number(url.searchParams.get("limit")) || 50, 1),
+          100
+        )
+        const before = url.searchParams.get("before")
+        const rows = await prisma.message.findMany({
+          where: {
+            channelId: channel.id,
+          },
+          orderBy: [
+            {
+              createdAt: "desc",
+            },
+            {
+              id: "desc",
+            },
+          ],
+          take: limit,
+          ...(before ? { cursor: { id: before }, skip: 1 } : {}),
+          include: { sentBy: true },
+        })
+        return send(res, 200, { messages: rows.reverse().map(publicMessage) })
+      }
+
+      if (req.method === "POST") {
+        const parsed = sendBody.safeParse(await readJson(req))
+        if (!parsed.success) {
+          throw new HttpError(
+            400,
+            parsed.error.issues[0]?.message ?? "Bad input"
+          ) // bad apple
+        }
+        const { text, inReplyToId } = parsed.data
+        const content = {
+          blocks: [
+            {
+              type: "text",
+              content: text,
+            },
+          ],
+        }
+        if (!messageWithinLimits(content)) {
+          throw new HttpError(400, "Message is too long")
+        }
+
+        if (inReplyToId) {
+          const parent = await prisma.message.findUnique({
+            where: {
+              id: inReplyToId,
+            },
+            select: {
+              channelId: true,
+            },
+          })
+          if (!parent || parent.channelId !== channel.id) {
+            throw new HttpError(400, "Can't reply to that message")
+          }
+        }
+
+        const tokenIds = new Set(
+          [...text.matchAll(/<@([0-9a-fA-F-]{36})>/g)].map((m) => m[1]!)
+        )
+        const mentioned = tokenIds.size
+          ? await prisma.channelMembership.findMany({
+              where: {
+                channelId: channel.id,
+                userId: {
+                  in: [...tokenIds].slice(0, 100),
+                },
+                membership: {
+                  deactivated: false,
+                },
+              },
+              select: {
+                userId: true,
+              },
+            })
+          : []
+
+        const message = await prisma.message.create({
+          data: {
+            channelId: channel.id,
+            content: mentioned.length
+              ? { ...content, mentions: mentioned.map((m) => m.userId) }
+              : content,
+            sentById: a.membership.id,
+            inReplyToId,
+          },
+          include: {
+            sentBy: true,
+            inReplyTo: replyPreview,
+            _count: {
+              select: {
+                replies: true,
+              },
+            },
+          },
+        })
+
+        ee.emit("channel.event", {
+          type: "message",
+          channelId: message.channelId,
+          message,
+        } satisfies ChannelEvent)
+
+        return send(res, 201, { message: publicMessage(message) })
+      }
+    }
+  }
+
+  throw new HttpError(404, "Not found")
+}
+
+export async function handlePublicApi(
+  req: IncomingMessage,
+  res: ServerResponse
+) {
+  try {
+    await route(req, res)
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return send(res, error.status, { error: error.message })
+    }
+    console.error("PUBLIC API errored", error)
+    send(res, 500, { error: "Internal server error" })
+  }
+}

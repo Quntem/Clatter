@@ -12,9 +12,9 @@ import type { Message } from "../generated/prisma/client"
 import { LIMITS, messageWithinLimits } from "../limits"
 import { AccessToken } from "livekit-server-sdk"
 
-const ee = new EventEmitter()
+export const ee = new EventEmitter()
 
-type ChannelEvent =
+export type ChannelEvent =
   | { type: "message"; channelId: string; message: Message }
   | { type: "delete"; channelId: string; messageIds: string[] }
   | { type: "read"; channelId: string; membershipId: string; readAt: Date }
@@ -25,7 +25,8 @@ type ChannelEvent =
       messageId: string
       reactions: Record<string, string[]>
     }
-const replyPreview = {
+
+export const replyPreview = {
   select: {
     id: true,
     content: true,

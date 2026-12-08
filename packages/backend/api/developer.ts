@@ -5,168 +5,192 @@ import { TRPCError } from "@trpc/server"
 import { LIMITS } from "../limits"
 
 export const developerRouter = t.router({
-    app: t.router({
-        create: authProcedure
-            .input(z.object({
-                workspaceSlug: z.string(),
-                name: z.string().trim().min(1).max(LIMITS.displayName),
-            }))
-            .mutation(async (opts) => {
-                const workspace = await prisma.workspace.findUnique({
-                    where: { 
-                        slug: opts.input.workspaceSlug 
-                    },
-                    select: { 
-                        id: true 
-                    },
-                })
-                if (!workspace) {
-                    throw new TRPCError({
-                        code: "NOT_FOUND",
-                        message: "Workspace not found",
-                    })
-                }
-                const membership = await prisma.workspaceMembership.findUnique({
-                    where: {
-                        userId_workspaceId: {
-                            userId: opts.ctx.user.id,
-                            workspaceId: workspace.id,
-                        },
-                    },
-                    select: { 
-                        deactivated: true, 
-                        role: true 
-                    },
-                })
-                if (!membership || membership.deactivated || membership.role == "MEMBER") {
-                    throw new TRPCError({ 
-                        code: "UNAUTHORIZED", 
-                        message: "Unauthorized" 
-                    })
-                }
-                return prisma.app.create({
-                    data: { 
-                        name: opts.input.name, 
-                        workspaceId: workspace.id 
-                    },
-                })
-            }),
-        
-        update: authProcedure
-            .input(z.object({
-                workspaceSlug: z.string(),
-                appId: z.string(),
-                name: z.string().trim().min(1).max(LIMITS.displayName).nullable().optional(),
-                icon: z.string().nullable().optional(),
-                description: z.string().nullable().optional(),
-            }))
-            .mutation(async (opts) => {
-                const workspace = await prisma.workspace.findUnique({
-                    where: { 
-                        slug: opts.input.workspaceSlug 
-                    },
-                    select: { 
-                        id: true 
-                    },
-                })
-                if (!workspace) {
-                    throw new TRPCError({
-                        code: "NOT_FOUND",
-                        message: "Workspace not found",
-                    })
-                }
-                const membership = await prisma.workspaceMembership.findUnique({
-                    where: {
-                        userId_workspaceId: {
-                            userId: opts.ctx.user.id,
-                            workspaceId: workspace.id,
-                        },
-                    },
-                    select: { 
-                        deactivated: true, 
-                        role: true 
-                    },
-                })
-                if (!membership || membership.deactivated || membership.role == "MEMBER") {
-                    throw new TRPCError({ 
-                        code: "UNAUTHORIZED", 
-                        message: "Unauthorized" 
-                    })
-                }
-                const app = await prisma.app.findUnique({
-                    where: {
-                        id: opts.input.appId
-                    }
-                })
-                if (app?.workspaceId !== workspace.id) {
-                    throw new TRPCError({ 
-                        code: "UNAUTHORIZED", 
-                        message: "Unauthorized" 
-                    })
-                }
-                const newApp = await prisma.app.update({
-                    where: {
-                        id: opts.input.appId
-                    },
-                    data: {
-                        name: opts.input.name,
-                        icon: opts.input.icon,
-                        description: opts.input.description
-                    }
-                })
-                return newApp
-            }),
+  app: t.router({
+    create: authProcedure
+      .input(
+        z.object({
+          workspaceSlug: z.string(),
+          name: z.string().trim().min(1).max(LIMITS.displayName),
+        })
+      )
+      .mutation(async (opts) => {
+        const workspace = await prisma.workspace.findUnique({
+          where: {
+            slug: opts.input.workspaceSlug,
+          },
+          select: {
+            id: true,
+          },
+        })
+        if (!workspace) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Workspace not found",
+          })
+        }
+        const membership = await prisma.workspaceMembership.findUnique({
+          where: {
+            userId_workspaceId: {
+              userId: opts.ctx.user.id,
+              workspaceId: workspace.id,
+            },
+          },
+          select: {
+            deactivated: true,
+            role: true,
+          },
+        })
+        if (
+          !membership ||
+          membership.deactivated ||
+          membership.role == "MEMBER"
+        ) {
+          throw new TRPCError({
+            code: "UNAUTHORIZED",
+            message: "Unauthorized",
+          })
+        }
+        return prisma.app.create({
+          data: {
+            name: opts.input.name,
+            workspaceId: workspace.id,
+          },
+        })
+      }),
 
-        get: authProcedure
-            .input(z.object({
-                workspaceSlug: z.string(),
-                appId: z.string()
-            }))
-            .query(async (opts) => {
-                const workspace = await prisma.workspace.findUnique({
-                    where: { 
-                        slug: opts.input.workspaceSlug 
-                    },
-                    select: { 
-                        id: true 
-                    },
-                })
-                if (!workspace) {
-                    throw new TRPCError({
-                        code: "NOT_FOUND",
-                        message: "Workspace not found",
-                    })
-                }
-                const membership = await prisma.workspaceMembership.findUnique({
-                    where: {
-                        userId_workspaceId: {
-                            userId: opts.ctx.user.id,
-                            workspaceId: workspace.id,
-                        },
-                    },
-                    select: { 
-                        deactivated: true, 
-                        role: true 
-                    },
-                })
-                if (!membership || membership.deactivated || membership.role == "MEMBER") {
-                    throw new TRPCError({ 
-                        code: "UNAUTHORIZED", 
-                        message: "Unauthorized" 
-                    })
-                }
-                const app = await prisma.app.findUnique({
-                    where: {
-                        id: opts.input.appId
-                    }
-                })
-                if (app?.workspaceId !== workspace.id) {
-                    throw new TRPCError({ 
-                        code: "UNAUTHORIZED", 
-                        message: "Unauthorized" 
-                    })
-                }
-                return app
-            }),
-    }),
+    update: authProcedure
+      .input(
+        z.object({
+          workspaceSlug: z.string(),
+          appId: z.string(),
+          name: z
+            .string()
+            .trim()
+            .min(1)
+            .max(LIMITS.displayName)
+            .nullable()
+            .optional(),
+          icon: z.string().nullable().optional(),
+          description: z.string().nullable().optional(),
+        })
+      )
+      .mutation(async (opts) => {
+        const workspace = await prisma.workspace.findUnique({
+          where: {
+            slug: opts.input.workspaceSlug,
+          },
+          select: {
+            id: true,
+          },
+        })
+        if (!workspace) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Workspace not found",
+          })
+        }
+        const membership = await prisma.workspaceMembership.findUnique({
+          where: {
+            userId_workspaceId: {
+              userId: opts.ctx.user.id,
+              workspaceId: workspace.id,
+            },
+          },
+          select: {
+            deactivated: true,
+            role: true,
+          },
+        })
+        if (
+          !membership ||
+          membership.deactivated ||
+          membership.role == "MEMBER"
+        ) {
+          throw new TRPCError({
+            code: "UNAUTHORIZED",
+            message: "Unauthorized",
+          })
+        }
+        const app = await prisma.app.findUnique({
+          where: {
+            id: opts.input.appId,
+          },
+        })
+        if (app?.workspaceId !== workspace.id) {
+          throw new TRPCError({
+            code: "UNAUTHORIZED",
+            message: "Unauthorized",
+          })
+        }
+        const newApp = await prisma.app.update({
+          where: {
+            id: opts.input.appId,
+          },
+          data: {
+            name: opts.input.name,
+            icon: opts.input.icon,
+            description: opts.input.description,
+          },
+        })
+        return newApp
+      }),
+
+    get: authProcedure
+      .input(
+        z.object({
+          workspaceSlug: z.string(),
+          appId: z.string(),
+        })
+      )
+      .query(async (opts) => {
+        const workspace = await prisma.workspace.findUnique({
+          where: {
+            slug: opts.input.workspaceSlug,
+          },
+          select: {
+            id: true,
+          },
+        })
+        if (!workspace) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Workspace not found",
+          })
+        }
+        const membership = await prisma.workspaceMembership.findUnique({
+          where: {
+            userId_workspaceId: {
+              userId: opts.ctx.user.id,
+              workspaceId: workspace.id,
+            },
+          },
+          select: {
+            deactivated: true,
+            role: true,
+          },
+        })
+        if (
+          !membership ||
+          membership.deactivated ||
+          membership.role == "MEMBER"
+        ) {
+          throw new TRPCError({
+            code: "UNAUTHORIZED",
+            message: "Unauthorized",
+          })
+        }
+        const app = await prisma.app.findUnique({
+          where: {
+            id: opts.input.appId,
+          },
+        })
+        if (app?.workspaceId !== workspace.id) {
+          throw new TRPCError({
+            code: "UNAUTHORIZED",
+            message: "Unauthorized",
+          })
+        }
+        return app
+      }),
+  }),
 })
