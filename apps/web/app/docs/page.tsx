@@ -1,3 +1,4 @@
+import "../home.css"
 import { BookOpen } from "lucide-react"
 import { Metadata } from "next"
 
