@@ -21,6 +21,9 @@ export function HomeFooter() {
         <Link href="/changelog" className="opacity-70 hover:opacity-100">
           Changelog
         </Link>
+        <Link href="/docs" className="opacity-70 hover:opacity-100">
+          Documentation
+        </Link>
         <a
           href="https://github.com/Quntem/Clatter/"
           className="opacity-70 hover:opacity-100"

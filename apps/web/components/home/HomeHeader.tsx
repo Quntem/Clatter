@@ -1,7 +1,7 @@
-import { ArrowRight, ScrollText } from "lucide-react"
+import { ArrowRight, BookOpen, ScrollText } from "lucide-react"
 import Link from "next/link"
 
-export function HomeHeader({ active }: { active?: "changelog" }) {
+export function HomeHeader({ active }: { active?: "changelog" | "docs" }) {
   return (
     <header className="grid grid-cols-[1fr_auto_1fr] items-center px-[15dvw]">
       <Link href={"/"} className="flex items-center justify-self-start">
@@ -29,6 +29,17 @@ export function HomeHeader({ active }: { active?: "changelog" }) {
         >
           <ScrollText size={20} />
           Changelog
+        </Link>
+        <Link
+          href="/docs"
+          className={`flex flex-row items-center gap-1.5 ${
+            active === "docs"
+              ? "text-gradient font-bold"
+              : "opacity-70 transition-opacity hover:opacity-100"
+          }`}
+        >
+          <BookOpen size={20} />
+          Documentation
         </Link>
       </nav>
       <a href={"/client"} className="justify-self-end">

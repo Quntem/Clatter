@@ -3,6 +3,7 @@
 import * as React from "react"
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes"
 import "@/components/client/posthog"
+import { usePathname } from "next/navigation"
 
 function ThemeProvider({
   children,
@@ -14,6 +15,7 @@ function ThemeProvider({
       defaultTheme="system"
       enableSystem
       disableTransitionOnChange
+      forcedTheme={usePathname() === "/docs" || usePathname().startsWith("/docs/") ? "light" : undefined}
       {...props}
     >
       <ThemeHotkey />

@@ -25,7 +25,7 @@
   --gradient-brand: linear-gradient(135deg, var(--primary), var(--secondary));
 }
 
-:root {
+:root:root {
   --background: oklch(1 0 0);
   --background-0: oklch(0.975 0 0);
   --background-1: oklch(0.95 0 0);
