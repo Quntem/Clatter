@@ -28,9 +28,9 @@ export default function DeveloperAppPage({
     workspaceSlug: workspaceslug,
     appId,
   })
-  const [name, setName] = useState(null)
-  const [icon, setIcon] = useState(null)
-  const [description, setDescription] = useState(null)
+  const [name, setName] = useState<string | null>(null)
+  const [icon, setIcon] = useState<string | null>(null)
+  const [description, setDescription] = useState<string | null>(null)
   useEffect(() => {
     if (app.data && name == null && icon == null && description == null) {
       setName(app.data.name)
@@ -63,17 +63,17 @@ export default function DeveloperAppPage({
           <div className="flex flex-row gap-4">
             <Field>
               <FieldTitle>App Name</FieldTitle>
-              <Input value={name} onChange={(ev) => setName(ev.target.value)} />
+              <Input value={name ?? ""} onChange={(ev) => setName(ev.target.value)} />
             </Field>
             <Field>
               <FieldTitle>App Icon</FieldTitle>
-              <Input value={icon} onChange={(ev) => setIcon(ev.target.value)} />
+              <Input value={icon ?? ""} onChange={(ev) => setIcon(ev.target.value)} />
             </Field>
           </div>
           <Field>
             <FieldTitle>App Description</FieldTitle>
             <Input
-              value={description}
+              value={description ?? ""}
               onChange={(ev) => setDescription(ev.target.value)}
             />
           </Field>

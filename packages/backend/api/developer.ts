@@ -127,7 +127,7 @@ export const developerRouter = t.router({
             id: opts.input.appId,
           },
           data: {
-            name: opts.input.name,
+            name: opts.input.name ?? undefined,
             icon: opts.input.icon,
             description: opts.input.description,
           },
