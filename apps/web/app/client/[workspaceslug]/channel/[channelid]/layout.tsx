@@ -931,11 +931,13 @@ function MeetingPanel({ workspaceslug }: { workspaceslug: string }) {
             <ScreenShareIcon />
           )}
         </Button>
-        <div className="bg-border w-[1px] rounded-lg h-[20px]" />
+        <div className="h-[20px] w-[1px] rounded-lg bg-border" />
         <Button
           variant={"ghost"}
           size="icon"
-          onClick={() => router.push("/client/" + workspaceslug + "/meetingfull")}
+          onClick={() =>
+            router.push("/client/" + workspaceslug + "/meetingfull")
+          }
         >
           <FullscreenIcon />
         </Button>

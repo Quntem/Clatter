@@ -56,12 +56,14 @@ function JoinInner({ code }: { code: string }) {
           {info.data && (
             <Button
               disabled={join.isPending}
-              onClick={() => join.mutateAsync({ code }).then(() => {
-                posthog.capture("invite_accept", {
-                  workspaceId: info.data.workspaceId,
-                  method: "DIRECT"
+              onClick={() =>
+                join.mutateAsync({ code }).then(() => {
+                  posthog.capture("invite_accept", {
+                    workspaceId: info.data.workspaceId,
+                    method: "DIRECT",
+                  })
                 })
-              })}
+              }
             >
               {info.data.alreadyMember ? "Open workspace" : "Join workspace"}
             </Button>

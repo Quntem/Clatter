@@ -9,7 +9,7 @@ import "./workspace-theme.css"
 import { ClientSplash } from "@/components/client/SplashScreen"
 import { LiveKitRoom, RoomAudioRenderer } from "@livekit/components-react"
 import { useIsMobile } from "@workspace/ui/hooks/use-mobile"
-import '@livekit/components-styles';
+import "@livekit/components-styles"
 
 export default function ClientLayout({
   children,

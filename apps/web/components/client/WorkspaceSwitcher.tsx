@@ -164,15 +164,17 @@ export function CreateWorkspaceDialog({
                     <DropdownMenuSubContent>
                       <DropdownMenuItem
                         onClick={() => {
-                          actionInvite.mutateAsync({
-                            action: "ACCEPT",
-                            inviteId: item.id,
-                          }).then(() => {
-                            posthog.capture("invite_accept", {
-                              workspaceId: item.workspaceId,
-                              method: "DIRECT"
+                          actionInvite
+                            .mutateAsync({
+                              action: "ACCEPT",
+                              inviteId: item.id,
                             })
-                          })
+                            .then(() => {
+                              posthog.capture("invite_accept", {
+                                workspaceId: item.workspaceId,
+                                method: "DIRECT",
+                              })
+                            })
                         }}
                       >
                         <CheckIcon /> Accept

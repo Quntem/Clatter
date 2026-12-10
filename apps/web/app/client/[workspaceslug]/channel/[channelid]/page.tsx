@@ -599,7 +599,7 @@ export default function ({
         setMentionQuery(null)
         posthog.capture("message.send", {
           channelId: channelid,
-          workspaceId: workspace.data?.id
+          workspaceId: workspace.data?.id,
         })
       })
   }

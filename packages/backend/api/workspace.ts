@@ -709,7 +709,7 @@ export const workspaceRouter = t.router({
       return {
         name: link.workspace.name,
         alreadyMember: !!existing && !existing.deactivated,
-        workspaceId: link.workspaceId
+        workspaceId: link.workspaceId,
       }
     }),
 

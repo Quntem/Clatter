@@ -18,8 +18,8 @@ import {
 } from "@workspace/ui/components/item"
 import { Separator } from "@workspace/ui/components/separator"
 import {
-    CameraIcon,
-    CameraOffIcon,
+  CameraIcon,
+  CameraOffIcon,
   FileIcon,
   HandshakeIcon,
   HashIcon,
@@ -40,7 +40,17 @@ import { usePageTitle } from "@/lib/pageTitle"
 import { useIsMobile } from "@workspace/ui/hooks/use-mobile"
 import { CreateDocumentDialog } from "@/createDocumentDialog"
 import { useRouter } from "next/navigation"
-import { GridLayout, TrackLoop, useConnectionState, useRoomContext, useRoomInfo, useTrackRefContext, useTracks, useTrackToggle, VideoTrack } from "@livekit/components-react"
+import {
+  GridLayout,
+  TrackLoop,
+  useConnectionState,
+  useRoomContext,
+  useRoomInfo,
+  useTrackRefContext,
+  useTracks,
+  useTrackToggle,
+  VideoTrack,
+} from "@livekit/components-react"
 import { Track } from "livekit-client"
 
 export default function ({
@@ -55,7 +65,7 @@ export default function ({
   const router = useRouter()
   return (
     <div className="flex h-full w-full flex-col">
-        <MeetingPanel workspaceslug={workspaceslug} />
+      <MeetingPanel workspaceslug={workspaceslug} />
     </div>
   )
 }
@@ -79,57 +89,63 @@ function MeetingPanel({ workspaceslug }: { workspaceslug: string }) {
   })
   return (
     <>
-        <div className="flex h-12.5 w-full flex-row items-center border-b px-2 shrink-0">
-            <Button variant={"ghost"}>
-                <VideoIcon />
-                Meeting
-            </Button>
-            <div className="flex-1" />
-            <div className="flex flex-row items-center gap-1">
-                <Button
-                    variant={micToggle.enabled ? "default" : "ghost"}
-                    size="icon"
-                    onClick={() => micToggle.toggle()}
-                >
-                    {micToggle.enabled ? <MicIcon /> : <MicOffIcon />}
-                </Button>
-                <Button
-                    variant={cameraToggle.enabled ? "default" : "ghost"}
-                    size="icon"
-                    onClick={() => cameraToggle.toggle()}
-                >
-                    {cameraToggle.enabled ? <CameraIcon /> : <CameraOffIcon />}
-                </Button>
-                <Button
-                    variant={screenshareToggle.enabled ? "default" : "ghost"}
-                    size="icon"
-                    onClick={() => screenshareToggle.toggle()}
-                >
-                    {screenshareToggle.enabled ? (
-                        <ScreenShareOffIcon />
-                    ) : (
-                        <ScreenShareIcon />
-                    )}
-                </Button>
-                <Button
-                    variant={"destructive"}
-                    onClick={() => {
-                        lkroom.disconnect().then(() => {
-                           router.push("/client/" + workspaceslug + "/channel/" + lkroom.name.replaceAll("clatter_meeting_channel_", "")) 
-                        })
-                    }}
-                >
-                    <PhoneOffIcon />Leave
-                </Button>
-            </div>
+      <div className="flex h-12.5 w-full shrink-0 flex-row items-center border-b px-2">
+        <Button variant={"ghost"}>
+          <VideoIcon />
+          Meeting
+        </Button>
+        <div className="flex-1" />
+        <div className="flex flex-row items-center gap-1">
+          <Button
+            variant={micToggle.enabled ? "default" : "ghost"}
+            size="icon"
+            onClick={() => micToggle.toggle()}
+          >
+            {micToggle.enabled ? <MicIcon /> : <MicOffIcon />}
+          </Button>
+          <Button
+            variant={cameraToggle.enabled ? "default" : "ghost"}
+            size="icon"
+            onClick={() => cameraToggle.toggle()}
+          >
+            {cameraToggle.enabled ? <CameraIcon /> : <CameraOffIcon />}
+          </Button>
+          <Button
+            variant={screenshareToggle.enabled ? "default" : "ghost"}
+            size="icon"
+            onClick={() => screenshareToggle.toggle()}
+          >
+            {screenshareToggle.enabled ? (
+              <ScreenShareOffIcon />
+            ) : (
+              <ScreenShareIcon />
+            )}
+          </Button>
+          <Button
+            variant={"destructive"}
+            onClick={() => {
+              lkroom.disconnect().then(() => {
+                router.push(
+                  "/client/" +
+                    workspaceslug +
+                    "/channel/" +
+                    lkroom.name.replaceAll("clatter_meeting_channel_", "")
+                )
+              })
+            }}
+          >
+            <PhoneOffIcon />
+            Leave
+          </Button>
         </div>
-        <div className="box-border w-full h-full">
-            <div className="flex flex-row items-center justify-center gap-4 h-full p-4">
-                <GridLayout tracks={tracks} className="h-full gap-4! p-4">
-                    <ParticipentCard workspaceslug={workspaceslug} />
-                </GridLayout>
-            </div>
+      </div>
+      <div className="box-border h-full w-full">
+        <div className="flex h-full flex-row items-center justify-center gap-4 p-4">
+          <GridLayout tracks={tracks} className="h-full gap-4! p-4">
+            <ParticipentCard workspaceslug={workspaceslug} />
+          </GridLayout>
         </div>
+      </div>
     </>
   )
 }
@@ -142,7 +158,7 @@ function ParticipentCard({ workspaceslug }: { workspaceslug: string }) {
   )
   return (
     <div
-      className={`relative flex flex-row items-center justify-center overflow-hidden rounded-md border h-full ${track.publication?.isMuted || !track.publication ? "bg-muted" : "bg-black"}`}
+      className={`relative flex h-full flex-row items-center justify-center overflow-hidden rounded-md border ${track.publication?.isMuted || !track.publication ? "bg-muted" : "bg-black"}`}
     >
       {!(track.publication?.isMuted || !track.publication) ? (
         <VideoTrack
