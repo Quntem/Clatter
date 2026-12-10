@@ -61,9 +61,13 @@ type Authed = Awaited<ReturnType<typeof authenticate>>
 
 const RATE_LIMITS = {
   me: 300,
+  getChannel: 300,
+  getMessage: 300,
   listChannels: 120,
+  listMembers: 120,
   listMessages: 120,
   sendMessage: 60,
+  deleteMessage: 60,
   other: 120,
 } as const
 type RateLimitKey = keyof typeof RATE_LIMITS
@@ -72,11 +76,19 @@ function endpointOf(method: string | undefined, parts: string[]): RateLimitKey {
   if (method === "GET" && parts.length === 1 && parts[0] === "me") {
     return "me"
   }
+  if (method === "GET" && parts.length === 1 && parts[0] === "members") {
+    return "listMembers"
+  }
   if (parts[0] === "channels") {
     if (method === "GET" && parts.length === 1) return "listChannels"
+    if (method === "GET" && parts.length === 2) return "getChannel"
     if (parts.length === 3 && parts[2] === "messages") {
       if (method === "GET") return "listMessages"
       if (method === "POST") return "sendMessage"
+    }
+    if (parts.length === 4 && parts[2] === "messages") {
+      if (method === "GET") return "getMessage"
+      if (method === "DELETE") return "deleteMessage"
     }
   }
   return "other"
@@ -126,6 +138,17 @@ const channelAccess = (a: Authed) => ({
     },
   ],
 })
+
+const channelSelect = {
+  id: true,
+  name: true,
+  visibility: true,
+  parentChannelId: true,
+} as const
+
+function pageLimit(url: URL) {
+  return Math.min(Math.max(Number(url.searchParams.get("limit")) || 50, 1), 100)
+}
 
 async function getChannel(a: Authed, channelId: string) {
   const channel = await prisma.channel.findFirst({
@@ -202,29 +225,97 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     })
   }
 
+  // GET /api/v1/members
+  if (req.method === "GET" && parts.length === 1 && parts[0] === "members") {
+    const after = url.searchParams.get("after")
+    const rows = await prisma.workspaceMembership.findMany({
+      where: {
+        workspaceId: a.app.workspaceId,
+        deactivated: false,
+      },
+      select: {
+        id: true,
+        name: true,
+        appId: true,
+      },
+      orderBy: [{ name: "asc" }, { id: "asc" }],
+      take: pageLimit(url),
+      ...(after ? { cursor: { id: after }, skip: 1 } : {}),
+    })
+    return send(res, 200, {
+      members: rows.map((m) => ({
+        id: m.id,
+        name: m.name,
+        isApp: m.appId !== null,
+      })),
+    })
+  }
+
   if (parts[0] === "channels") {
     if (req.method === "GET" && parts.length === 1) {
       const channels = await prisma.channel.findMany({
         where: channelAccess(a),
-        select: {
-          id: true,
-          name: true,
-          visibility: true,
-          parentChannelId: true,
-        },
+        select: channelSelect,
         orderBy: { name: "asc" },
       })
       return send(res, 200, { channels })
+    }
+
+    // GET /api/v1/channels/{channelId}
+    if (req.method === "GET" && parts.length === 2) {
+      const channel = await prisma.channel.findFirst({
+        where: {
+          id: parts[1]!,
+          ...channelAccess(a),
+        },
+        select: channelSelect,
+      })
+      if (!channel) {
+        throw new HttpError(404, "Channel not found")
+      }
+      return send(res, 200, { channel })
+    }
+
+    if (parts.length === 4 && parts[2] === "messages") {
+      const channel = await getChannel(a, parts[1]!)
+      const message = await prisma.message.findFirst({
+        where: {
+          id: parts[3]!,
+          channelId: channel.id,
+        },
+        include: {
+          sentBy: true,
+        },
+      })
+      if (!message) {
+        throw new HttpError(404, "Message not found")
+      }
+
+      // GET /api/v1/channels/{channelId}/messages/{messageId}
+      if (req.method === "GET") {
+        return send(res, 200, { message: publicMessage(message) })
+      }
+
+      // DELETE /api/v1/channels/{channelId}/messages/{messageId}
+      if (req.method === "DELETE") {
+        if (message.sentById !== a.membership.id) {
+          throw new HttpError(403, "You can only delete messages your app sent")
+        }
+        await prisma.message.delete({ where: { id: message.id } })
+        ee.emit("channel.event", {
+          type: "delete",
+          channelId: channel.id,
+          messageIds: [message.id],
+        } satisfies ChannelEvent)
+        return send(res, 200, { deletedId: message.id })
+      }
     }
 
     if (parts.length === 3 && parts[2] === "messages") {
       const channel = await getChannel(a, parts[1]!)
 
       if (req.method === "GET") {
-        const limit = Math.min(
-          Math.max(Number(url.searchParams.get("limit")) || 50, 1),
-          100
-        )
+        const limit = pageLimit(url)
         const before = url.searchParams.get("before")
         const rows = await prisma.message.findMany({
           where: {

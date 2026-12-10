@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 }
 
 type Endpoint = {
-  method: "GET" | "POST"
+  method: "GET" | "POST" | "DELETE"
   path: string
   summary: string
   params?: [name: string, description: string][]
@@ -35,6 +35,26 @@ const endpoints: Endpoint[] = [
   },
   {
     method: "GET",
+    path: "/members",
+    summary:
+      "Lists members of your app's workspace. Sorted alphabetically by name.",
+    limit: 120,
+    params: [
+      ["limit", "(Optional) 1-100 members range (default 50)"],
+      ["after", "(Optional) A member ID. Responds with members after it."],
+    ],
+    response: `{
+  "members": [
+    {
+      "id": string,
+      "name": string,
+      "isApp": boolean
+    }
+  ]
+}`,
+  },
+  {
+    method: "GET",
     path: "/channels",
     summary: "Lists all the channels your app can access.",
     limit: 120,
@@ -47,6 +67,20 @@ const endpoints: Endpoint[] = [
       "parentChannelId": string | null
     }
   ]
+}`,
+  },
+  {
+    method: "GET",
+    path: "/channels/{channelId}",
+    summary: "Returns a single channel your app can access.",
+    limit: 300,
+    response: `{
+  "channel": {
+    "id": string,
+    "name": string,
+    "visibility": "PUBLIC" | "PRIVATE | "DIRECT",
+    "parentChannelId": string | null
+  }
 }`,
   },
   {
@@ -78,6 +112,27 @@ const endpoints: Endpoint[] = [
 }`,
   },
   {
+    method: "GET",
+    path: "/channels/{channelId}/messages/{messageId}",
+    summary: "Returns a single message.",
+    limit: 300,
+    response: `{
+  "message": {
+    "id": string,
+    "channelId": string,
+    "text": string,
+    "inReplyToId": string | null,
+    "createdAt": string, // ISO 8601
+    "updatedAt": string, // ISO 8601
+    "sender": {
+      "id": string,
+      "name": string,
+      "isApp": boolean
+    }
+  }
+}`,
+  },
+  {
     method: "POST",
     path: "/channels/{channelId}/messages",
     summary:
@@ -102,6 +157,15 @@ const endpoints: Endpoint[] = [
       "isApp": boolean
     }
   }
+}`,
+  },
+  {
+    method: "DELETE",
+    path: "/channels/{channelId}/messages/{messageId}",
+    summary: "Deletes a message. Limited to messages created by the app.",
+    limit: 60,
+    response: `{
+  "deleteId": string
 }`,
   },
 ]
@@ -162,7 +226,8 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
             <code>401</code> invalid app credentials
           </li>
           <li>
-            <code>403</code> app is deactivated
+            <code>403</code> app is deactivated, or tried to delete a message
+            your app didn't send
           </li>
           <li>
             <code>404</code> not found, or the channel isn't visible to your app
