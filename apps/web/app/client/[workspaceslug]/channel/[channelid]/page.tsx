@@ -81,6 +81,7 @@ import {
 import { Channel } from "@workspace/backend/generated/prisma/client"
 import { MessageMarkdown } from "@/components/client/MessageMarkdown"
 import posthog from "posthog-js"
+import { capture } from "@/components/client/posthog"
 
 export default function ({
   params,
@@ -597,7 +598,7 @@ export default function ({
         setReplyingTo(null)
         setPendingMentions([])
         setMentionQuery(null)
-        posthog.capture("message.send", {
+        capture("message.send", {
           channelId: channelid,
           workspaceId: workspace.data?.id,
         })

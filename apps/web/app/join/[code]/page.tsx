@@ -1,5 +1,6 @@
 "use client"
 
+import { capture } from "@/components/client/posthog"
 import { AuthProvider } from "@/lib/auth"
 import { trpc } from "@/lib/trpc"
 import { Button } from "@workspace/ui/components/button"
@@ -58,7 +59,7 @@ function JoinInner({ code }: { code: string }) {
               disabled={join.isPending}
               onClick={() =>
                 join.mutateAsync({ code }).then(() => {
-                  posthog.capture("invite_accept", {
+                  capture("invite_accept", {
                     workspaceId: info.data.workspaceId,
                     method: "DIRECT",
                   })
