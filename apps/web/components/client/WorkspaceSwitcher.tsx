@@ -46,6 +46,7 @@ import {
 import { useReadyNavigation } from "@/lib/queries"
 import { LIMITS } from "@workspace/backend/limits"
 import { WorkspaceIcon } from "./WorkspaceIcon"
+import posthog from "posthog-js"
 
 export function WorkspaceSwitcherSidebar() {
   const workspaces = trpc.workspace.list.useQuery()
@@ -163,9 +164,14 @@ export function CreateWorkspaceDialog({
                     <DropdownMenuSubContent>
                       <DropdownMenuItem
                         onClick={() => {
-                          actionInvite.mutate({
+                          actionInvite.mutateAsync({
                             action: "ACCEPT",
                             inviteId: item.id,
+                          }).then(() => {
+                            posthog.capture("invite_accept", {
+                              workspaceId: item.workspaceId,
+                              method: "DIRECT"
+                            })
                           })
                         }}
                       >

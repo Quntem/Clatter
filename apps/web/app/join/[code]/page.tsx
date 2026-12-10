@@ -12,6 +12,7 @@ import {
 } from "@workspace/ui/components/empty"
 import { Link, ShieldX } from "lucide-react"
 import { useRouter } from "next/navigation"
+import posthog from "posthog-js"
 import { use } from "react"
 
 export default function JoinPage({
@@ -55,7 +56,12 @@ function JoinInner({ code }: { code: string }) {
           {info.data && (
             <Button
               disabled={join.isPending}
-              onClick={() => join.mutate({ code })}
+              onClick={() => join.mutateAsync({ code }).then(() => {
+                posthog.capture("invite_accept", {
+                  workspaceId: info.data.workspaceId,
+                  method: "DIRECT"
+                })
+              })}
             >
               {info.data.alreadyMember ? "Open workspace" : "Join workspace"}
             </Button>
