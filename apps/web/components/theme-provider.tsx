@@ -15,7 +15,11 @@ function ThemeProvider({
       defaultTheme="system"
       enableSystem
       disableTransitionOnChange
-      forcedTheme={usePathname() === "/docs" || usePathname().startsWith("/docs/") ? "light" : undefined}
+      forcedTheme={
+        usePathname() === "/docs" || usePathname().startsWith("/docs/")
+          ? "light"
+          : undefined
+      }
       {...props}
     >
       <ThemeHotkey />

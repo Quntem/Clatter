@@ -13,6 +13,7 @@ type Endpoint = {
   summary: string
   params?: [name: string, description: string][]
   request?: string
+  limit: number
   response: string
 }
 
@@ -21,6 +22,7 @@ const endpoints: Endpoint[] = [
     method: "GET",
     path: "/me",
     summary: "Returns information about the app you are authenticated as.",
+    limit: 300,
     response: `{
   "app": {
     "id": string,
@@ -35,6 +37,7 @@ const endpoints: Endpoint[] = [
     method: "GET",
     path: "/channels",
     summary: "Lists all the channels your app can access.",
+    limit: 120,
     response: `{
   "channels": [
     {
@@ -49,14 +52,13 @@ const endpoints: Endpoint[] = [
   {
     method: "GET",
     path: "/channels/{channelId}/messages",
-    summary: "Lists messages in a specific channel, in chronological order.",
+    summary:
+      "Lists messages in a specific channel, in reverse chronological order.",
     params: [
       ["limit", "(Optional) 1-100 messages range (default 50)"],
-      [
-        "before",
-        "(Optional) Should be a message ID, returns messages older than it.",
-      ],
+      ["before", "(Optional) A message ID, returns messages older than it."],
     ],
+    limit: 120,
     response: `{
   "messages": [
     {
@@ -85,6 +87,7 @@ const endpoints: Endpoint[] = [
       ["inReplyToId", "(Optional) ID of a message in the same channel."],
     ],
     request: `{ "text": "My app message" }`,
+    limit: 60,
     response: `{
   "message": {
     "id": string,
@@ -139,8 +142,8 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
         <Code>{`curl ${process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "")}/api/v1/me \\
   -H "Authorization: Bearer <appId>:<appSecret>"`}</Code>
         <p>
-          Keep your secret private. Apps are limited to 120 requests per minute,
-          and request bodies to 200 KB. Watch your limits!
+          Keep your secret private. Request bodies are limited to 200 KB. Watch
+          your limits!
         </p>
       </section>
 
@@ -188,6 +191,7 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
               {e.path}
             </h3>
             <p>{e.summary}</p>
+            <p className="text-sm opacity-70">{e.limit}/min requests</p>
             {e.params && (
               <ul className="list-disc pl-6">
                 {e.params.map(([name, description]) => (

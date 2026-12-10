@@ -59,15 +59,37 @@ async function authenticate(req: IncomingMessage) {
 }
 type Authed = Awaited<ReturnType<typeof authenticate>>
 
+const RATE_LIMITS = {
+  me: 300,
+  listChannels: 120,
+  listMessages: 120,
+  sendMessage: 60,
+  other: 120,
+} as const
+type RateLimitKey = keyof typeof RATE_LIMITS
+
+function endpointOf(method: string | undefined, parts: string[]): RateLimitKey {
+  if (method === "GET" && parts.length === 1 && parts[0] === "me") {
+    return "me"
+  }
+  if (parts[0] === "channels") {
+    if (method === "GET" && parts.length === 1) return "listChannels"
+    if (parts.length === 3 && parts[2] === "messages") {
+      if (method === "GET") return "listMessages"
+      if (method === "POST") return "sendMessage"
+    }
+  }
+  return "other"
+}
+
 const hits = new Map<string, { count: number; resetAt: number }>()
-function rateLimit(appId: string) {
-  const now = Date.now()
-  const entry = hits.get(appId)
-  if (!entry || entry.resetAt < now) {
-    hits.set(appId, { count: 1, resetAt: now + 60000 })
+function rateLimit(appId: string, endpoint: RateLimitKey) {
+  const entry = hits.get(`${appId}:${endpoint}`)
+  if (!entry || entry.resetAt < Date.now()) {
+    hits.set(`${appId}:${endpoint}`, { count: 1, resetAt: Date.now() + 60000 })
     return
   }
-  if (++entry.count > 120) {
+  if (++entry.count > RATE_LIMITS[endpoint]) {
     throw new HttpError(429, "Rate limit exceeded")
   }
 }
@@ -165,7 +187,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     .filter(Boolean)
 
   const a = await authenticate(req)
-  rateLimit(a.app.id)
+  rateLimit(a.app.id, endpointOf(req.method, parts))
 
   // GET /api/v1/me
   if (req.method === "GET" && parts.length === 1 && parts[0] === "me") {
@@ -220,7 +242,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
           ...(before ? { cursor: { id: before }, skip: 1 } : {}),
           include: { sentBy: true },
         })
-        return send(res, 200, { messages: rows.reverse().map(publicMessage) })
+        return send(res, 200, { messages: rows.map(publicMessage) })
       }
 
       if (req.method === "POST") {
