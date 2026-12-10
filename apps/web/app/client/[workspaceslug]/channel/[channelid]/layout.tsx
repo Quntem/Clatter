@@ -58,6 +58,7 @@ import {
   EyeIcon,
   FileIcon,
   FingerprintIcon,
+  FullscreenIcon,
   HandshakeIcon,
   Hash,
   HashIcon,
@@ -891,6 +892,7 @@ function MeetingPanel({ workspaceslug }: { workspaceslug: string }) {
   const screenshareToggle = useTrackToggle({
     source: Track.Source.ScreenShare,
   })
+  const router = useRouter()
   return (
     <div className="box-border w-full border-b p-4">
       {/* <CarouselLayout tracks={tracks} className="h-full min-h-0">
@@ -928,6 +930,14 @@ function MeetingPanel({ workspaceslug }: { workspaceslug: string }) {
           ) : (
             <ScreenShareIcon />
           )}
+        </Button>
+        <div className="bg-border w-[1px] rounded-lg h-[20px]" />
+        <Button
+          variant={"ghost"}
+          size="icon"
+          onClick={() => router.push("/client/" + workspaceslug + "/meetingfull")}
+        >
+          <FullscreenIcon />
         </Button>
       </div>
     </div>
