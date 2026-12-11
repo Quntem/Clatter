@@ -63,11 +63,17 @@ export default function DeveloperAppPage({
           <div className="flex flex-row gap-4">
             <Field>
               <FieldTitle>App Name</FieldTitle>
-              <Input value={name ?? ""} onChange={(ev) => setName(ev.target.value)} />
+              <Input
+                value={name ?? ""}
+                onChange={(ev) => setName(ev.target.value)}
+              />
             </Field>
             <Field>
               <FieldTitle>App Icon</FieldTitle>
-              <Input value={icon ?? ""} onChange={(ev) => setIcon(ev.target.value)} />
+              <Input
+                value={icon ?? ""}
+                onChange={(ev) => setIcon(ev.target.value)}
+              />
             </Field>
           </div>
           <Field>

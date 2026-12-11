@@ -22,10 +22,7 @@ import { PlusIcon, Trash2Icon } from "lucide-react"
 import { Usable, use, useState } from "react"
 
 type WebhookType =
-  | "app.mention"
-  | "app.directmessage"
-  | "app.message.reply"
-  | "message.action"
+  "app.mention" | "app.directmessage" | "app.message.reply" | "message.action"
 
 export default function DeveloperAppWebhooksPage({
   params,
@@ -126,9 +123,13 @@ export default function DeveloperAppWebhooksPage({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="app.mention">App mentioned</SelectItem>
-                <SelectItem value="app.directmessage">Direct message</SelectItem>
+                <SelectItem value="app.directmessage">
+                  Direct message
+                </SelectItem>
                 <SelectItem value="app.message.reply">Message reply</SelectItem>
-                <SelectItem value="message.action">Message button action</SelectItem>
+                <SelectItem value="message.action">
+                  Message button action
+                </SelectItem>
               </SelectContent>
             </Select>
           </Field>

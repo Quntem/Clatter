@@ -91,7 +91,10 @@ export default function AdminHome({
           </TableHeader>
           <TableBody>
             {workspace.data?.channels
-              .filter((item) => item.visibility !== "DIRECT" && item.visibility !== "APP")
+              .filter(
+                (item) =>
+                  item.visibility !== "DIRECT" && item.visibility !== "APP"
+              )
               .map((item) => {
                 return (
                   <TableRow key={item.id}>

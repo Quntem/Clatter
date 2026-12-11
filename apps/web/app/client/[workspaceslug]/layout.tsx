@@ -491,7 +491,8 @@ export function WorkspaceSidebar({
               {workspace.data?.channels
                 .filter(
                   (channel) =>
-                    channel.visibility !== "DIRECT" && channel.visibility !== "APP" &&
+                    channel.visibility !== "DIRECT" &&
+                    channel.visibility !== "APP" &&
                     channel.parentChannelId == null
                 )
                 .map((channel) => {

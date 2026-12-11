@@ -97,11 +97,15 @@ export async function dispatchAppWebhooks({
 
     for (const webhook of member.membership.app?.webhooks ?? []) {
       if (
-        typeof webhook !== "object" || webhook === null ||
-        !("type" in webhook) || !("url" in webhook) ||
-        typeof webhook.type !== "string" || typeof webhook.url !== "string" ||
+        typeof webhook !== "object" ||
+        webhook === null ||
+        !("type" in webhook) ||
+        !("url" in webhook) ||
+        typeof webhook.type !== "string" ||
+        typeof webhook.url !== "string" ||
         !eventTypes.has(webhook.type)
-      ) continue
+      )
+        continue
 
       deliveries.push(
         fetch(webhook.url, {
@@ -402,6 +406,124 @@ export const channelsRouter = t.router({
       const hasMoreMessages = channel.messages.length > 50
       const messages = channel.messages.slice(0, 50).reverse()
       return { ...channel, messages, hasMoreMessages }
+    }),
+
+  messagesBefore: authProcedure
+    .input(z.object({ channelId: z.string(), beforeId: z.string() }))
+    .query(async (opts) => {
+      const channel = await prisma.channel.findUnique({
+        where: {
+          id: opts.input.channelId,
+        },
+        select: {
+          workspaceId: true,
+          visibility: true,
+          members: {
+            select: {
+              userId: true,
+            },
+          },
+        },
+      })
+      if (!channel) {
+        throw new TRPCError({ message: "Channel not found", code: "NOT_FOUND" })
+      }
+
+      const membership = await prisma.workspaceMembership.findFirst({
+        where: {
+          workspaceId: channel.workspaceId,
+          userId: opts.ctx.user.id,
+          deactivated: false,
+        },
+      })
+
+      const connectedWorkspaceAccess =
+        channel.visibility === ChannelVisibility.PUBLIC
+          ? await prisma.externalChannelConnection.findFirst({
+              where: {
+                channelId: opts.input.channelId,
+                accepted: true,
+                workspace: {
+                  memberships: {
+                    some: {
+                      userId: opts.ctx.user.id,
+                      deactivated: false,
+                    },
+                  },
+                },
+              },
+            })
+          : null
+
+      if (!membership && !connectedWorkspaceAccess) {
+        throw new TRPCError({ message: "Unauthorized", code: "UNAUTHORIZED" })
+      }
+      if (
+        channel.visibility !== ChannelVisibility.PUBLIC &&
+        membership &&
+        !channel.members.some((member) => member.userId === membership.id)
+      ) {
+        throw new TRPCError({
+          message: "You are not a member of this private channel",
+          code: "FORBIDDEN",
+        })
+      }
+
+      const before = await prisma.message.findFirst({
+        where: {
+          id: opts.input.beforeId,
+          channelId: opts.input.channelId,
+        },
+        select: {
+          id: true,
+          createdAt: true,
+        },
+      })
+      if (!before) {
+        throw new TRPCError({ message: "Message not found", code: "NOT_FOUND" })
+      }
+
+      const rows = await prisma.message.findMany({
+        where: {
+          channelId: opts.input.channelId,
+          OR: [
+            {
+              createdAt: {
+                lt: before.createdAt,
+              },
+            },
+            {
+              createdAt: before.createdAt,
+              id: {
+                lt: before.id,
+              },
+            },
+          ],
+        },
+        orderBy: [
+          {
+            createdAt: "desc",
+          },
+          {
+            id: "desc",
+          },
+        ],
+        take: 51,
+        include: {
+          sentBy: true,
+          inReplyTo: replyPreview,
+          _count: {
+            select: {
+              replies: true,
+            },
+          },
+        },
+      })
+
+      return {
+        messages: rows.slice(0, 50).reverse(),
+        hasMore: rows.length > 50,
+      }
     }),
 
   markRead: authProcedure
@@ -756,10 +878,10 @@ export const channelsRouter = t.router({
               membership: {
                 include: {
                   user: true,
-                  app: true
-                }
-              }
-            }
+                  app: true,
+                },
+              },
+            },
           },
         },
       })
@@ -941,10 +1063,12 @@ export const channelsRouter = t.router({
       }
 
       const blocks = (message.content as { blocks?: unknown[] } | null)?.blocks
-      const block = blocks?.[input.blockIndex] as {
-        type?: unknown
-        content?: { buttons?: unknown[] }
-      } | undefined
+      const block = blocks?.[input.blockIndex] as
+        | {
+            type?: unknown
+            content?: { buttons?: unknown[] }
+          }
+        | undefined
       const button = block?.content?.buttons?.find((item) => {
         if (typeof item !== "object" || item === null || !("id" in item)) {
           return false
@@ -996,7 +1120,9 @@ export const channelsRouter = t.router({
         if (result.status === "rejected") {
           console.error("App webhook delivery failed:", result.reason)
         } else if (!result.value.ok) {
-          console.error(`App webhook delivery failed: HTTP ${result.value.status}`)
+          console.error(
+            `App webhook delivery failed: HTTP ${result.value.status}`
+          )
         }
       }
       return { delivered: deliveries.length }
@@ -1475,13 +1601,15 @@ export const channelsRouter = t.router({
 
   createOrGetDirectMessage: authProcedure
     .input(
-      z.object({
-        userId: z.string().optional(),
-        appId: z.string().optional(),
-        workspaceId: z.string(),
-      }).refine((input) => Boolean(input.userId) !== Boolean(input.appId), {
-        message: "Provide either a userId or appId",
-      })
+      z
+        .object({
+          userId: z.string().optional(),
+          appId: z.string().optional(),
+          workspaceId: z.string(),
+        })
+        .refine((input) => Boolean(input.userId) !== Boolean(input.appId), {
+          message: "Provide either a userId or appId",
+        })
     )
     .mutation(async (opts) => {
       const currentUserId = opts.ctx.user.id

@@ -7,7 +7,13 @@ import { DocumentVisibility, type Prisma } from "../generated/prisma/client"
 
 export const documentRouter = t.router({
   create: authProcedure
-    .input(z.object({ workspaceId: z.string(), name: z.string(), visibility: z.enum(DocumentVisibility).default("PUBLIC") }))
+    .input(
+      z.object({
+        workspaceId: z.string(),
+        name: z.string(),
+        visibility: z.enum(DocumentVisibility).default("PUBLIC"),
+      })
+    )
     .mutation(async (opts) => {
       const workspace = await prisma.workspace.findUnique({
         where: {
@@ -48,21 +54,21 @@ export const documentRouter = t.router({
         include: {
           accesses: {
             include: {
-              user: true
-            }
-          }
-        }
+              user: true,
+            },
+          },
+        },
       })
 
       if (opts.input.visibility == "PRIVATE") {
         const newMembership = await prisma.documentAccess.create({
           data: {
             documentId: document.id,
-            userId: membership.id
+            userId: membership.id,
           },
           include: {
-            user: true
-          }
+            user: true,
+          },
         })
         document.accesses.push(newMembership)
       }
@@ -109,9 +115,9 @@ export const documentRouter = t.router({
           channel: true,
           accesses: {
             include: {
-              user: true
-            }
-          }
+              user: true,
+            },
+          },
         },
       })
 
@@ -219,7 +225,7 @@ export const documentRouter = t.router({
       const document = await prisma.document.findFirst({
         where: { id: opts.input.documentId, workspaceId: workspace.id },
       })
-      
+
       if (!document) {
         throw new TRPCError({
           message: "Document not found",
@@ -262,11 +268,13 @@ export const documentRouter = t.router({
     }),
 
   addAccess: authProcedure
-    .input(z.object({
-      workspaceId: z.string(),
-      documentId: z.string(),
-      userId: z.string()
-    }))
+    .input(
+      z.object({
+        workspaceId: z.string(),
+        documentId: z.string(),
+        userId: z.string(),
+      })
+    )
     .mutation(async (opts) => {
       const workspace = await prisma.workspace.findUnique({
         where: {
@@ -297,8 +305,8 @@ export const documentRouter = t.router({
 
       const targetMembership = await prisma.workspaceMembership.findUnique({
         where: {
-          id: opts.input.userId
-        }
+          id: opts.input.userId,
+        },
       })
 
       if (!targetMembership) {
@@ -316,17 +324,17 @@ export const documentRouter = t.router({
       }
 
       const document = await prisma.document.findFirst({
-        where: { 
-          id: opts.input.documentId, 
-          workspaceId: workspace.id 
+        where: {
+          id: opts.input.documentId,
+          workspaceId: workspace.id,
         },
         include: {
           accesses: {
             include: {
-              user: true
-            }
-          }
-        }
+              user: true,
+            },
+          },
+        },
       })
 
       const memberAccess = document?.accesses.find(
@@ -360,23 +368,25 @@ export const documentRouter = t.router({
           code: "UNAUTHORIZED",
         })
       }
-      
+
       const newAccess = await prisma.documentAccess.create({
         data: {
           documentId: opts.input.documentId,
-          userId: opts.input.userId
-        }
+          userId: opts.input.userId,
+        },
       })
 
       return newAccess
     }),
-  
+
   removeAccess: authProcedure
-    .input(z.object({
-      workspaceId: z.string(),
-      membershipId: z.string(),
-      documentId: z.string()
-    }))
+    .input(
+      z.object({
+        workspaceId: z.string(),
+        membershipId: z.string(),
+        documentId: z.string(),
+      })
+    )
     .mutation(async (opts) => {
       const workspace = await prisma.workspace.findUnique({
         where: {
@@ -406,17 +416,17 @@ export const documentRouter = t.router({
       }
 
       const document = await prisma.document.findFirst({
-        where: { 
-          id: opts.input.documentId, 
-          workspaceId: workspace.id 
+        where: {
+          id: opts.input.documentId,
+          workspaceId: workspace.id,
         },
         include: {
           accesses: {
             include: {
-              user: true
-            }
-          }
-        }
+              user: true,
+            },
+          },
+        },
       })
 
       if (!document) {
@@ -446,8 +456,8 @@ export const documentRouter = t.router({
 
       const targetAccess = await prisma.documentAccess.findUnique({
         where: {
-          id: opts.input.membershipId
-        }
+          id: opts.input.membershipId,
+        },
       })
 
       if (!targetAccess) {
@@ -459,10 +469,10 @@ export const documentRouter = t.router({
 
       const removeAccess = await prisma.documentAccess.delete({
         where: {
-          id: opts.input.membershipId
-        }
+          id: opts.input.membershipId,
+        },
       })
 
       return removeAccess
-    })
+    }),
 })

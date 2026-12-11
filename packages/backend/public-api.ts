@@ -202,14 +202,15 @@ function publicMessage(m: {
   }
 }
 
-const sendBody = z.object({
-  text: z.string().trim().min(1).max(LIMITS.messageText).optional(),
-  blocks: z.array(z.unknown()).max(LIMITS.messageBlocks).optional(),
-  inReplyToId: z.string().optional(),
-}).refine(
-  (body) => body.text !== undefined || body.blocks !== undefined,
-  { message: "Provide text or blocks" }
-)
+const sendBody = z
+  .object({
+    text: z.string().trim().min(1).max(LIMITS.messageText).optional(),
+    blocks: z.array(z.unknown()).max(LIMITS.messageBlocks).optional(),
+    inReplyToId: z.string().optional(),
+  })
+  .refine((body) => body.text !== undefined || body.blocks !== undefined, {
+    message: "Provide text or blocks",
+  })
 
 async function route(req: IncomingMessage, res: ServerResponse) {
   const url = new URL(req.url ?? "/", "http://localhost")

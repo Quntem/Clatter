@@ -91,7 +91,7 @@ export function CreateDocumentDialog({
                 createDocument.mutate({
                   name: documentName,
                   workspaceId: workspace.data.id,
-                  visibility: documentVisibility
+                  visibility: documentVisibility,
                 })
             }}
           >
