@@ -38,6 +38,66 @@ export const replyPreview = {
   },
 } as const
 
+async function assertChannelAccess(channelId: string, userId: string) {
+  const channel = await prisma.channel.findUnique({
+    where: {
+      id: channelId,
+    },
+    select: {
+      workspaceId: true,
+      visibility: true,
+      members: {
+        select: {
+          userId: true,
+        },
+      },
+    },
+  })
+  if (!channel) {
+    throw new TRPCError({ message: "Channel not found", code: "NOT_FOUND" })
+  }
+
+  const membership = await prisma.workspaceMembership.findFirst({
+    where: {
+      workspaceId: channel.workspaceId,
+      userId,
+      deactivated: false,
+    },
+  })
+
+  const connectedWorkspaceAccess =
+    channel.visibility === ChannelVisibility.PUBLIC
+      ? await prisma.externalChannelConnection.findFirst({
+          where: {
+            channelId,
+            accepted: true,
+            workspace: {
+              memberships: {
+                some: {
+                  userId,
+                  deactivated: false,
+                },
+              },
+            },
+          },
+        })
+      : null
+
+  if (!membership && !connectedWorkspaceAccess) {
+    throw new TRPCError({ message: "Unauthorized", code: "UNAUTHORIZED" })
+  }
+  if (
+    channel.visibility !== ChannelVisibility.PUBLIC &&
+    membership &&
+    !channel.members.some((member) => member.userId === membership.id)
+  ) {
+    throw new TRPCError({
+      message: "You are not a member of this private channel",
+      code: "FORBIDDEN",
+    })
+  }
+}
+
 export async function dispatchAppWebhooks({
   channelId,
   message,
@@ -411,63 +471,7 @@ export const channelsRouter = t.router({
   messagesBefore: authProcedure
     .input(z.object({ channelId: z.string(), beforeId: z.string() }))
     .query(async (opts) => {
-      const channel = await prisma.channel.findUnique({
-        where: {
-          id: opts.input.channelId,
-        },
-        select: {
-          workspaceId: true,
-          visibility: true,
-          members: {
-            select: {
-              userId: true,
-            },
-          },
-        },
-      })
-      if (!channel) {
-        throw new TRPCError({ message: "Channel not found", code: "NOT_FOUND" })
-      }
-
-      const membership = await prisma.workspaceMembership.findFirst({
-        where: {
-          workspaceId: channel.workspaceId,
-          userId: opts.ctx.user.id,
-          deactivated: false,
-        },
-      })
-
-      const connectedWorkspaceAccess =
-        channel.visibility === ChannelVisibility.PUBLIC
-          ? await prisma.externalChannelConnection.findFirst({
-              where: {
-                channelId: opts.input.channelId,
-                accepted: true,
-                workspace: {
-                  memberships: {
-                    some: {
-                      userId: opts.ctx.user.id,
-                      deactivated: false,
-                    },
-                  },
-                },
-              },
-            })
-          : null
-
-      if (!membership && !connectedWorkspaceAccess) {
-        throw new TRPCError({ message: "Unauthorized", code: "UNAUTHORIZED" })
-      }
-      if (
-        channel.visibility !== ChannelVisibility.PUBLIC &&
-        membership &&
-        !channel.members.some((member) => member.userId === membership.id)
-      ) {
-        throw new TRPCError({
-          message: "You are not a member of this private channel",
-          code: "FORBIDDEN",
-        })
-      }
+      await assertChannelAccess(opts.input.channelId, opts.ctx.user.id)
 
       const before = await prisma.message.findFirst({
         where: {
@@ -524,6 +528,49 @@ export const channelsRouter = t.router({
         messages: rows.slice(0, 50).reverse(),
         hasMore: rows.length > 50,
       }
+    }),
+
+  thread: authProcedure
+    .input(z.object({ channelId: z.string(), messageId: z.string() }))
+    .query(async (opts) => {
+      await assertChannelAccess(opts.input.channelId, opts.ctx.user.id)
+
+      const [root, replies] = await Promise.all([
+        prisma.message.findFirst({
+          where: {
+            id: opts.input.messageId,
+            channelId: opts.input.channelId,
+          },
+          include: {
+            sentBy: true,
+            inReplyTo: replyPreview,
+            _count: {
+              select: {
+                replies: true,
+              },
+            },
+          },
+        }),
+        prisma.message.findMany({
+          where: {
+            channelId: opts.input.channelId,
+            inReplyToId: opts.input.messageId,
+          },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+          take: 500,
+          include: {
+            sentBy: true,
+            inReplyTo: replyPreview,
+            _count: {
+              select: {
+                replies: true,
+              },
+            },
+          },
+        }),
+      ])
+
+      return { root, replies }
     }),
 
   markRead: authProcedure

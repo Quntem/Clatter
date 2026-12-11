@@ -483,6 +483,7 @@ export default function ({
     setOlderMessages((current) =>
       current.filter((item) => !removed.has(item.id)).map(detach)
     )
+    void utils.channel.thread.invalidate()
     setReplyingTo((current) =>
       current && removed.has(current.id) ? null : current
     )
@@ -505,6 +506,7 @@ export default function ({
     )
     setLiveMessages((current) => current.map(patch))
     setOlderMessages((current) => current.map(patch))
+    void utils.channel.thread.invalidate()
   }
   const toggleReactionMutation = trpc.channel.toggleReaction.useMutation({
     onSuccess: (res, vars) => applyReactions(vars.messageId, res.reactions),
@@ -686,12 +688,18 @@ export default function ({
       setPendingDelete([])
     },
   })
-  const threadRootMessage = messages.find(
-    (message) => message.id === replyMessageId
+  const thread = trpc.channel.thread.useQuery(
+    { channelId: channelid, messageId: replyMessageId! },
+    { enabled: repliesOpen && !!replyMessageId, staleTime: 30000 }
   )
-  const threadReplyMessages = messages.filter(
-    (message) => message.inReplyToId === replyMessageId
-  )
+  const threadRootMessage =
+    messages.find((message) => message.id === replyMessageId) ??
+    (thread.data?.root as MessageView | null | undefined) ??
+    undefined
+  const threadReplyMessages = sortMessages([
+    ...((thread.data?.replies ?? []) as MessageView[]),
+    ...messages.filter((message) => message.inReplyToId === replyMessageId),
+  ])
   return (
     <div className="flex h-full w-full flex-row">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -1201,6 +1209,11 @@ export default function ({
             </div>
             <Separator />
             <div className="min-h-0 flex-1 overflow-y-auto py-3">
+              {thread.isLoading && (
+                <div className="px-4 text-sm text-muted-foreground">
+                  Loading replies...
+                </div>
+              )}
               {threadReplyMessages.map((message, index) => (
                 <MessageItem
                   channel={channel.data!}

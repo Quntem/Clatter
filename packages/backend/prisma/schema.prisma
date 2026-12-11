@@ -253,6 +253,7 @@ model Message {
   sentBy      WorkspaceMembership @relation("MessageSentBy", fields: [sentById], references: [id], onDelete: Cascade)
 
   @@index([channelId, createdAt])
+  @@index([inReplyToId])
 }
 
 model Document {
