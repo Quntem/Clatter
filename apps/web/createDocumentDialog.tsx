@@ -38,7 +38,7 @@ export function CreateDocumentDialog({
   parentChannelId?: string
 }) {
   const [documentName, setDocumentName] = useState("")
-  const [channelVisibility, setChannelVisibility] = useState<
+  const [documentVisibility, setDocumentVisibility] = useState<
     "PUBLIC" | "PRIVATE" | null
   >(null)
   const createDocument = trpc.document.create.useMutation({
@@ -62,11 +62,11 @@ export function CreateDocumentDialog({
             maxLength={LIMITS.channelName}
           />
         </Field>
-        {/* <Field>
+        <Field>
           <FieldTitle>Visibility</FieldTitle>
           <Select
-            value={channelVisibility}
-            onValueChange={setChannelVisibility}
+            value={documentVisibility}
+            onValueChange={setDocumentVisibility}
           >
             <SelectTrigger>
               <SelectValue placeholder="Visibility" />
@@ -82,15 +82,16 @@ export function CreateDocumentDialog({
               </SelectGroup>
             </SelectContent>
           </Select>
-        </Field> */}
+        </Field>
         <DialogFooter>
           <Button
-            disabled={documentName == ""}
+            disabled={documentName == "" || documentVisibility == null}
             onClick={() => {
-              if (workspace.data)
+              if (workspace.data && documentVisibility !== null)
                 createDocument.mutate({
                   name: documentName,
                   workspaceId: workspace.data.id,
+                  visibility: documentVisibility
                 })
             }}
           >

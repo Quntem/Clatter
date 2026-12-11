@@ -166,17 +166,18 @@ model WorkspaceMembership {
   createdInviteLinks    WorkspaceInviteLink[]      @relation("InviteLinkCreatedBy")
   createdDocuments      Document[]                 @relation("DocumentCreatedBy")
   lastModifiedDocuments Document[]                 @relation("DocumentModifiedBy")
+  documentAccesses      DocumentAccess[]
 
   @@unique([userId, workspaceId])
   @@unique([appId, workspaceId])
 }
 
 model ChannelMembership {
-  pinned     Boolean     @default(false)
-  id         String      @id @default(uuid())
+  pinned     Boolean             @default(false)
+  id         String              @id @default(uuid())
   channelId  String
   userId     String
-  role       ChannelRole @default(MEMBER)
+  role       ChannelRole         @default(MEMBER)
   lastReadAt DateTime?
   channel    Channel             @relation(fields: [channelId], references: [id], onDelete: Cascade)
   membership WorkspaceMembership @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -266,4 +267,22 @@ model Document {
   parentDocument   Document?            @relation("DocumentSubDocuments", fields: [parentDocumentId], references: [id], onDelete: SetNull)
   lastModifiedById String?
   lastModifiedBy   WorkspaceMembership? @relation("DocumentModifiedBy", fields: [lastModifiedById], references: [id], onDelete: SetNull)
+  visibility       DocumentVisibility   @default(PUBLIC)
+  accesses         DocumentAccess[]
+}
+
+enum DocumentVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+model DocumentAccess {
+  id         String              @id @default(uuid())
+  documentId String
+  document   Document            @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  userId     String
+  user       WorkspaceMembership @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime            @default(now())
+
+  @@unique([documentId, userId])
 }
