@@ -52,7 +52,7 @@ import { PresenceDot } from "@/components/client/PresenceDot"
 import { presenceOrder } from "@/lib/presence"
 import { RoleIcon } from "@/components/client/RoleIcon"
 import { useIsMobile } from "@workspace/ui/hooks/use-mobile"
-import { DocumentEditor } from "@/app/client/[workspaceslug]/document/[documentid]/documenteditor"
+import { DocumentEditor } from "@/app/client/[workspaceslug]/document/[documentid]/documenteditor-lazy"
 
 export default function ({
   params,
