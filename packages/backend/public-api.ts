@@ -4,7 +4,12 @@ import { prisma } from "./prisma"
 import { ChannelVisibility } from "./generated/prisma/enums"
 import z from "zod"
 import { LIMITS, messageWithinLimits } from "./limits"
-import { ee, replyPreview, type ChannelEvent } from "./api/channels"
+import {
+  dispatchAppWebhooks,
+  ee,
+  replyPreview,
+  type ChannelEvent,
+} from "./api/channels"
 
 class HttpError extends Error {
   constructor(
@@ -409,6 +414,13 @@ async function route(req: IncomingMessage, res: ServerResponse) {
               },
             },
           },
+        })
+
+        await dispatchAppWebhooks({
+          channelId: channel.id,
+          message,
+          mentionedMembershipIds: mentioned.map((member) => member.userId),
+          inReplyToId,
         })
 
         ee.emit("channel.event", {

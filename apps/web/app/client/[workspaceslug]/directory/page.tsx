@@ -20,6 +20,7 @@ import {
 import { Separator } from "@workspace/ui/components/separator"
 import {
   BookUserIcon,
+  BotIcon,
   CheckIcon,
   MessageSquareIcon,
   MoreVerticalIcon,
@@ -137,7 +138,7 @@ export default function ({
                         className={`flex rounded-none py-1 ${item.id === membership.data?.id ? "bg-border" : "hover:bg-foreground/5"} ${item.deactivated ? "opacity-50" : ""}`}
                       >
                         <ItemMedia variant={"icon"} className="pt-1.5">
-                          <UserIcon />
+                          {item.appId ? <BotIcon /> : <UserIcon />}
                         </ItemMedia>
                         <ItemContent className="flex flex-row gap-2">
                           <ItemTitle>{item.name}</ItemTitle>
@@ -185,11 +186,17 @@ export default function ({
                               </DropdownMenuItem>
                               <DropdownMenuItem
                                 onClick={() => {
-                                  if (!workspace.data || !item.userId) return
+                                  if (
+                                    !workspace.data ||
+                                    (!item.userId && !item.appId)
+                                  )
+                                    return
                                   createWorkspace
                                     .mutateAsync({
                                       workspaceId: workspace.data.id,
-                                      userId: item.userId,
+                                      ...(item.appId
+                                        ? { appId: item.appId }
+                                        : { userId: item.userId! }),
                                     })
                                     .then((res) =>
                                       nav.toChannel(workspaceslug, res.id)

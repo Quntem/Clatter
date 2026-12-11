@@ -20,6 +20,7 @@ import {
 } from "@workspace/ui/components/ui/emoji-picker"
 import {
   Bold,
+  BotIcon,
   Code,
   CornerUpLeft,
   Eye,
@@ -1373,9 +1374,9 @@ function MessageItem({
         <div className="mt-0.5 flex h-10 w-10 flex-col items-center justify-center overflow-hidden rounded-md border bg-muted">
           {message.sentBy?.profilePicture ? (
             <img src={message.sentBy.profilePicture} />
-          ) : (
-            <User size={20} />
-          )}
+          ) : 
+            message.sentBy?.appId == null ? <User size={20} /> : <BotIcon size={20} />
+          }
         </div>
       )}
       <div className="flex flex-col">
@@ -1397,6 +1398,7 @@ function MessageItem({
                 {message.sentBy?.name}
               </div>
             )}
+            {message.sentBy?.appId !== null && <BotIcon size={14} />}
             <MessageTime
               date={message.createdAt}
               className="text-xs text-muted-foreground"

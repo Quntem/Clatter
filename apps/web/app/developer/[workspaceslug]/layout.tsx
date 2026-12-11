@@ -20,10 +20,11 @@ import {
 } from "@workspace/ui/components/dropdown-menu"
 import { Field, FieldTitle } from "@workspace/ui/components/field"
 import { Input } from "@workspace/ui/components/input"
-import { Sidebar, SidebarHeader } from "@workspace/ui/components/sidebar"
-import { BotIcon, PlusIcon } from "lucide-react"
+import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenuButton } from "@workspace/ui/components/sidebar"
+import { BotIcon, InfoIcon, PlusIcon, WebhookIcon } from "lucide-react"
 import { Usable, use, useState } from "react"
-import { useParams, useRouter } from "next/navigation"
+import { useParams, usePathname, useRouter } from "next/navigation"
+import Link from "next/link"
 
 export default function DeveloperLayout({
   children,
@@ -49,6 +50,7 @@ function DeveloperWorkspaceLayout({
 }) {
   const workspace = trpc.workspace.get.useQuery({ slug: workspaceslug })
   const router = useRouter()
+  const pathname = usePathname()
   const { appId } = useParams<{ appId?: string }>()
   const selectedApp = workspace.data?.createdApps.find(
     (app) => app.id === appId
@@ -91,6 +93,29 @@ function DeveloperWorkspaceLayout({
             </DropdownMenuContent>
           </DropdownMenu>
         </SidebarHeader>
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarGroupLabel>
+              Build
+            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenuButton
+                isActive={pathname === `/developer/${workspaceslug}/${appId}`}
+                disabled={!selectedApp}
+                render={<Link href={selectedApp ? `/developer/${workspaceslug}/${selectedApp.id}` : "#"} />}
+              >
+                <InfoIcon />App Info
+              </SidebarMenuButton>
+              <SidebarMenuButton
+                isActive={pathname === `/developer/${workspaceslug}/${appId}/webhooks`}
+                disabled={!selectedApp}
+                render={<Link href={selectedApp ? `/developer/${workspaceslug}/${selectedApp.id}/webhooks` : "#"} />}
+              >
+                <WebhookIcon />Webhooks
+              </SidebarMenuButton>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </SidebarContent>
       </Sidebar>
       <CreateAppDialog
         workspaceslug={workspaceslug}

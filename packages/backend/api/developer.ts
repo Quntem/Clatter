@@ -135,6 +135,139 @@ export const developerRouter = t.router({
         return newApp
       }),
 
+    webhooks: t.router({
+      create: authProcedure
+        .input(
+          z.object({
+            workspaceSlug: z.string(),
+            appId: z.string(),
+            type: z.enum(["app.mention", "app.directmessage", "app.message.reply"]),
+            url: z.string().trim().url()
+          })
+        )
+        .mutation(async (opts) => {
+          const workspace = await prisma.workspace.findUnique({
+            where: {
+              slug: opts.input.workspaceSlug,
+            },
+            select: {
+              id: true,
+            },
+          })
+          if (!workspace) {
+            throw new TRPCError({
+              code: "NOT_FOUND",
+              message: "Workspace not found",
+            })
+          }
+          const membership = await prisma.workspaceMembership.findUnique({
+            where: {
+              userId_workspaceId: {
+                userId: opts.ctx.user.id,
+                workspaceId: workspace.id,
+              },
+            },
+            select: {
+              deactivated: true,
+              role: true,
+            },
+          })
+          if (
+            !membership ||
+            membership.deactivated ||
+            membership.role == "MEMBER"
+          ) {
+            throw new TRPCError({
+              code: "UNAUTHORIZED",
+              message: "Unauthorized",
+            })
+          }
+          const app = await prisma.app.findUnique({
+            where: {
+              id: opts.input.appId,
+            },
+            select: {
+              workspaceId: true,
+              webhooks: true,
+            },
+          })
+          if (app?.workspaceId !== workspace.id) {
+            throw new TRPCError({
+              code: "UNAUTHORIZED",
+              message: "Unauthorized",
+            })
+          }
+          if (app.webhooks.some((webhook) =>
+            typeof webhook === "object" && webhook !== null &&
+            "url" in webhook && webhook.url === opts.input.url &&
+            "type" in webhook && webhook.type === opts.input.type
+          )) {
+            throw new TRPCError({
+              code: "CONFLICT",
+              message: "A webhook with this URL already exists",
+            })
+          }
+          return prisma.app.update({
+            where: {
+              id: opts.input.appId,
+            },
+            data: {
+              webhooks: {
+                push: { type: opts.input.type, url: opts.input.url },
+              },
+            },
+          })
+        }),
+
+      delete: authProcedure
+        .input(
+          z.object({
+            workspaceSlug: z.string(),
+            appId: z.string(),
+            url: z.string().trim().url(),
+            type: z.enum(["app.mention", "app.directmessage", "app.message.reply"]),
+          })
+        )
+        .mutation(async (opts) => {
+          const workspace = await prisma.workspace.findUnique({
+            where: { slug: opts.input.workspaceSlug },
+            select: { id: true },
+          })
+          if (!workspace) {
+            throw new TRPCError({ code: "NOT_FOUND", message: "Workspace not found" })
+          }
+          const membership = await prisma.workspaceMembership.findUnique({
+            where: {
+              userId_workspaceId: {
+                userId: opts.ctx.user.id,
+                workspaceId: workspace.id,
+              },
+            },
+            select: { deactivated: true, role: true },
+          })
+          if (!membership || membership.deactivated || membership.role === "MEMBER") {
+            throw new TRPCError({ code: "UNAUTHORIZED", message: "Unauthorized" })
+          }
+          const app = await prisma.app.findUnique({
+            where: { id: opts.input.appId },
+            select: { workspaceId: true, webhooks: true },
+          })
+          if (app?.workspaceId !== workspace.id) {
+            throw new TRPCError({ code: "UNAUTHORIZED", message: "Unauthorized" })
+          }
+          return prisma.app.update({
+            where: { id: opts.input.appId },
+            data: {
+              webhooks: app.webhooks.filter((webhook) =>
+                !(typeof webhook === "object" && webhook !== null &&
+                  "url" in webhook && webhook.url === opts.input.url &&
+                  "type" in webhook && webhook.type === opts.input.type)
+              ),
+            },
+          })
+        }),
+    }),
+
     get: authProcedure
       .input(
         z.object({
@@ -183,6 +316,9 @@ export const developerRouter = t.router({
           where: {
             id: opts.input.appId,
           },
+          include: {
+            memberships: true
+          }
         })
         if (app?.workspaceId !== workspace.id) {
           throw new TRPCError({
