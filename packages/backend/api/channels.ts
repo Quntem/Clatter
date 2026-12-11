@@ -557,7 +557,6 @@ export const channelsRouter = t.router({
             inReplyToId: opts.input.messageId,
           },
           orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-          take: 500,
           include: {
             sentBy: true,
             inReplyTo: replyPreview,

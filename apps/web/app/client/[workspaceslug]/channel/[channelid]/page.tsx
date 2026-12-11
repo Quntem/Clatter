@@ -700,6 +700,24 @@ export default function ({
     ...((thread.data?.replies ?? []) as MessageView[]),
     ...messages.filter((message) => message.inReplyToId === replyMessageId),
   ])
+  const threadScrollRef = useRef<HTMLDivElement>(null)
+  const threadContentRef = useRef<HTMLDivElement>(null)
+  const threadStickToBottom = useRef(true)
+  useLayoutEffect(() => {
+    threadStickToBottom.current = true
+    const scroller = threadScrollRef.current
+    const content = threadContentRef.current
+    if (!scroller || !content) return
+    const toBottom = () => {
+      if (threadStickToBottom.current) {
+        scroller.scrollTop = scroller.scrollHeight
+      }
+    }
+    toBottom()
+    const observer = new ResizeObserver(toBottom)
+    observer.observe(content)
+    return () => observer.disconnect()
+  }, [repliesOpen, repliesPanelSlot, replyMessageId])
   return (
     <div className="flex h-full w-full flex-row">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -1208,43 +1226,52 @@ export default function ({
               )}
             </div>
             <Separator />
-            <div className="min-h-0 flex-1 overflow-y-auto py-3">
-              {thread.isLoading && (
-                <div className="px-4 text-sm text-muted-foreground">
-                  Loading replies...
-                </div>
-              )}
-              {threadReplyMessages.map((message, index) => (
-                <MessageItem
-                  channel={channel.data!}
-                  key={message.id}
-                  message={message}
-                  workspaceslug={workspaceslug}
-                  memberMembershipIds={memberMembershipIds}
-                  compact={shouldCompact(
-                    threadReplyMessages[index - 1],
-                    message
-                  )}
-                  selected={selectedIds.has(message.id)}
-                  selectedCount={selectedIds.size}
-                  viewerId={membership.data?.id}
-                  memberNames={memberNames}
-                  onSelect={(event) => selectMessage(message.id, event)}
-                  onToggleSelect={() => toggleMessage(message.id)}
-                  onClearSelection={clearSelection}
-                  onDelete={
-                    canDeleteFor(message.id)
-                      ? () => setPendingDelete(deleteTargets(message.id))
-                      : undefined
-                  }
-                  hideViewReplies
-                  isInReplyPanel
-                  quickReactions={quickReactions}
-                  onReact={
-                    isMember ? (emoji) => react(message.id, emoji) : undefined
-                  }
-                />
-              ))}
+            <div
+              ref={threadScrollRef}
+              onScroll={(ev) => {
+                const el = ev.currentTarget
+                threadStickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80
+              }}
+              className="min-h-0 flex-1 overflow-y-auto py-3"
+            >
+              <div ref={threadContentRef}>
+                {thread.isLoading && (
+                  <div className="px-4 text-sm text-muted-foreground">
+                    Loading replies...
+                  </div>
+                )}
+                {threadReplyMessages.map((message, index) => (
+                  <MessageItem
+                    channel={channel.data!}
+                    key={message.id}
+                    message={message}
+                    workspaceslug={workspaceslug}
+                    memberMembershipIds={memberMembershipIds}
+                    compact={shouldCompact(
+                      threadReplyMessages[index - 1],
+                      message
+                    )}
+                    selected={selectedIds.has(message.id)}
+                    selectedCount={selectedIds.size}
+                    viewerId={membership.data?.id}
+                    memberNames={memberNames}
+                    onSelect={(event) => selectMessage(message.id, event)}
+                    onToggleSelect={() => toggleMessage(message.id)}
+                    onClearSelection={clearSelection}
+                    onDelete={
+                      canDeleteFor(message.id)
+                        ? () => setPendingDelete(deleteTargets(message.id))
+                        : undefined
+                    }
+                    hideViewReplies
+                    isInReplyPanel
+                    quickReactions={quickReactions}
+                    onReact={
+                      isMember ? (emoji) => react(message.id, emoji) : undefined
+                    }
+                  />
+                ))}
+              </div>
             </div>
             {isMember && (
               <div className="border-t p-4">
