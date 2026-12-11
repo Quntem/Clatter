@@ -52,7 +52,7 @@ import { PresenceDot } from "@/components/client/PresenceDot"
 import { presenceOrder } from "@/lib/presence"
 import { RoleIcon } from "@/components/client/RoleIcon"
 import { useIsMobile } from "@workspace/ui/hooks/use-mobile"
-import { DocumentEditor } from "./documenteditor"
+import { DocumentEditor } from "./documenteditor-lazy"
 import { skipToken } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
 
