@@ -121,6 +121,8 @@ model App {
   workspace   Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   memberships WorkspaceMembership[]
   appSecret   String                @default(uuid())
+  webhooks    Json[]                
+  public      Boolean               @default(false)
 }
 
 model WorkspaceGroup {

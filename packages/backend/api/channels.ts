@@ -38,6 +38,96 @@ export const replyPreview = {
   },
 } as const
 
+export async function dispatchAppWebhooks({
+  channelId,
+  message,
+  mentionedMembershipIds,
+  inReplyToId,
+}: {
+  channelId: string
+  message: Message
+  mentionedMembershipIds: string[]
+  inReplyToId?: string
+}) {
+  const channel = await prisma.channel.findUnique({
+    where: { id: channelId },
+    select: {
+      visibility: true,
+      members: {
+        select: {
+          userId: true,
+          membership: {
+            select: {
+              appId: true,
+              app: { select: { webhooks: true } },
+            },
+          },
+        },
+      },
+    },
+  })
+  if (!channel) return
+
+  const repliedToApp = inReplyToId
+    ? await prisma.message.findUnique({
+        where: { id: inReplyToId },
+        select: { sentBy: { select: { appId: true } } },
+      })
+    : null
+
+  const deliveries: Promise<unknown>[] = []
+  for (const member of channel.members) {
+    const appId = member.membership.appId
+    if (!appId || member.userId === message.sentById) continue
+
+    const eventTypes = new Set<string>()
+    if (
+      channel.visibility === ChannelVisibility.DIRECT &&
+      channel.members.length === 2
+    ) {
+      eventTypes.add("app.directmessage")
+    }
+    if (mentionedMembershipIds.includes(member.userId)) {
+      eventTypes.add("app.mention")
+    }
+    if (repliedToApp?.sentBy.appId === appId) {
+      eventTypes.add("app.message.reply")
+    }
+
+    for (const webhook of member.membership.app?.webhooks ?? []) {
+      if (
+        typeof webhook !== "object" || webhook === null ||
+        !("type" in webhook) || !("url" in webhook) ||
+        typeof webhook.type !== "string" || typeof webhook.url !== "string" ||
+        !eventTypes.has(webhook.type)
+      ) continue
+
+      deliveries.push(
+        fetch(webhook.url, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            eventType: webhook.type,
+            content: message,
+            channelId,
+          }),
+        }).then((response) => {
+          if (!response.ok) {
+            throw new Error(`Webhook returned HTTP ${response.status}`)
+          }
+        })
+      )
+    }
+  }
+
+  const results = await Promise.allSettled(deliveries)
+  for (const result of results) {
+    if (result.status === "rejected") {
+      console.error("App webhook delivery failed:", result.reason)
+    }
+  }
+}
+
 export const channelsRouter = t.router({
   update: authProcedure
     .input(
@@ -657,7 +747,16 @@ export const channelsRouter = t.router({
           id: opts.input.channelId,
         },
         include: {
-          members: true,
+          members: {
+            include: {
+              membership: {
+                include: {
+                  user: true,
+                  app: true
+                }
+              }
+            }
+          },
         },
       })
 
@@ -774,6 +873,13 @@ export const channelsRouter = t.router({
             },
           },
         },
+      })
+
+      dispatchAppWebhooks({
+        channelId: channel.id,
+        message,
+        mentionedMembershipIds: mentioned.map((member) => member.userId),
+        inReplyToId: opts.input.inReplyToId,
       })
 
       ee.emit("channel.event", {
@@ -1259,8 +1365,11 @@ export const channelsRouter = t.router({
   createOrGetDirectMessage: authProcedure
     .input(
       z.object({
-        userId: z.string(),
+        userId: z.string().optional(),
+        appId: z.string().optional(),
         workspaceId: z.string(),
+      }).refine((input) => Boolean(input.userId) !== Boolean(input.appId), {
+        message: "Provide either a userId or appId",
       })
     )
     .mutation(async (opts) => {
@@ -1268,7 +1377,7 @@ export const channelsRouter = t.router({
       const targetUserId = opts.input.userId
       const workspaceId = opts.input.workspaceId
 
-      if (currentUserId === targetUserId) {
+      if (targetUserId && currentUserId === targetUserId) {
         throw new TRPCError({
           code: "BAD_REQUEST",
           message: "Cannot create a DM with yourself",
@@ -1302,14 +1411,16 @@ export const channelsRouter = t.router({
         })
       }
 
-      const targetMembership = workspace.memberships.find(
-        (member) => member.userId === targetUserId
+      const targetMembership = workspace.memberships.find((member) =>
+        opts.input.appId
+          ? member.appId === opts.input.appId
+          : member.userId === targetUserId
       )
 
-      if (!targetMembership) {
+      if (!targetMembership || targetMembership.deactivated) {
         throw new TRPCError({
           code: "BAD_REQUEST",
-          message: "Target user is not a member of this workspace",
+          message: "Target is not an active member of this workspace",
         })
       }
 
