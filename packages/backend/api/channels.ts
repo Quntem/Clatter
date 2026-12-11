@@ -387,6 +387,12 @@ export const channelsRouter = t.router({
             },
           },
           messages: {
+            where: {
+              OR: [
+                { inReplyToId: null },
+                { channel: { replyType: "DIRECT" as const } },
+              ],
+            },
             orderBy: [{ createdAt: "desc" }, { id: "desc" }],
             take: 51,
             include: {
@@ -490,17 +496,27 @@ export const channelsRouter = t.router({
       const rows = await prisma.message.findMany({
         where: {
           channelId: opts.input.channelId,
-          OR: [
+          AND: [
             {
-              createdAt: {
-                lt: before.createdAt,
-              },
+              OR: [
+                { inReplyToId: null },
+                { channel: { replyType: "DIRECT" as const } },
+              ],
             },
             {
-              createdAt: before.createdAt,
-              id: {
-                lt: before.id,
-              },
+              OR: [
+                {
+                  createdAt: {
+                    lt: before.createdAt,
+                  },
+                },
+                {
+                  createdAt: before.createdAt,
+                  id: {
+                    lt: before.id,
+                  },
+                },
+              ],
             },
           ],
         },

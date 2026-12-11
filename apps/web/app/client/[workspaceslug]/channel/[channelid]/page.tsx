@@ -1230,7 +1230,8 @@ export default function ({
               ref={threadScrollRef}
               onScroll={(ev) => {
                 const el = ev.currentTarget
-                threadStickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80
+                threadStickToBottom.current =
+                  el.scrollHeight - el.scrollTop - el.clientHeight < 80
               }}
               className="min-h-0 flex-1 overflow-y-auto py-3"
             >
