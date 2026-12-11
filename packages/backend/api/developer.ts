@@ -141,7 +141,7 @@ export const developerRouter = t.router({
           z.object({
             workspaceSlug: z.string(),
             appId: z.string(),
-            type: z.enum(["app.mention", "app.directmessage", "app.message.reply"]),
+            type: z.enum(["app.mention", "app.directmessage", "app.message.reply", "message.action"]),
             url: z.string().trim().url()
           })
         )
@@ -225,7 +225,7 @@ export const developerRouter = t.router({
             workspaceSlug: z.string(),
             appId: z.string(),
             url: z.string().trim().url(),
-            type: z.enum(["app.mention", "app.directmessage", "app.message.reply"]),
+            type: z.enum(["app.mention", "app.directmessage", "app.message.reply", "message.action"]),
           })
         )
         .mutation(async (opts) => {

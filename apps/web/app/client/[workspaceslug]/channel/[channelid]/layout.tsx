@@ -64,6 +64,7 @@ import {
   HashIcon,
   InfoIcon,
   Layers3Icon,
+  LayoutGridIcon,
   ListEndIcon,
   LockIcon,
   LogOutIcon,
@@ -210,12 +211,14 @@ export default function ({
                     <LockIcon />
                   ) : channel.data?.visibility == "DIRECT" ? (
                     <UserIcon />
+                  ) : channel.data?.visibility == "APP" ? (
+                    <LayoutGridIcon />
                   ) : (
                     <HashIcon />
                   )}
                   {!settled
                     ? ""
-                    : channel.data?.visibility !== "DIRECT"
+                    : channel.data?.visibility !== "DIRECT" && channel.data?.visibility !== "APP"
                       ? channel.data?.name
                       : channel.data?.members.filter(
                           (item) => item.userId !== membership.data?.id
@@ -241,19 +244,19 @@ export default function ({
                       <InfoIcon />
                       About
                     </TabsTrigger>
-                    {channel.data?.visibility !== "DIRECT" && (
+                    {channel.data?.visibility !== "DIRECT" && channel.data?.visibility !== "APP" && (
                       <TabsTrigger value={"members"}>
                         <UsersIcon />
                         Members
                       </TabsTrigger>
                     )}
-                    {channel.data?.visibility !== "DIRECT" && (
+                    {channel.data?.visibility !== "DIRECT" && channel.data?.visibility !== "APP" && (
                       <TabsTrigger value={"external"}>
                         <HandshakeIcon />
                         External
                       </TabsTrigger>
                     )}
-                    {channel.data?.visibility !== "DIRECT" &&
+                    {channel.data?.visibility !== "DIRECT" && channel.data?.visibility !== "APP" &&
                       channel.data?.parentChannelId == null && (
                         <TabsTrigger value={"subchannels"}>
                           <ListEndIcon />
@@ -282,7 +285,7 @@ export default function ({
                       </ItemContent>
                     </Item>
                     <Separator />
-                    {channel.data?.visibility !== "DIRECT" && (
+                    {channel.data?.visibility !== "DIRECT" && channel.data?.visibility !== "APP" && (
                       <>
                         <Item className="">
                           <ItemMedia variant={"icon"}>
@@ -320,7 +323,7 @@ export default function ({
                           <p>{channel.data?.visibility}</p>
                           <div className="flex-1" />
                           {canEditChannel &&
-                            channel.data?.visibility !== "DIRECT" && (
+                            channel.data?.visibility !== "DIRECT" && channel.data?.visibility !== "APP" && (
                               <Button
                                 variant={"link"}
                                 size="sm"
@@ -783,7 +786,7 @@ export default function ({
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-4">
-            {channel.data?.visibility !== "DIRECT" && (
+            {channel.data?.visibility !== "DIRECT" && channel.data?.visibility !== "APP" && (
               <div className="flex flex-col gap-2">
                 <Label htmlFor="channel-name">Channel name</Label>
                 <Input
@@ -797,7 +800,7 @@ export default function ({
                 </p>
               </div>
             )}
-            {channel.data?.visibility !== "DIRECT" && (
+            {channel.data?.visibility !== "DIRECT" && channel.data?.visibility !== "APP" && (
               <div className="flex flex-col gap-2">
                 <Label htmlFor="channel-visibility">Visibility</Label>
                 <Select

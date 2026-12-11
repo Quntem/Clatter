@@ -211,7 +211,7 @@ export default function ({
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       {membership.data?.channels
-                        .filter((item) => item.channel.visibility !== "DIRECT")
+                        .filter((item) => item.channel.visibility !== "DIRECT" && item.channel.visibility !== "APP")
                         .map((item) => {
                           return (
                             <DropdownMenuItem

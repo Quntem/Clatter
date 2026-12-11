@@ -46,6 +46,7 @@ import {
   FileIcon,
   PinIcon,
   PinOffIcon,
+  LayoutGridIcon,
 } from "lucide-react"
 import { Fragment, use, useEffect, useRef, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
@@ -490,7 +491,7 @@ export function WorkspaceSidebar({
               {workspace.data?.channels
                 .filter(
                   (channel) =>
-                    channel.visibility !== "DIRECT" &&
+                    channel.visibility !== "DIRECT" && channel.visibility !== "APP" &&
                     channel.parentChannelId == null
                 )
                 .map((channel) => {
@@ -679,14 +680,38 @@ export function WorkspaceSidebar({
                     </SidebarMenuButton>
                   )
                 })}
-              {/* <SidebarMenuButton>
-                            <UserIcon />
-                            User
-                        </SidebarMenuButton>
-                        <SidebarMenuButton>
-                            <UserShield />
-                            External User
-                        </SidebarMenuButton> */}
+            </SidebarGroupContent>
+          </SidebarGroup>
+          <SidebarGroup>
+            <SidebarGroupLabel>Apps</SidebarGroupLabel>
+            <SidebarGroupContent>
+              {workspace.data?.channels
+                ?.filter((channel) => channel.visibility == "APP")
+                .map((channel) => {
+                  return (
+                    <SidebarMenuButton
+                      key={channel.id}
+                      onClick={() =>
+                        goTo(
+                          `/client/${workspaceslug}/channel/${channel.id}`,
+                          () => nav.toChannel(workspaceslug, channel.id)
+                        )
+                      }
+                      isActive={
+                        activePath ==
+                        `/client/${workspaceslug}/channel/${channel.id}`
+                      }
+                    >
+                      <LayoutGridIcon />
+                      {
+                        channel.members.filter(
+                          (item) => item.userId !== membership.data?.id
+                        )[0]?.membership.name
+                      }
+                      <UnreadBadge count={unread.data?.[channel.id]} />
+                    </SidebarMenuButton>
+                  )
+                })}
             </SidebarGroupContent>
           </SidebarGroup>
           {/* <SidebarGroup>

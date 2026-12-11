@@ -82,7 +82,8 @@ export async function dispatchAppWebhooks({
 
     const eventTypes = new Set<string>()
     if (
-      channel.visibility === ChannelVisibility.DIRECT &&
+      (channel.visibility === ChannelVisibility.DIRECT ||
+        channel.visibility === ChannelVisibility.APP) &&
       channel.members.length === 2
     ) {
       eventTypes.add("app.directmessage")
@@ -891,6 +892,113 @@ export const channelsRouter = t.router({
       return message
     }),
 
+  messageAction: authProcedure
+    .input(
+      z.object({
+        channelId: z.string(),
+        messageId: z.string(),
+        blockIndex: z.number().int().nonnegative(),
+        actionId: z.string().min(1),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const channel = await prisma.channel.findUnique({
+        where: { id: input.channelId },
+        select: {
+          id: true,
+          members: {
+            select: {
+              membership: {
+                select: { id: true, userId: true, deactivated: true },
+              },
+            },
+          },
+        },
+      })
+      const clickedMembership = channel?.members.find(
+        ({ membership }) =>
+          membership.userId === ctx.user.id && !membership.deactivated
+      )?.membership
+      if (!channel || !clickedMembership) {
+        throw new TRPCError({ code: "UNAUTHORIZED", message: "Unauthorized" })
+      }
+
+      const message = await prisma.message.findFirst({
+        where: { id: input.messageId, channelId: channel.id },
+        select: {
+          id: true,
+          sentBy: {
+            select: { appId: true, app: { select: { webhooks: true } } },
+          },
+          content: true,
+        },
+      })
+      if (!message) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Message not found" })
+      }
+
+      const blocks = (message.content as { blocks?: unknown[] } | null)?.blocks
+      const block = blocks?.[input.blockIndex] as {
+        type?: unknown
+        content?: { buttons?: unknown[] }
+      } | undefined
+      const button = block?.content?.buttons?.find((item) => {
+        if (typeof item !== "object" || item === null || !("id" in item)) {
+          return false
+        }
+        return item.id === input.actionId
+      }) as { action?: { type?: unknown } } | undefined
+      if (
+        block?.type !== "buttonrow" ||
+        !button ||
+        button.action?.type !== "webhookaction"
+      ) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Invalid message action",
+        })
+      }
+
+      if (!message.sentBy.appId || !message.sentBy.app) return { delivered: 0 }
+
+      const webhookContent = {
+        blockType: "buttonrow",
+        channelId: channel.id,
+        messageId: message.id,
+        actionId: input.actionId,
+        membershipId: clickedMembership.id,
+        eventType: "action",
+      }
+      const deliveries = message.sentBy.app.webhooks.flatMap((webhook) =>
+        typeof webhook === "object" &&
+        webhook !== null &&
+        "type" in webhook &&
+        webhook.type === "message.action" &&
+        "url" in webhook &&
+        typeof webhook.url === "string"
+          ? [
+              fetch(webhook.url, {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({
+                  eventType: "message.action",
+                  content: webhookContent,
+                }),
+              }),
+            ]
+          : []
+      )
+      const results = await Promise.allSettled(deliveries)
+      for (const result of results) {
+        if (result.status === "rejected") {
+          console.error("App webhook delivery failed:", result.reason)
+        } else if (!result.value.ok) {
+          console.error(`App webhook delivery failed: HTTP ${result.value.status}`)
+        }
+      }
+      return { delivered: deliveries.length }
+    }),
+
   delete: authProcedure
     .input(z.object({ channelId: z.string() }))
     .mutation(async (opts) => {
@@ -1427,7 +1535,7 @@ export const channelsRouter = t.router({
       const channel = await prisma.channel.findFirst({
         where: {
           workspaceId,
-          visibility: "DIRECT",
+          visibility: targetMembership.appId ? "APP" : "DIRECT",
           members: {
             every: {
               userId: {
@@ -1465,9 +1573,9 @@ export const channelsRouter = t.router({
             currentMembership.id +
             "_" +
             targetMembership.id,
-          visibility: "DIRECT",
+          visibility: targetMembership.appId ? "APP" : "DIRECT",
           workspaceId,
-          replyType: "DIRECT",
+          replyType: targetMembership.appId ? "THREAD" : "DIRECT",
           members: {
             createMany: {
               data: [

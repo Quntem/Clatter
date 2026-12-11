@@ -99,6 +99,7 @@ const endpoints: Endpoint[] = [
       "id": string,
       "channelId": string,
       "text": string,
+      "blocks": unknown[],
       "inReplyToId": string | null,
       "createdAt": string, // ISO 8601
       "updatedAt": string, // ISO 8601
@@ -121,6 +122,7 @@ const endpoints: Endpoint[] = [
     "id": string,
     "channelId": string,
     "text": string,
+    "blocks": unknown[],
     "inReplyToId": string | null,
     "createdAt": string, // ISO 8601
     "updatedAt": string, // ISO 8601
@@ -138,16 +140,35 @@ const endpoints: Endpoint[] = [
     summary:
       "Sends a message as your app. You can mention a member using <@memberId>.",
     params: [
-      ["text", "{Required} Maximum of 10000 characters."],
+      ["text", "Provide text or blocks. Text is limited to 10000 characters."],
+      ["blocks", "Raw message blocks (maximum 20). Provide text or blocks."],
       ["inReplyToId", "(Optional) ID of a message in the same channel."],
     ],
-    request: `{ "text": "My app message" }`,
+    request: `{
+  "blocks": [
+    {
+      "type": "buttonrow",
+      "content": {
+        "buttons": [
+          {
+            "label": "Approve",
+            "type": "primary",
+            "id": "approve",
+            "action": { "type": "webhookaction" }
+          },
+          { "label": "Decline", "id": "decline" }
+        ]
+      }
+    }
+  ]
+}`,
     limit: 60,
     response: `{
   "message": {
     "id": string,
     "channelId": string,
     "text": string,
+    "blocks": unknown[],
     "inReplyToId": string | null,
     "createdAt": string, // ISO 8601
     "updatedAt": string, // ISO 8601

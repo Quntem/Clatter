@@ -411,7 +411,7 @@ export default function ({
   const channelTitle =
     !channel.data || channel.isPlaceholderData
       ? ""
-      : channel.data.visibility !== "DIRECT"
+      : channel.data.visibility !== "DIRECT" && channel.data.visibility !== "APP"
         ? "#" + channel.data.name
         : (channel.data.members.filter(
             (item) => item.userId !== membership.data?.id
@@ -648,7 +648,7 @@ export default function ({
             <div className="mb-1 text-xl">{channelTitle}</div>
             <div className="mb-4">
               This is the start of this{" "}
-              {channel.data?.visibility !== "DIRECT"
+              {channel.data?.visibility !== "DIRECT" && channel.data?.visibility !== "APP"
                 ? "channel"
                 : "conversation"}
             </div>
@@ -1227,7 +1227,14 @@ type MessageView = {
   content: {
     blocks?: {
       type: string
-      content?: string
+      content?: string | {
+        buttons?: {
+          label: string
+          type?: string
+          id?: string
+          action?: { type?: string }
+        }[]
+      }
     }[]
     mentions?: string[]
   } | null
@@ -1332,6 +1339,7 @@ function MessageItem({
   onReact?: (emoji: string) => void
   isInReplyPanel?: boolean
 }) {
+  const messageAction = trpc.channel.messageAction.useMutation()
   const reactionEntries = Object.entries(message.reactions ?? {}).filter(
     ([, users]) => users.length > 0
   )
@@ -1411,11 +1419,46 @@ function MessageItem({
               return (
                 <div key={index} className="wrap-break-word">
                   <MessageMarkdown
-                    text={trimBlankLines(block.content ?? "")}
+                    text={trimBlankLines(
+                      typeof block.content === "string" ? block.content : ""
+                    )}
                     mentions={message.content?.mentions}
                     viewerId={viewerId}
                     memberNames={memberNames}
                   />
+                </div>
+              )
+            } else if (block.type == "buttonrow") {
+              const buttons =
+                typeof block.content === "object" && block.content !== null
+                  ? block.content.buttons ?? []
+                  : []
+              return (
+                <div key={index} className="wrap-break-word flex flex-row items-center pt-2 gap-2">
+                  {buttons.map((button, buttonIndex) => {
+                    const hasWebhookAction =
+                      button.id && button.action?.type === "webhookaction"
+                    return (
+                      <Button
+                        key={button.id ?? buttonIndex}
+                        variant={button.type == "primary" ? "default" : "outline"}
+                        size="sm"
+                        disabled={!hasWebhookAction || messageAction.isPending}
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          if (!hasWebhookAction) return
+                          messageAction.mutate({
+                            channelId: channel.id,
+                            messageId: message.id,
+                            blockIndex: index,
+                            actionId: button.id!,
+                          })
+                        }}
+                      >
+                        {button.label}
+                      </Button>
+                    )
+                  })}
                 </div>
               )
             }

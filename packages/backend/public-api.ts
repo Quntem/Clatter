@@ -181,16 +181,16 @@ function publicMessage(m: {
   sentBy: { id: string; name: string; appId: string | null }
 }) {
   const blocks = (m.content as any)?.blocks
-  const text = Array.isArray(blocks)
-    ? blocks
-        .filter((b) => b?.type === "text" && typeof b.content === "string")
-        .map((b) => b.content)
-        .join("\n")
-    : ""
+  const safeBlocks = Array.isArray(blocks) ? blocks : []
+  const text = safeBlocks
+    .filter((b) => b?.type === "text" && typeof b.content === "string")
+    .map((b) => b.content)
+    .join("\n")
   return {
     id: m.id,
     channelId: m.channelId,
     text,
+    blocks: safeBlocks,
     inReplyToId: m.inReplyToId,
     createdAt: m.createdAt,
     updatedAt: m.updatedAt,
@@ -203,9 +203,13 @@ function publicMessage(m: {
 }
 
 const sendBody = z.object({
-  text: z.string().trim().min(1).max(LIMITS.messageText),
+  text: z.string().trim().min(1).max(LIMITS.messageText).optional(),
+  blocks: z.array(z.unknown()).max(LIMITS.messageBlocks).optional(),
   inReplyToId: z.string().optional(),
-})
+}).refine(
+  (body) => body.text !== undefined || body.blocks !== undefined,
+  { message: "Provide text or blocks" }
+)
 
 async function route(req: IncomingMessage, res: ServerResponse) {
   const url = new URL(req.url ?? "/", "http://localhost")
@@ -351,12 +355,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
         }
         const { text, inReplyToId } = parsed.data
         const content = {
-          blocks: [
-            {
-              type: "text",
-              content: text,
-            },
-          ],
+          blocks: parsed.data.blocks ?? [{ type: "text", content: text! }],
         }
         if (!messageWithinLimits(content)) {
           throw new HttpError(400, "Message is too long")
@@ -377,7 +376,13 @@ async function route(req: IncomingMessage, res: ServerResponse) {
         }
 
         const tokenIds = new Set(
-          [...text.matchAll(/<@([0-9a-fA-F-]{36})>/g)].map((m) => m[1]!)
+          content.blocks.flatMap((block: any) =>
+            block?.type === "text" && typeof block.content === "string"
+              ? [...block.content.matchAll(/<@([0-9a-fA-F-]{36})>/g)].map(
+                  (m) => m[1]!
+                )
+              : []
+          )
         )
         const mentioned = tokenIds.size
           ? await prisma.channelMembership.findMany({
