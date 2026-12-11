@@ -323,7 +323,8 @@ export const channelsRouter = t.router({
             },
           },
           messages: {
-            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+            take: 51,
             include: {
               sentBy: true,
               inReplyTo: replyPreview,
@@ -398,7 +399,9 @@ export const channelsRouter = t.router({
         })
       }
 
-      return channel
+      const hasMoreMessages = channel.messages.length > 50
+      const messages = channel.messages.slice(0, 50).reverse()
+      return { ...channel, messages, hasMoreMessages }
     }),
 
   markRead: authProcedure
