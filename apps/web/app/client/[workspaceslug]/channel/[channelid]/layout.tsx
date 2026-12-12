@@ -257,6 +257,7 @@ export default function ({
         (item) => item.id === channelActionTarget.id
       )
     : channel.data
+  const actionChannelId = channelActionTarget?.id ?? channel.data?.id
   return (
     <div className="flex h-full w-full flex-row">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -999,8 +1000,9 @@ export default function ({
             <Button
               variant={"destructive"}
               onClick={() => {
+                if (!actionChannelId) return
                 deleteChannel.mutate({
-                  channelId: channelActionTarget?.id ?? channel.data?.id,
+                  channelId: actionChannelId,
                 })
               }}
             >
@@ -1040,8 +1042,9 @@ export default function ({
             <Button
               variant={"default"}
               onClick={() => {
+                if (!actionChannelId) return
                 archiveChannel.mutate({
-                  channelId: channelActionTarget?.id ?? channel.data?.id,
+                  channelId: actionChannelId,
                   archived: !archiveTarget?.archived,
                 })
               }}
