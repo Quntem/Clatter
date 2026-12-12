@@ -479,6 +479,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
           type: "delete",
           channelId: channel.id,
           messageIds: [message.id],
+          replyToIds: message.inReplyToId ? [message.inReplyToId] : [],
         } satisfies ChannelEvent)
         return send(res, 200, { deletedId: message.id })
       }
@@ -585,11 +586,13 @@ async function route(req: IncomingMessage, res: ServerResponse) {
           },
         })
 
-        await dispatchAppWebhooks({
+        void dispatchAppWebhooks({
           channelId: channel.id,
           message,
           mentionedMembershipIds: mentioned.map((member) => member.userId),
           inReplyToId,
+        }).catch((error) => {
+          console.error("App webhook dispatch failed:", error)
         })
 
         ee.emit("channel.event", {

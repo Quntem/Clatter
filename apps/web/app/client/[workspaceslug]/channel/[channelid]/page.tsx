@@ -574,6 +574,49 @@ export default function ({
       onData: (event) => {
         if (event.type === "delete") {
           removeMessages(event.messageIds)
+          const deletedReplies = new Map<string, number>()
+          for (const parentId of event.replyToIds) {
+            deletedReplies.set(parentId, (deletedReplies.get(parentId) ?? 0) + 1)
+          }
+          for (const [parentId, count] of deletedReplies) {
+            utils.channel.get.setData({ id: channelid }, (old) =>
+              old
+                ? {
+                    ...old,
+                    messages: old.messages.map((message) =>
+                      message.id === parentId
+                        ? {
+                            ...message,
+                            _count: {
+                              ...message._count,
+                              replies: Math.max(
+                                0,
+                                (message._count?.replies ?? 0) - count
+                              ),
+                            },
+                          }
+                        : message
+                    ),
+                  }
+                : old
+            )
+            setOlderMessages((current) =>
+              current.map((message) =>
+                message.id === parentId
+                  ? {
+                      ...message,
+                      _count: {
+                        ...message._count,
+                        replies: Math.max(
+                          0,
+                          (message._count?.replies ?? 0) - count
+                        ),
+                      },
+                    }
+                  : message
+              )
+            )
+          }
         } else if (event.type === "read") {
           utils.channel.get.setData(
             { id: channelid },
@@ -627,6 +670,8 @@ export default function ({
                   : message
               )
             )
+            void utils.channel.get.invalidate({ id: channelid })
+            void utils.channel.thread.invalidate()
           }
           setLiveMessages((current) => [
             ...current.filter((message) => message.id !== event.message.id),
@@ -1493,7 +1538,7 @@ function MessageItem({
           <MessageTime date={message.createdAt} clock />
         </div>
       ) : (
-        <div className="mt-0.5 flex h-10 w-10 flex-col items-center justify-center overflow-hidden rounded-md border bg-muted">
+        <div className="mt-0.5 flex h-10 w-10 shrink-0 flex-col items-center justify-center overflow-hidden rounded-md border bg-muted">
           {message.sentBy?.profilePicture ? (
             <img src={message.sentBy.profilePicture} />
           ) : message.sentBy?.appId == null ? (

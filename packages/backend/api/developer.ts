@@ -209,6 +209,7 @@ export const developerRouter = t.router({
             appId: z.string(),
             type: z.enum([
               "app.mention",
+              "app.mention.reply",
               "app.directmessage",
               "app.message.reply",
               "message.action",
@@ -304,6 +305,7 @@ export const developerRouter = t.router({
             url: z.string().trim().url(),
             type: z.enum([
               "app.mention",
+              "app.mention.reply",
               "app.directmessage",
               "app.message.reply",
               "message.action",

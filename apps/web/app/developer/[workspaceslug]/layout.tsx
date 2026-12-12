@@ -68,7 +68,7 @@ function DeveloperWorkspaceLayout({
     router.push(`/developer/${workspaceslug}/${id}`)
   }
   return (
-    <div className="flex h-full w-full flex-1 flex-row">
+    <div className="flex h-full min-h-0 w-full flex-1 flex-row">
       <Sidebar collapsible="none" className="h-full border-r-1">
         <SidebarHeader>
           <DropdownMenu>

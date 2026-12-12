@@ -10,7 +10,9 @@
     "typescript": "^5"
   },
   "dependencies": {
+    "@ai-sdk/google": "^4.0.139",
     "@types/express": "^5.0.6",
+    "ai": "^7.1.5",
     "express": "^5.3.0"
   }
 }

@@ -1,7 +1,11 @@
+import { google } from "@ai-sdk/google"
+import { generateText } from "ai"
 import express from "express"
 import fsPromises from "node:fs/promises"
 
 const app = express()
+
+const model = "gemma-4-26b-a4b-it"
 
 app.use(express.json())
 
@@ -14,10 +18,12 @@ if (configExists) {
     config = JSON.parse(configtext)
 } else {
     await fsPromises.writeFile("./botConfig.json", JSON.stringify({
-        users: {}
+        users: {},
+        threads: {}
     }))
     config = {
-        users: {}
+        users: {},
+        threads: {}
     }
 }
 
@@ -85,6 +91,133 @@ app.post("/webhook/action", async (req, res) => {
                         content: "Setup complete. To use AI Connector, send a message here, or add me to a channel and mention me."
                     },
                 ]
+            })
+        })
+    }
+    res.status(200).json({recieved: true})
+})
+
+app.post("/webhook/mention", async (req, res) => {
+    console.log()
+    if (req.body.content.inReplyToId !== null) return
+    config.threads[req.body.content.id] = {
+        messages: [
+            {
+                role: "user",
+                content: req.body.content.content.blocks[0].content
+            }
+        ]
+    }
+    await saveConfig()
+    const thinkres = await fetch(process.env.BASE_URL + "/api/v1/channels/" + req.body.channelId + "/messages", {
+        method: "POST",
+        headers: requestHeaders,
+        body: JSON.stringify({
+            blocks: [
+                {
+                    type: "text",
+                    content: "Thinking..."
+                },
+            ],
+            inReplyToId: req.body.content.id
+        })
+    })
+    const thinkresJson = await thinkres.json()
+    const result = await generateText({
+        model: google(model),
+        instructions: "You are a helpful AI agent in a chat app, clatter",
+        messages: config.threads[req.body.content.id].messages
+    })
+    await fetch(process.env.BASE_URL + "/api/v1/channels/" + req.body.channelId + "/messages/" + thinkresJson.message.id, {
+        method: "DELETE",
+        headers: requestHeaders,
+    })
+    await fetch(process.env.BASE_URL + "/api/v1/channels/" + req.body.channelId + "/messages", {
+        method: "POST",
+        headers: requestHeaders,
+        body: JSON.stringify({
+            blocks: [
+                {
+                    type: "text",
+                    content: result.text
+                },
+            ],
+            inReplyToId: req.body.content.id
+        })
+    })
+    config.threads[req.body.content.id].messages.push({
+        role: "assistant",
+        content: result.text
+    })
+    await saveConfig()
+    res.status(200).json({recieved: true})
+})
+
+app.post("/webhook/mention-reply", async (req, res) => {
+    console.log(req.body)
+    config.threads[req.body.content.inReplyToId].messages.push({
+        role: "user",
+        content: req.body.content.content.blocks[0].content
+    })
+    await saveConfig()
+    const thinkres = await fetch(process.env.BASE_URL + "/api/v1/channels/" + req.body.channelId + "/messages", {
+        method: "POST",
+        headers: requestHeaders,
+        body: JSON.stringify({
+            blocks: [
+                {
+                    type: "text",
+                    content: "Thinking..."
+                },
+            ],
+            inReplyToId: req.body.content.inReplyToId
+        })
+    })
+    const thinkresJson = await thinkres.json()
+    try {
+        const result = await generateText({
+            model: google(model),
+            instructions: "You are a helpful AI agent in a chat app, clatter",
+            messages: config.threads[req.body.content.inReplyToId].messages
+        })
+        await fetch(process.env.BASE_URL + "/api/v1/channels/" + req.body.channelId + "/messages/" + thinkresJson.message.id, {
+            method: "DELETE",
+            headers: requestHeaders,
+        })
+        await fetch(process.env.BASE_URL + "/api/v1/channels/" + req.body.channelId + "/messages", {
+            method: "POST",
+            headers: requestHeaders,
+            body: JSON.stringify({
+                blocks: [
+                    {
+                        type: "text",
+                        content: result.text
+                    },
+                ],
+                inReplyToId: req.body.content.inReplyToId
+            })
+        })
+        config.threads[req.body.content.inReplyToId].messages.push({
+            role: "assistant",
+            content: result.text
+        })
+        await saveConfig()
+    } catch {
+        await fetch(process.env.BASE_URL + "/api/v1/channels/" + req.body.channelId + "/messages/" + thinkresJson.message.id, {
+            method: "DELETE",
+            headers: requestHeaders,
+        })
+        await fetch(process.env.BASE_URL + "/api/v1/channels/" + req.body.channelId + "/messages", {
+            method: "POST",
+            headers: requestHeaders,
+            body: JSON.stringify({
+                blocks: [
+                    {
+                        type: "text",
+                        content: "There was an error with the generation. Try again later."
+                    },
+                ],
+                inReplyToId: req.body.content.inReplyToId
             })
         })
     }

@@ -16,7 +16,12 @@ export const ee = new EventEmitter()
 
 export type ChannelEvent =
   | { type: "message"; channelId: string; message: Message }
-  | { type: "delete"; channelId: string; messageIds: string[] }
+  | {
+      type: "delete"
+      channelId: string
+      messageIds: string[]
+      replyToIds: string[]
+    }
   | { type: "read"; channelId: string; membershipId: string; readAt: Date }
   | { type: "typing"; channelId: string; membershipId: string }
   | {
@@ -131,7 +136,7 @@ export async function dispatchAppWebhooks({
   const repliedToApp = inReplyToId
     ? await prisma.message.findUnique({
         where: { id: inReplyToId },
-        select: { sentBy: { select: { appId: true } } },
+        select: { sentBy: { select: { appId: true } }, content: true },
       })
     : null
 
@@ -153,6 +158,17 @@ export async function dispatchAppWebhooks({
     }
     if (repliedToApp?.sentBy.appId === appId) {
       eventTypes.add("app.message.reply")
+    }
+    const parentMentions =
+      repliedToApp?.content &&
+      typeof repliedToApp.content === "object" &&
+      !Array.isArray(repliedToApp.content) &&
+      "mentions" in repliedToApp.content &&
+      Array.isArray(repliedToApp.content.mentions)
+        ? repliedToApp.content.mentions
+        : []
+    if (parentMentions.includes(member.userId)) {
+      eventTypes.add("app.mention.reply")
     }
 
     for (const webhook of member.membership.app?.webhooks ?? []) {
@@ -1067,11 +1083,13 @@ export const channelsRouter = t.router({
         },
       })
 
-      dispatchAppWebhooks({
+      void dispatchAppWebhooks({
         channelId: channel.id,
         message,
         mentionedMembershipIds: mentioned.map((member) => member.userId),
         inReplyToId: opts.input.inReplyToId,
+      }).catch((error) => {
+        console.error("App webhook dispatch failed:", error)
       })
 
       ee.emit("channel.event", {
@@ -1355,7 +1373,7 @@ export const channelsRouter = t.router({
 
       const messages = await prisma.message.findMany({
         where: { id: { in: messageIds }, channelId: channel.id },
-        select: { id: true, sentById: true },
+        select: { id: true, sentById: true, inReplyToId: true },
       })
 
       if (messages.length !== messageIds.length) {
@@ -1379,6 +1397,9 @@ export const channelsRouter = t.router({
         type: "delete",
         channelId: channel.id,
         messageIds,
+        replyToIds: messages.flatMap((message) =>
+          message.inReplyToId ? [message.inReplyToId] : []
+        ),
       } satisfies ChannelEvent)
 
       return { deletedIds: messageIds }

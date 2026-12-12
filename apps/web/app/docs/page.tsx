@@ -347,6 +347,10 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
             <code>&lt;@memberId&gt;</code>.
           </li>
           <li>
+            <code>app.mention.reply</code>: a message replies to a message that
+            mentioned your app.
+          </li>
+          <li>
             <code>app.directmessage</code>: a message is sent in a direct or app
             channel containing your app and one other member.
           </li>
@@ -361,7 +365,7 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
         </ul>
         <p>Message event payload:</p>
         <Code>{`{
-  "eventType": "app.mention" | "app.directmessage" | "app.message.reply",
+  "eventType": "app.mention" | "app.mention.reply" | "app.directmessage" | "app.message.reply",
   "channelId": string,
   "content": {
     "id": string,
