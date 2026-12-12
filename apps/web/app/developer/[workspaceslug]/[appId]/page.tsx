@@ -16,6 +16,7 @@ import { Button } from "@workspace/ui/components/button"
 import { SaveIcon } from "lucide-react"
 import { CopyInput } from "@/components/client/CopyInput"
 import { SecretCopyInput } from "@/components/client/SecretCopyInput"
+import { UserRoundPlusIcon } from "lucide-react"
 
 export default function DeveloperAppPage({
   params,
@@ -44,6 +45,18 @@ export default function DeveloperAppPage({
       app.refetch()
     },
   })
+  const installApp = trpc.developer.app.install.useMutation({
+    onSuccess: () => {
+      app.refetch()
+      workspace.refetch()
+    },
+  })
+
+  const isInstalled = Boolean(
+    workspace.data?.memberships.some(
+      (membership) => membership.appId === appId && !membership.deactivated
+    )
+  )
 
   if (workspace.isLoading) return null
   if (!app) return <p>App not found in this workspace.</p>
@@ -54,6 +67,25 @@ export default function DeveloperAppPage({
       {app.data?.description && (
         <p className="mt-2 text-muted-foreground">{app.data?.description}</p>
       )}
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>Workspace Installation</CardTitle>
+          <CardDescription>
+            Add this app as a member of {workspace.data?.name}.
+          </CardDescription>
+        </CardHeader>
+        <CardFooter>
+          <Button
+            disabled={isInstalled || installApp.isPending}
+            onClick={() =>
+              installApp.mutate({ workspaceSlug: workspaceslug, appId })
+            }
+          >
+            <UserRoundPlusIcon />
+            {isInstalled ? "Installed in workspace" : "Install in workspace"}
+          </Button>
+        </CardFooter>
+      </Card>
       <Card className="mt-6">
         <CardHeader>
           <CardTitle>App Info</CardTitle>

@@ -122,17 +122,83 @@ export const developerRouter = t.router({
             message: "Unauthorized",
           })
         }
-        const newApp = await prisma.app.update({
-          where: {
-            id: opts.input.appId,
-          },
-          data: {
-            name: opts.input.name ?? undefined,
-            icon: opts.input.icon,
-            description: opts.input.description,
-          },
+        const newApp = await prisma.$transaction(async (tx) => {
+          const updatedApp = await tx.app.update({
+            where: {
+              id: opts.input.appId,
+            },
+            data: {
+              name: opts.input.name ?? undefined,
+              icon: opts.input.icon,
+              description: opts.input.description,
+            },
+          })
+
+          if (opts.input.name !== undefined && opts.input.name !== null) {
+            await tx.workspaceMembership.updateMany({
+              where: { appId: updatedApp.id },
+              data: { name: updatedApp.name },
+            })
+          }
+
+          return updatedApp
         })
         return newApp
+      }),
+
+    install: authProcedure
+      .input(
+        z.object({
+          workspaceSlug: z.string(),
+          appId: z.string(),
+        })
+      )
+      .mutation(async (opts) => {
+        const workspace = await prisma.workspace.findUnique({
+          where: { slug: opts.input.workspaceSlug },
+          select: { id: true },
+        })
+        if (!workspace) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Workspace not found",
+          })
+        }
+        const membership = await prisma.workspaceMembership.findUnique({
+          where: {
+            userId_workspaceId: {
+              userId: opts.ctx.user.id,
+              workspaceId: workspace.id,
+            },
+          },
+          select: { deactivated: true, role: true },
+        })
+        if (
+          !membership ||
+          membership.deactivated ||
+          membership.role === "MEMBER"
+        ) {
+          throw new TRPCError({ code: "UNAUTHORIZED", message: "Unauthorized" })
+        }
+        const app = await prisma.app.findUnique({
+          where: { id: opts.input.appId },
+          select: { id: true, workspaceId: true, name: true, icon: true },
+        })
+        if (app?.workspaceId !== workspace.id) {
+          throw new TRPCError({ code: "UNAUTHORIZED", message: "Unauthorized" })
+        }
+        return prisma.workspaceMembership.upsert({
+          where: {
+            appId_workspaceId: { appId: app.id, workspaceId: app.workspaceId },
+          },
+          update: { name: app.name, profilePicture: app.icon },
+          create: {
+            appId: app.id,
+            workspaceId: app.workspaceId,
+            name: app.name,
+            profilePicture: app.icon,
+          },
+        })
       }),
 
     webhooks: t.router({

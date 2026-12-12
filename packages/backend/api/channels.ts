@@ -1156,7 +1156,6 @@ export const channelsRouter = t.router({
 
       const webhookContent = {
         blockType: "buttonrow",
-        channelId: channel.id,
         messageId: message.id,
         actionId: input.actionId,
         membershipId: clickedMembership.id,
@@ -1175,6 +1174,7 @@ export const channelsRouter = t.router({
                 headers: { "content-type": "application/json" },
                 body: JSON.stringify({
                   eventType: "message.action",
+                  channelId: channel.id,
                   content: webhookContent,
                 }),
               }),

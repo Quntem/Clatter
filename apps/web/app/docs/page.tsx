@@ -376,9 +376,9 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
         <p>Button action event payload:</p>
         <Code>{`{
   "eventType": "message.action",
+  "channelId": string,
   "content": {
     "blockType": "buttonrow",
-    "channelId": string,
     "messageId": string,
     "actionId": string,
     "membershipId": string,
