@@ -1335,7 +1335,11 @@ type MessageView = {
   id: string
   createdAt: Date | string
   sentById: string
-  sentBy?: { name?: string | null; profilePicture?: string | null }
+  sentBy?: {
+    name?: string | null
+    profilePicture?: string | null
+    appId?: string | null
+  }
   content: {
     blocks?: {
       type: string
@@ -1522,7 +1526,7 @@ function MessageItem({
                 {message.sentBy?.name}
               </div>
             )}
-            {message.sentBy?.appId !== null && <BotIcon size={14} />}
+            {message.sentBy?.appId != null && <BotIcon size={14} />}
             <MessageTime
               date={message.createdAt}
               className="text-xs text-muted-foreground"
@@ -1786,9 +1790,11 @@ function ReplyPreview({
   reply?: MessageView["inReplyTo"]
   memberNames: Map<string, string>
 }) {
+  const first = reply?.content?.blocks?.find(
+    (block) => block.type === "text"
+  )?.content
   const text = plainMentions(
-    reply?.content?.blocks?.find((block) => block.type === "text")?.content ??
-      "",
+    typeof first === "string" ? first : "",
     memberNames
   )
   return (

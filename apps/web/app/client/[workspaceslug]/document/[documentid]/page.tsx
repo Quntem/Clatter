@@ -299,8 +299,9 @@ export default function ({
                                 item.userId == document.data?.createdById
                               }
                               onClick={() => {
+                                if (!workspace.data) return
                                 removeAccess.mutateAsync({
-                                  workspaceId: workspace.data?.id,
+                                  workspaceId: workspace.data.id,
                                   documentId: documentid,
                                   membershipId: item.id,
                                 })
@@ -383,9 +384,10 @@ export default function ({
             <DialogFooter>
               <Button
                 onClick={() => {
+                  if (!workspace.data) return
                   addAccess
                     .mutateAsync({
-                      workspaceId: workspace.data?.id,
+                      workspaceId: workspace.data.id,
                       documentId: documentid,
                       userId: newUser,
                     })

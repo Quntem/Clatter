@@ -68,39 +68,39 @@ export default function DeveloperAppWebhooksPage({
         </CardHeader>
         {webhooks.length > 0 && (
           <CardContent className="flex flex-col gap-3">
-            {webhooks.map((webhook, index) => (
-              <div
-                key={index}
-                className="flex items-center justify-between gap-4 rounded-md bg-muted p-4"
-              >
-                <pre className="overflow-x-auto text-sm">
-                  {JSON.stringify(webhook, null, 2)}
-                </pre>
-                {typeof webhook === "object" &&
-                  webhook !== null &&
-                  "url" in webhook &&
-                  typeof webhook.url === "string" &&
-                  "type" in webhook &&
-                  typeof webhook.type === "string" && (
+            {webhooks.map((webhook, index) => {
+              const fields = webhook as { url?: unknown; type?: unknown } | null
+              const url = typeof fields?.url === "string" ? fields.url : null
+              const type = typeof fields?.type === "string" ? fields.type : null
+              return (
+                <div
+                  key={index}
+                  className="flex items-center justify-between gap-4 rounded-md bg-muted p-4"
+                >
+                  <pre className="overflow-x-auto text-sm">
+                    {JSON.stringify(webhook, null, 2)}
+                  </pre>
+                  {url && type && (
                     <Button
                       variant="outline"
                       size="icon"
-                      aria-label={`Remove webhook ${webhook.url}`}
+                      aria-label={`Remove webhook ${url}`}
                       disabled={deleteWebhook.isPending}
                       onClick={() =>
                         deleteWebhook.mutate({
                           workspaceSlug: workspaceslug,
                           appId,
-                          url: webhook.url,
-                          type: webhook.type as WebhookType,
+                          url,
+                          type: type as WebhookType,
                         })
                       }
                     >
                       <Trash2Icon />
                     </Button>
                   )}
-              </div>
-            ))}
+                </div>
+              )
+            })}
           </CardContent>
         )}
       </Card>

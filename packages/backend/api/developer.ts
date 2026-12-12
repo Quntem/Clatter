@@ -3,6 +3,7 @@ import { authProcedure, t } from "../trpc"
 import { prisma } from "../prisma"
 import { TRPCError } from "@trpc/server"
 import { LIMITS } from "../limits"
+import type { Prisma } from "../generated/prisma/client"
 
 export const developerRouter = t.router({
   app: t.router({
@@ -297,7 +298,7 @@ export const developerRouter = t.router({
                     "type" in webhook &&
                     webhook.type === opts.input.type
                   )
-              ),
+              ) as Prisma.InputJsonValue[],
             },
           })
         }),
