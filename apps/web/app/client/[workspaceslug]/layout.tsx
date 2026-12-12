@@ -99,7 +99,7 @@ function UnreadBadge({ count }: { count?: number }) {
   if (!mounted) return null
   return (
     <span
-      className={`ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-semibold text-white duration-150 fill-mode-forwards ${
+      className={`ml-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-semibold text-white duration-150 fill-mode-forwards ${
         count
           ? "animate-in zoom-in-50 fade-in"
           : "animate-out zoom-out-50 fade-out"
@@ -447,7 +447,12 @@ export function WorkspaceSidebar({
                             ) : (
                               <HashIcon />
                             )}
-                            {channel.name}
+                            <span
+                              className="min-w-0 flex-1 truncate"
+                              title={channel.name}
+                            >
+                              {channel.name}
+                            </span>
                             <UnreadBadge count={unread.data?.[channel.id]} />
                           </SidebarMenuButton>
                           <DropdownMenu>
@@ -532,7 +537,12 @@ export function WorkspaceSidebar({
                           ) : (
                             <HashIcon />
                           )}
-                          {channel.name}
+                          <span
+                            className="min-w-0 flex-1 truncate"
+                            title={channel.name}
+                          >
+                            {channel.name}
+                          </span>
                           <UnreadBadge count={unread.data?.[channel.id]} />
                         </SidebarMenuButton>
                         <DropdownMenu>
@@ -689,11 +699,13 @@ export function WorkspaceSidebar({
                       }
                     >
                       <UserIcon />
-                      {
-                        channel.members.filter(
-                          (item) => item.userId !== membership.data?.id
-                        )[0]?.membership.name
-                      }
+                      <span className="min-w-0 flex-1 truncate">
+                        {
+                          channel.members.filter(
+                            (item) => item.userId !== membership.data?.id
+                          )[0]?.membership.name
+                        }
+                      </span>
                       <UnreadBadge count={unread.data?.[channel.id]} />
                     </SidebarMenuButton>
                   )
@@ -721,11 +733,13 @@ export function WorkspaceSidebar({
                       }
                     >
                       <LayoutGridIcon />
-                      {
-                        channel.members.filter(
-                          (item) => item.userId !== membership.data?.id
-                        )[0]?.membership.name
-                      }
+                      <span className="min-w-0 flex-1 truncate">
+                        {
+                          channel.members.filter(
+                            (item) => item.userId !== membership.data?.id
+                          )[0]?.membership.name
+                        }
+                      </span>
                       <UnreadBadge count={unread.data?.[channel.id]} />
                     </SidebarMenuButton>
                   )

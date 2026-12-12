@@ -70,7 +70,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@workspace/ui/components/dialog"
-import { usePageTitle } from "@/lib/pageTitle"
+import { truncateTitle, usePageTitle } from "@/lib/pageTitle"
 import { LIMITS } from "@workspace/backend/limits"
 import {
   decodeEmoji,
@@ -460,7 +460,7 @@ export default function ({
         : (channel.data.members.filter(
             (item) => item.userId !== membership.data?.id
           )[0]?.membership.name ?? "")
-  usePageTitle(channelTitle, workspace.data?.name)
+  usePageTitle(truncateTitle(channelTitle), workspace.data?.name)
   const removeMessages = (ids: string[]) => {
     const removed = new Set(ids)
     const detach = <T extends { inReplyToId?: string | null }>(item: T) =>
