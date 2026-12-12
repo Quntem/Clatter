@@ -31,11 +31,13 @@ export function CreateChannelDialog({
   setOpen,
   workspace,
   parentChannelId,
+  onCreated,
 }: {
   open: boolean
   setOpen: (data: boolean) => void
   workspace: { data: any; refetch: () => Promise<unknown> }
   parentChannelId?: string
+  onCreated?: () => Promise<unknown>
 }) {
   const [channelName, setChannelName] = useState("")
   const [channelVisibility, setChannelVisibility] = useState<
@@ -43,8 +45,8 @@ export function CreateChannelDialog({
   >(null)
   const [isDefault, setIsDefault] = useState(false)
   const createChannel = trpc.channel.create.useMutation({
-    onSuccess: () => {
-      workspace.refetch()
+    onSuccess: async () => {
+      await Promise.all([workspace.refetch(), onCreated?.()])
       setOpen(false)
     },
   })

@@ -96,29 +96,10 @@ export default function ({
       </div>
       <div className="flex-1 p-4">
         <div className={isMobile ? "mx-auto" : "mx-auto max-w-[70%]"}>
-          <Item className="rounded-xl border-border">
-            <ItemMedia variant={"icon"}>
-              <CodeIcon />
-            </ItemMedia>
-            <ItemContent>
-              <ItemTitle>Develop Apps</ItemTitle>
-              <ItemDescription>
-                Go to the developer portal to start building apps
-              </ItemDescription>
-            </ItemContent>
-            <ItemActions>
-              <Button
-                variant={"link"}
-                onClick={() =>
-                  window.open("/developer/" + workspaceslug, "_blank")
-                }
-              >
-                Developer Portal
-                <ExternalLinkIcon />
-              </Button>
-            </ItemActions>
-          </Item>
-          <div className="mt-4 grid grid-cols-4 gap-4">
+          <div className="text-xl">
+            Apps
+          </div>
+          <div className={`mt-4 mb-4 grid ${isMobile ? "grid-cols-1" : "grid-cols-4"} gap-4`}>
             {workspace.data?.memberships
               .filter((item) => item.appId !== null)
               .map((item) => {
@@ -149,6 +130,28 @@ export default function ({
                 )
               })}
           </div>
+          {membership.data?.role !== "MEMBER" && <Item className="rounded-xl border-border">
+            <ItemMedia variant={"icon"}>
+              <CodeIcon />
+            </ItemMedia>
+            <ItemContent>
+              <ItemTitle>Develop Apps</ItemTitle>
+              <ItemDescription>
+                Go to the developer portal to start building apps
+              </ItemDescription>
+            </ItemContent>
+            <ItemActions>
+              <Button
+                variant={"link"}
+                onClick={() =>
+                  window.open("/developer/" + workspaceslug, "_blank")
+                }
+              >
+                Developer Portal
+                <ExternalLinkIcon />
+              </Button>
+            </ItemActions>
+          </Item>}
         </div>
       </div>
     </div>

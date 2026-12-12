@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 }
 
 type Endpoint = {
-  method: "GET" | "POST" | "DELETE"
+  method: "GET" | "POST" | "DELETE" | "PATCH"
   path: string
   summary: string
   params?: [name: string, description: string][]
@@ -64,7 +64,8 @@ const endpoints: Endpoint[] = [
       "id": string,
       "name": string,
       "visibility": "PUBLIC" | "PRIVATE" | "DIRECT",
-      "parentChannelId": string | null
+      "parentChannelId": string | null,
+      "archived": boolean
     }
   ]
 }`,
@@ -72,16 +73,55 @@ const endpoints: Endpoint[] = [
   {
     method: "GET",
     path: "/channels/{channelId}",
-    summary: "Returns a single channel your app can access.",
+    summary:
+      "Returns a channel your app can access, including its accessible subchannels.",
     limit: 300,
     response: `{
   "channel": {
     "id": string,
     "name": string,
-    "visibility": "PUBLIC" | "PRIVATE | "DIRECT",
-    "parentChannelId": string | null
+    "visibility": "PUBLIC" | "PRIVATE" | "DIRECT",
+    "parentChannelId": string | null,
+    "archived": boolean,
+    "subChannels": [
+      {
+        "id": string,
+        "name": string,
+        "visibility": "PUBLIC" | "PRIVATE" | "DIRECT",
+        "parentChannelId": string,
+        "archived": boolean
+      }
+    ]
   }
 }`,
+  },
+  {
+    method: "POST",
+    path: "/channels/{channelId}/subchannels",
+    summary: "Creates a subchannel under a channel your app administers.",
+    request: `{
+  "name": "announcements",
+  "visibility": "PUBLIC"
+}`,
+    limit: 30,
+    response: `{ "channel": { "id": string, "name": string, "visibility": "PUBLIC" | "PRIVATE", "parentChannelId": string, "archived": boolean } }`,
+  },
+  {
+    method: "PATCH",
+    path: "/channels/{channelId}/subchannels/{subchannelId}",
+    summary:
+      "Archives or restores a subchannel of a channel your app administers.",
+    request: `{ "archived": true }`,
+    limit: 30,
+    response: `{ "channel": { "id": string, "name": string, "visibility": "PUBLIC" | "PRIVATE", "parentChannelId": string, "archived": boolean } }`,
+  },
+  {
+    method: "POST",
+    path: "/channels/{channelId}/members",
+    summary: "Adds a workspace member to a channel your app administers.",
+    request: `{ "memberId": "workspace-membership-id" }`,
+    limit: 30,
+    response: `{ "channelId": string, "memberId": string }`,
   },
   {
     method: "GET",
@@ -307,6 +347,10 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
             <code>&lt;@memberId&gt;</code>.
           </li>
           <li>
+            <code>app.mention.reply</code>: a message replies to a message that
+            mentioned your app.
+          </li>
+          <li>
             <code>app.directmessage</code>: a message is sent in a direct or app
             channel containing your app and one other member.
           </li>
@@ -321,7 +365,7 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
         </ul>
         <p>Message event payload:</p>
         <Code>{`{
-  "eventType": "app.mention" | "app.directmessage" | "app.message.reply",
+  "eventType": "app.mention" | "app.mention.reply" | "app.directmessage" | "app.message.reply",
   "channelId": string,
   "content": {
     "id": string,
@@ -336,9 +380,9 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
         <p>Button action event payload:</p>
         <Code>{`{
   "eventType": "message.action",
+  "channelId": string,
   "content": {
     "blockType": "buttonrow",
-    "channelId": string,
     "messageId": string,
     "actionId": string,
     "membershipId": string,

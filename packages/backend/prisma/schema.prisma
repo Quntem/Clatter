@@ -234,6 +234,8 @@ model Channel {
   required            Boolean                     @default(false)
   replyType           ReplyType                   @default(THREAD)
   documents           Document[]                  @relation("ChannelDocuments")
+  archived            Boolean                     @default(false)
+  description         String?
 
   @@unique([workspaceId, name])
 }

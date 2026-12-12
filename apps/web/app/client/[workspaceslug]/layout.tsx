@@ -506,6 +506,7 @@ export function WorkspaceSidebar({
                     channel.visibility !== "APP" &&
                     channel.parentChannelId == null
                 )
+                .sort((a, b) => Number(a.archived) - Number(b.archived))
                 .map((channel) => {
                   return (
                     <Fragment key={channel.id}>
@@ -575,7 +576,12 @@ export function WorkspaceSidebar({
                       </div>
                       <div className="ml-4 flex min-w-0 flex-col overflow-hidden border-l">
                         {workspace.data.channels
-                          .filter((item) => item.parentChannelId == channel.id)
+                          .filter(
+                            (item) =>
+                              item.parentChannelId == channel.id &&
+                              !item.archived
+                          )
+                          // .sort((a, b) => Number(a.archived) - Number(b.archived))
                           .map((channel2) => (
                             <div
                               key={channel2.id}

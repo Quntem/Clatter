@@ -16,7 +16,12 @@ export const ee = new EventEmitter()
 
 export type ChannelEvent =
   | { type: "message"; channelId: string; message: Message }
-  | { type: "delete"; channelId: string; messageIds: string[] }
+  | {
+      type: "delete"
+      channelId: string
+      messageIds: string[]
+      replyToIds: string[]
+    }
   | { type: "read"; channelId: string; membershipId: string; readAt: Date }
   | { type: "typing"; channelId: string; membershipId: string }
   | {
@@ -131,7 +136,7 @@ export async function dispatchAppWebhooks({
   const repliedToApp = inReplyToId
     ? await prisma.message.findUnique({
         where: { id: inReplyToId },
-        select: { sentBy: { select: { appId: true } } },
+        select: { sentBy: { select: { appId: true } }, content: true },
       })
     : null
 
@@ -153,6 +158,17 @@ export async function dispatchAppWebhooks({
     }
     if (repliedToApp?.sentBy.appId === appId) {
       eventTypes.add("app.message.reply")
+    }
+    const parentMentions =
+      repliedToApp?.content &&
+      typeof repliedToApp.content === "object" &&
+      !Array.isArray(repliedToApp.content) &&
+      "mentions" in repliedToApp.content &&
+      Array.isArray(repliedToApp.content.mentions)
+        ? repliedToApp.content.mentions
+        : []
+    if (parentMentions.includes(member.userId)) {
+      eventTypes.add("app.mention.reply")
     }
 
     for (const webhook of member.membership.app?.webhooks ?? []) {
@@ -1067,11 +1083,13 @@ export const channelsRouter = t.router({
         },
       })
 
-      dispatchAppWebhooks({
+      void dispatchAppWebhooks({
         channelId: channel.id,
         message,
         mentionedMembershipIds: mentioned.map((member) => member.userId),
         inReplyToId: opts.input.inReplyToId,
+      }).catch((error) => {
+        console.error("App webhook dispatch failed:", error)
       })
 
       ee.emit("channel.event", {
@@ -1156,7 +1174,6 @@ export const channelsRouter = t.router({
 
       const webhookContent = {
         blockType: "buttonrow",
-        channelId: channel.id,
         messageId: message.id,
         actionId: input.actionId,
         membershipId: clickedMembership.id,
@@ -1175,6 +1192,7 @@ export const channelsRouter = t.router({
                 headers: { "content-type": "application/json" },
                 body: JSON.stringify({
                   eventType: "message.action",
+                  channelId: channel.id,
                   content: webhookContent,
                 }),
               }),
@@ -1253,6 +1271,68 @@ export const channelsRouter = t.router({
       return deleted
     }),
 
+  setArchived: authProcedure
+    .input(z.object({ channelId: z.string(), archived: z.boolean() }))
+    .mutation(async (opts) => {
+      const channel = await prisma.channel.findUnique({
+        where: {
+          id: opts.input.channelId,
+        },
+        include: {
+          members: true,
+          workspace: {
+            include: {
+              memberships: true,
+            },
+          },
+        },
+      })
+
+      if (!channel) {
+        throw new TRPCError({
+          message: "Channel not found",
+          code: "NOT_FOUND",
+        })
+      }
+
+      const membership = channel.workspace.memberships.find(
+        (member) => member.userId === opts.ctx.user.id && !member?.deactivated
+      )
+
+      if (!membership) {
+        throw new TRPCError({
+          message: "Unauthorized",
+          code: "UNAUTHORIZED",
+        })
+      }
+
+      const channelMembership = channel.members.find(
+        (member) => member.userId === membership.id
+      )
+
+      if (
+        !channelMembership ||
+        (channelMembership.role == "MEMBER" && membership.role == "MEMBER") ||
+        membership.role == "MEMBER"
+      ) {
+        throw new TRPCError({
+          message: "Unauthorized",
+          code: "UNAUTHORIZED",
+        })
+      }
+
+      const deleted = await prisma.channel.update({
+        where: {
+          id: channel.id,
+        },
+        data: {
+          archived: opts.input.archived,
+        },
+      })
+
+      return deleted
+    }),
+
   deleteMessage: authProcedure
     .input(
       z.object({
@@ -1293,7 +1373,7 @@ export const channelsRouter = t.router({
 
       const messages = await prisma.message.findMany({
         where: { id: { in: messageIds }, channelId: channel.id },
-        select: { id: true, sentById: true },
+        select: { id: true, sentById: true, inReplyToId: true },
       })
 
       if (messages.length !== messageIds.length) {
@@ -1317,6 +1397,9 @@ export const channelsRouter = t.router({
         type: "delete",
         channelId: channel.id,
         messageIds,
+        replyToIds: messages.flatMap((message) =>
+          message.inReplyToId ? [message.inReplyToId] : []
+        ),
       } satisfies ChannelEvent)
 
       return { deletedIds: messageIds }
@@ -1506,6 +1589,45 @@ export const channelsRouter = t.router({
         where: {
           id: targetChannelMembership.id,
         },
+      })
+    }),
+
+  updateUserRole: authProcedure
+    .input(
+      z.object({
+        membershipId: z.string(),
+        role: z.enum(ChannelRole),
+      })
+    )
+    .mutation(async ({ input, ctx }) => {
+      const target = await prisma.channelMembership.findUnique({
+        where: { id: input.membershipId },
+        include: {
+          channel: {
+            include: {
+              members: true,
+              workspace: { include: { memberships: true } },
+            },
+          },
+        },
+      })
+      if (!target) {
+        throw new TRPCError({ message: "Membership not found", code: "NOT_FOUND" })
+      }
+
+      const actor = target.channel.workspace.memberships.find(
+        (member) => member.userId === ctx.user.id && !member.deactivated
+      )
+      const actorChannelMembership = actor && target.channel.members.find(
+        (member) => member.userId === actor.id
+      )
+      if (!actorChannelMembership || actorChannelMembership.role !== "ADMIN") {
+        throw new TRPCError({ message: "Only channel admins can change member roles", code: "FORBIDDEN" })
+      }
+
+      return prisma.channelMembership.update({
+        where: { id: target.id },
+        data: { role: input.role },
       })
     }),
 
