@@ -13,7 +13,9 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
 import { Input } from "@workspace/ui/components/input"
@@ -51,8 +53,10 @@ import {
   TabsTrigger,
 } from "@workspace/ui/components/tabs"
 import {
+  ArchiveIcon,
   CameraIcon,
   CameraOffIcon,
+  ChevronDownIcon,
   ClockIcon,
   CrownIcon,
   EyeIcon,
@@ -84,6 +88,7 @@ import {
   UserIcon,
   UserPlusIcon,
   UsersIcon,
+  XIcon,
 } from "lucide-react"
 import { use, useEffect, useState } from "react"
 import { useChannel, useMembership, useWorkspace } from "@/lib/queries"
@@ -111,6 +116,7 @@ import {
   EmptyTitle,
 } from "@workspace/ui/components/empty"
 import { ReplyType } from "@workspace/backend/generated/prisma/enums"
+import { ButtonGroup } from "@workspace/ui/components/button-group"
 
 export default function ({
   children,
@@ -178,6 +184,53 @@ export default function ({
       setChannelSettingsOpen(false)
     },
   })
+  const archiveChannel = trpc.channel.setArchived.useMutation({
+    onSuccess: async (res, resvar) => {
+      setArchiveChannelDialogOpen(false)
+      await workspace.refetch()
+      if (resvar.channelId == channel.data?.id) {
+        if (channel.data?.parentChannelId) {
+          router.push(
+            "/client/" +
+              workspaceslug +
+              "/channel/" +
+              channel.data?.parentChannelId
+          )
+        } else {
+          router.push("/client/" + workspaceslug + "/channels")
+        }
+      } else {
+        channel.refetch()
+      }
+    },
+  })
+  const deleteChannel = trpc.channel.delete.useMutation({
+    onSuccess: async (res, resvar) => {
+      setDeleteChannelDialogOpen(false)
+      await workspace.refetch()
+      if (resvar.channelId == channel.data?.id) {
+        if (channel.data?.parentChannelId) {
+          router.push(
+            "/client/" +
+              workspaceslug +
+              "/channel/" +
+              channel.data?.parentChannelId
+          )
+        } else {
+          router.push("/client/" + workspaceslug + "/channels")
+        }
+      } else {
+        channel.refetch()
+      }
+    },
+  })
+  const [deleteChannelDialogOpen, setDeleteChannelDialogOpen] = useState(false)
+  const [archiveChannelDialogOpen, setArchiveChannelDialogOpen] =
+    useState(false)
+  const [channelActionTarget, setChannelActionTarget] = useState<{
+    id: string
+    name: string
+  } | null>(null)
   const canEditChannel = channel.data?.members.some(
     (member) => member.userId === membership.data?.id && member.role === "ADMIN"
   )
@@ -194,6 +247,11 @@ export default function ({
     channel.data?.visibility === "DIRECT" ||
     !!workspace.data?.channels.some((item) => item.id === channel.data?.id) ||
     !!channel.data?.members.some((m) => m.userId === membership.data?.id)
+  const archiveTarget = channelActionTarget
+    ? channel.data?.subChannels.find(
+        (item) => item.id === channelActionTarget.id
+      )
+    : channel.data
   return (
     <div className="flex h-full w-full flex-row">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -381,20 +439,67 @@ export default function ({
                     </Item>
                   </ItemGroup>
                   {isMember && (
-                    <Button
-                      variant={"destructive"}
-                      onClick={() => {
-                        const memberId = channel.data?.members.find(
-                          (member) =>
-                            member.membership.userId == membership.data?.userId
-                        )?.id
-                        if (memberId)
-                          removeMemberMutaion.mutate({ membershipId: memberId })
-                      }}
-                    >
-                      <LogOutIcon />
-                      Leave Channel
-                    </Button>
+                    <ButtonGroup className="w-full">
+                      <Button
+                        className="flex-1"
+                        variant={"destructive"}
+                        onClick={() => {
+                          const memberId = channel.data?.members.find(
+                            (member) =>
+                              member.membership.userId ==
+                              membership.data?.userId
+                          )?.id
+                          if (memberId)
+                            removeMemberMutaion.mutate({
+                              membershipId: memberId,
+                            })
+                        }}
+                      >
+                        <LogOutIcon />
+                        Leave Channel
+                      </Button>
+                      {canEditChannel &&
+                        channel.data?.visibility !== "DIRECT" &&
+                        channel.data?.visibility !== "APP" && (
+                          <DropdownMenu>
+                            <DropdownMenuTrigger
+                              render={
+                                <Button variant={"destructive"}>
+                                  <ChevronDownIcon />
+                                </Button>
+                              }
+                            />
+                            <DropdownMenuContent className="w-auto">
+                              <DropdownMenuGroup>
+                                <DropdownMenuLabel>
+                                  Admin Actions
+                                </DropdownMenuLabel>
+                                <DropdownMenuItem
+                                  onClick={() => {
+                                    setChannelActionTarget(null)
+                                    setArchiveChannelDialogOpen(true)
+                                  }}
+                                >
+                                  <ArchiveIcon />
+                                  {channel.data?.archived
+                                    ? "Unarchive Channel"
+                                    : "Archive Channel"}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  variant="destructive"
+                                  onClick={() => {
+                                    setChannelActionTarget(null)
+                                    setDeleteChannelDialogOpen(true)
+                                  }}
+                                >
+                                  <TrashIcon />
+                                  Delete Channel
+                                </DropdownMenuItem>
+                              </DropdownMenuGroup>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        )}
+                    </ButtonGroup>
                   )}
                 </TabsContent>
                 <TabsContent
@@ -546,7 +651,13 @@ export default function ({
                               <DropdownMenu>
                                 <DropdownMenuTrigger
                                   render={
-                                    <Button size="icon" variant={"ghost"}>
+                                    <Button
+                                      size="icon"
+                                      variant={"ghost"}
+                                      onClick={(event) =>
+                                        event.stopPropagation()
+                                      }
+                                    >
                                       <MoreVerticalIcon />
                                     </Button>
                                   }
@@ -601,54 +712,85 @@ export default function ({
                         </EmptyContent>
                       </Empty>
                     )}
-                    {channel.data?.subChannels.map((item, index) => {
-                      return (
-                        <div key={item.id}>
-                          {index !== 0 && <Separator />}
-                          <Item
-                            className="flex rounded-none py-1 hover:bg-foreground/5"
-                            onClick={() => {
-                              router.push(
-                                "/client/" +
-                                  workspaceslug +
-                                  "/channel/" +
-                                  item.id
-                              )
-                            }}
-                          >
-                            <ItemMedia variant={"icon"}>
-                              <ListEndIcon />
-                            </ItemMedia>
-                            <ItemContent>
-                              <ItemTitle>{item.name}</ItemTitle>
-                            </ItemContent>
-                            <ItemActions>
-                              <DropdownMenu>
-                                <DropdownMenuTrigger
-                                  render={
-                                    <Button size="icon" variant={"ghost"}>
-                                      <MoreVerticalIcon />
-                                    </Button>
-                                  }
-                                />
-                                <DropdownMenuContent>
-                                  {/* <DropdownMenuItem
-                                    variant="destructive"
+                    {[...(channel.data?.subChannels ?? [])]
+                      .sort((a, b) => Number(a.archived) - Number(b.archived))
+                      .map((item, index) => {
+                        return (
+                          <div key={item.id}>
+                            {index !== 0 && <Separator />}
+                            <Item className="flex rounded-none py-1 hover:bg-foreground/5">
+                              <ItemMedia variant={"icon"}>
+                                {item.archived ? (
+                                  <ArchiveIcon />
+                                ) : (
+                                  <ListEndIcon />
+                                )}
+                              </ItemMedia>
+                              <ItemContent>
+                                <ItemTitle>
+                                  <button
+                                    type="button"
+                                    className="text-left hover:underline"
                                     onClick={() => {
-                                      removeMemberMutaion.mutate({
-                                        membershipId: item.id,
-                                      })
+                                      router.push(
+                                        "/client/" +
+                                          workspaceslug +
+                                          "/channel/" +
+                                          item.id
+                                      )
                                     }}
                                   >
-                                    <TrashIcon /> Remove
-                                  </DropdownMenuItem> */}
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </ItemActions>
-                          </Item>
-                        </div>
-                      )
-                    })}
+                                    {item.name}
+                                  </button>
+                                </ItemTitle>
+                              </ItemContent>
+                              <ItemActions>
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger
+                                    render={
+                                      <Button size="icon" variant={"ghost"}>
+                                        <MoreVerticalIcon />
+                                      </Button>
+                                    }
+                                  />
+                                  <DropdownMenuContent className={"w-auto"}>
+                                    {canEditChannel && (
+                                      <>
+                                        <DropdownMenuItem
+                                          onClick={() => {
+                                            setChannelActionTarget({
+                                              id: item.id,
+                                              name: item.name,
+                                            })
+                                            setArchiveChannelDialogOpen(true)
+                                          }}
+                                        >
+                                          <ArchiveIcon />{" "}
+                                          {item.archived
+                                            ? "Unarchive Subchannel"
+                                            : "Archive Subchannel"}
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem
+                                          variant="destructive"
+                                          onClick={() => {
+                                            setChannelActionTarget({
+                                              id: item.id,
+                                              name: item.name,
+                                            })
+                                            setDeleteChannelDialogOpen(true)
+                                          }}
+                                        >
+                                          <TrashIcon /> Delete Subchannel
+                                        </DropdownMenuItem>
+                                      </>
+                                    )}
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
+                              </ItemActions>
+                            </Item>
+                          </div>
+                        )
+                      })}
                   </ItemGroup>
                   {isMember && (
                     <Button onClick={() => setCreateSubchannelOpen(true)}>
@@ -661,6 +803,7 @@ export default function ({
                     open={createSubchannelOpen}
                     setOpen={setCreateSubchannelOpen}
                     parentChannelId={channel.data?.id}
+                    onCreated={channel.refetch}
                   />
                 </TabsContent>
               </Tabs>
@@ -783,6 +926,84 @@ export default function ({
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
       </div>
       <div id="channel-replies-panel-slot" className="contents" />
+      <Dialog
+        open={deleteChannelDialogOpen}
+        onOpenChange={(open) => {
+          setDeleteChannelDialogOpen(open)
+          if (!open) setChannelActionTarget(null)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              Delete #{channelActionTarget?.name ?? channel.data?.name}
+            </DialogTitle>
+            <DialogDescription>This action cannot be undone</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant={"outline"}
+              onClick={() => setDeleteChannelDialogOpen(false)}
+            >
+              <XIcon />
+              Cancel
+            </Button>
+            <Button
+              variant={"destructive"}
+              onClick={() => {
+                deleteChannel.mutate({
+                  channelId: channelActionTarget?.id ?? channel.data?.id,
+                })
+              }}
+            >
+              <TrashIcon />
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={archiveChannelDialogOpen}
+        onOpenChange={(open) => {
+          setArchiveChannelDialogOpen(open)
+          if (!open) setChannelActionTarget(null)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {archiveTarget?.archived ? "Unarchive" : "Archive"} #
+              {channelActionTarget?.name ?? channel.data?.name}
+            </DialogTitle>
+            <DialogDescription>
+              {archiveTarget?.archived
+                ? "This channel will be restored to the active channel list"
+                : "You can restore this channel at any time"}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant={"outline"}
+              onClick={() => setArchiveChannelDialogOpen(false)}
+            >
+              <XIcon />
+              Cancel
+            </Button>
+            <Button
+              variant={"default"}
+              onClick={() => {
+                archiveChannel.mutate({
+                  channelId: channelActionTarget?.id ?? channel.data?.id,
+                  archived: !archiveTarget?.archived,
+                })
+              }}
+            >
+              <ArchiveIcon />
+              {archiveTarget?.archived ? "Unarchive" : "Archive"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Dialog open={channelSettingsOpen} onOpenChange={setChannelSettingsOpen}>
         <DialogContent>
           <DialogHeader>

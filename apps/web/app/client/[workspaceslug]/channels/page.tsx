@@ -3,8 +3,17 @@ import { CreateChannelDialog } from "@/createChannelDialog"
 import { trpc } from "@/lib/trpc"
 import { Button } from "@workspace/ui/components/button"
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@workspace/ui/components/dialog"
+import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
 import {
@@ -18,11 +27,13 @@ import {
 } from "@workspace/ui/components/item"
 import { Separator } from "@workspace/ui/components/separator"
 import {
+  ArchiveIcon,
   HandshakeIcon,
   HashIcon,
   LockIcon,
   MoreVerticalIcon,
   PlusIcon,
+  XIcon,
 } from "lucide-react"
 import { use, useState } from "react"
 import { useMembership, useReadyNavigation, useWorkspace } from "@/lib/queries"
@@ -38,6 +49,17 @@ export default function ({
   const workspace = useWorkspace(workspaceslug)
   usePageTitle("Channels", workspace.data?.name)
   const [createChannelDialogOpen, setCreateChannelDialogOpen] = useState(false)
+  const [archiveTarget, setArchiveTarget] = useState<{
+    id: string
+    name: string
+    archived: boolean
+  } | null>(null)
+  const archiveChannel = trpc.channel.setArchived.useMutation({
+    onSuccess: async () => {
+      setArchiveTarget(null)
+      await workspace.refetch()
+    },
+  })
   const membership = useMembership(workspace.data?.id)
   const nav = useReadyNavigation()
   const isMobile = useIsMobile()
@@ -81,55 +103,88 @@ export default function ({
       </div>
       <div className="flex flex-1 flex-col gap-4 p-4">
         <div className={"mx-auto w-full " + (!isMobile && "max-w-[70%]")}>
-          <div className="pt-2 pb-2 text-lg">Your channels</div>
-          <ItemGroup className="gap-0 overflow-hidden rounded-xl! border">
-            {workspace.data?.channels
-              .filter(
+          {([false, true] as const).map((archived) => {
+            const channels =
+              workspace.data?.channels.filter(
                 (item) =>
-                  item.visibility !== "DIRECT" && item.visibility !== "APP"
-              )
-              .map((item, index) => {
-                return (
-                  <div key={index}>
-                    {index !== 0 && <Separator />}
-                    <Item
-                      className="flex rounded-none py-1 hover:bg-foreground/5"
-                      onClick={() => nav.toChannel(workspaceslug, item.id)}
-                    >
-                      <ItemMedia variant={"icon"} className="pt-1.5">
-                        {item.workspaceId !== workspace.data?.id ||
-                        item.externalConnections.length > 0 ? (
-                          <HandshakeIcon />
-                        ) : item.visibility == "PUBLIC" ? (
-                          <HashIcon />
-                        ) : (
-                          <LockIcon />
-                        )}
-                      </ItemMedia>
-                      <ItemContent className="flex flex-row">
-                        <ItemTitle>{item.name}</ItemTitle>
-                        <ItemDescription>
-                          {item.members.length} Member
-                          {item.members.length == 1 ? "" : "s"}
-                        </ItemDescription>
-                      </ItemContent>
-                      <ItemActions onClick={(ev) => ev.stopPropagation()}>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger
-                            render={
-                              <Button size="icon" variant={"ghost"}>
-                                <MoreVerticalIcon />
-                              </Button>
-                            }
-                          />
-                          <DropdownMenuContent className="w-auto"></DropdownMenuContent>
-                        </DropdownMenu>
-                      </ItemActions>
-                    </Item>
-                  </div>
-                )
-              })}
-          </ItemGroup>
+                  item.visibility !== "DIRECT" &&
+                  item.visibility !== "APP" &&
+                  item.archived === archived
+              ) ?? []
+            if (channels.length === 0) return null
+            return (
+              <section key={String(archived)}>
+                <div className="pt-2 pb-2 text-lg">
+                  {archived ? "Archived channels" : "Your channels"}
+                </div>
+                <ItemGroup className="gap-0 overflow-hidden rounded-xl! border">
+                  {channels.map((item, index) => (
+                    <div key={item.id}>
+                      {index !== 0 && <Separator />}
+                      <Item
+                        className="flex rounded-none py-1 hover:bg-foreground/5"
+                        onClick={() => nav.toChannel(workspaceslug, item.id)}
+                      >
+                        <ItemMedia variant={"icon"} className="pt-1.5">
+                          {item.workspaceId !== workspace.data?.id ||
+                          item.archived ? (
+                            <ArchiveIcon />
+                          ) : item.externalConnections.length > 0 ? (
+                            <HandshakeIcon />
+                          ) : item.visibility == "PUBLIC" ? (
+                            <HashIcon />
+                          ) : (
+                            <LockIcon />
+                          )}
+                        </ItemMedia>
+                        <ItemContent className="flex flex-row">
+                          <ItemTitle>{item.name}</ItemTitle>
+                          <ItemDescription>
+                            {item.members.length} Member
+                            {item.members.length == 1 ? "" : "s"}
+                          </ItemDescription>
+                        </ItemContent>
+                        <ItemActions onClick={(ev) => ev.stopPropagation()}>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger
+                              render={
+                                <Button size="icon" variant={"ghost"}>
+                                  <MoreVerticalIcon />
+                                </Button>
+                              }
+                            />
+                            <DropdownMenuContent className="w-auto">
+                              {(membership.data?.role !== "MEMBER" ||
+                                item.members.some(
+                                  (member) =>
+                                    member.userId === membership.data?.id &&
+                                    member.role === "ADMIN"
+                                )) && (
+                                <DropdownMenuItem
+                                  onClick={() =>
+                                    setArchiveTarget({
+                                      id: item.id,
+                                      name: item.name,
+                                      archived: item.archived,
+                                    })
+                                  }
+                                >
+                                  <ArchiveIcon />
+                                  {item.archived
+                                    ? "Unarchive Channel"
+                                    : "Archive Channel"}
+                                </DropdownMenuItem>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </ItemActions>
+                      </Item>
+                    </div>
+                  ))}
+                </ItemGroup>
+              </section>
+            )
+          })}
         </div>
         {workspace.data?.availableChannels
           .filter(
@@ -199,6 +254,43 @@ export default function ({
           </div>
         )}
       </div>
+      <Dialog
+        open={archiveTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setArchiveTarget(null)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {archiveTarget?.archived ? "Unarchive" : "Archive"} #
+              {archiveTarget?.name}
+            </DialogTitle>
+            <DialogDescription>
+              {archiveTarget?.archived
+                ? "This channel will be restored to the active channel list"
+                : "You can restore this channel at any time"}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setArchiveTarget(null)}>
+              <XIcon /> Cancel
+            </Button>
+            <Button
+              onClick={() => {
+                if (!archiveTarget) return
+                archiveChannel.mutate({
+                  channelId: archiveTarget.id,
+                  archived: !archiveTarget.archived,
+                })
+              }}
+            >
+              <ArchiveIcon />{" "}
+              {archiveTarget?.archived ? "Unarchive" : "Archive"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
