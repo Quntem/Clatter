@@ -141,7 +141,7 @@ const endpoints: Endpoint[] = [
       "Sends a message as your app. You can mention a member using <@memberId>.",
     params: [
       ["text", "Provide text or blocks. Text is limited to 10000 characters."],
-      ["blocks", "Raw message blocks (maximum 20). Provide text or blocks."],
+      ["blocks", "Raw message blocks (maximum 20; serialized message content maximum 100 KB). Provide text or blocks."],
       ["inReplyToId", "(Optional) ID of a message in the same channel."],
     ],
     request: `{
@@ -186,7 +186,7 @@ const endpoints: Endpoint[] = [
     summary: "Deletes a message. Limited to messages created by the app.",
     limit: 60,
     response: `{
-  "deleteId": string
+  "deletedId": string
 }`,
   },
 ]
@@ -262,6 +262,81 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
         </ul>
       </section>
 
+      <section className="flex flex-col gap-4">
+        <h2 className="text-2xl font-semibold">Message blocks</h2>
+        <p>
+          Messages can be sent with <code>text</code>, <code>blocks</code>, or
+          both. When <code>blocks</code> is present it is stored as provided;
+          blocks are not validated against a fixed schema. The client currently
+          renders <code>text</code> blocks and <code>buttonrow</code> blocks.
+          The message <code>text</code> field in API responses is formed by
+          joining the string content of its text blocks with newlines, so it is
+          empty when there are no text blocks.
+        </p>
+        <p>
+          A message may contain up to 20 blocks and up to 100 KB of serialized
+          block content. String block content is limited to 10,000 characters.
+          The request body limit is 200 KB. Mention syntax (<code>&lt;@memberId&gt;</code>)
+          is recognized in text block content.
+        </p>
+        <p>
+          A <code>buttonrow</code> block contains a <code>content.buttons</code>
+          array. Buttons can have a <code>label</code>, optional <code>id</code>,
+          and optional <code>type</code> such as <code>primary</code>. To make a
+          button send a webhook when clicked, set its action to
+          <code>{` { "type": "webhookaction" }`}</code> and give it an ID.
+          Other block shapes are preserved in API responses for clients that
+          understand them.
+        </p>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <h2 className="text-2xl font-semibold">Webhooks</h2>
+        <p>
+          Configure app webhooks in the developer portal. Each webhook is a URL
+          subscribed to one event type. Clatter sends an HTTP POST with a JSON
+          body and a <code>content-type: application/json</code> header. No
+          signature header is currently sent.
+        </p>
+        <ul className="list-disc pl-6">
+          <li><code>app.mention</code>: a message mentions your app with <code>&lt;@memberId&gt;</code>.</li>
+          <li><code>app.directmessage</code>: a message is sent in a direct or app channel containing your app and one other member.</li>
+          <li><code>app.message.reply</code>: a message replies to a message sent by your app.</li>
+          <li><code>message.action</code>: someone clicks a button configured with a <code>webhookaction</code> action on a message your app sent.</li>
+        </ul>
+        <p>Message event payload:</p>
+        <Code>{`{
+  "eventType": "app.mention" | "app.directmessage" | "app.message.reply",
+  "channelId": string,
+  "content": {
+    "id": string,
+    "channelId": string,
+    "content": { "blocks": unknown[] },
+    "sentById": string,
+    "inReplyToId": string | null,
+    "createdAt": string,
+    "updatedAt": string
+  }
+}`}</Code>
+        <p>Button action event payload:</p>
+        <Code>{`{
+  "eventType": "message.action",
+  "content": {
+    "blockType": "buttonrow",
+    "channelId": string,
+    "messageId": string,
+    "actionId": string,
+    "membershipId": string,
+    "eventType": "action"
+  }
+}`}</Code>
+        <p>
+          Message event delivery failures (including non-2xx responses) are
+          logged. Button actions are sent to all matching action webhooks, and
+          the action response reports how many deliveries were attempted.
+        </p>
+      </section>
+
       <section className="flex flex-col gap-10">
         <h2 className="text-2xl font-semibold">Endpoints</h2>
         {endpoints.map((e) => (
@@ -290,7 +365,7 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
             {e.request && (
               <>
                 <p className="text-sm font-semibold">Request body</p>
-                <Code>{e.response}</Code>
+                <Code>{e.request}</Code>
               </>
             )}
             <p className="text-sm font-semibold">Response</p>

@@ -226,6 +226,7 @@ export const workspaceRouter = t.router({
           memberships: {
             include: {
               user: true,
+              app: true,
             },
           },
           createdApps: true,

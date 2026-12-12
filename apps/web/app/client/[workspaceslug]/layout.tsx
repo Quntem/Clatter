@@ -382,6 +382,17 @@ export function WorkspaceSidebar({
               </SidebarMenuButton>
               <SidebarMenuButton
                 onClick={() =>
+                  goTo(`/client/${workspaceslug}/apps`, () =>
+                    router.push(`/client/${workspaceslug}/apps`)
+                  )
+                }
+                isActive={activePath == `/client/${workspaceslug}/apps`}
+              >
+                <LayoutGridIcon />
+                Apps
+              </SidebarMenuButton>
+              <SidebarMenuButton
+                onClick={() =>
                   goTo(`/client/${workspaceslug}/documents`, () =>
                     router.push(`/client/${workspaceslug}/documents`)
                   )
