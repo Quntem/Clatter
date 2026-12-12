@@ -141,8 +141,13 @@ export const developerRouter = t.router({
           z.object({
             workspaceSlug: z.string(),
             appId: z.string(),
-            type: z.enum(["app.mention", "app.directmessage", "app.message.reply", "message.action"]),
-            url: z.string().trim().url()
+            type: z.enum([
+              "app.mention",
+              "app.directmessage",
+              "app.message.reply",
+              "message.action",
+            ]),
+            url: z.string().trim().url(),
           })
         )
         .mutation(async (opts) => {
@@ -197,11 +202,17 @@ export const developerRouter = t.router({
               message: "Unauthorized",
             })
           }
-          if (app.webhooks.some((webhook) =>
-            typeof webhook === "object" && webhook !== null &&
-            "url" in webhook && webhook.url === opts.input.url &&
-            "type" in webhook && webhook.type === opts.input.type
-          )) {
+          if (
+            app.webhooks.some(
+              (webhook) =>
+                typeof webhook === "object" &&
+                webhook !== null &&
+                "url" in webhook &&
+                webhook.url === opts.input.url &&
+                "type" in webhook &&
+                webhook.type === opts.input.type
+            )
+          ) {
             throw new TRPCError({
               code: "CONFLICT",
               message: "A webhook with this URL already exists",
@@ -225,7 +236,12 @@ export const developerRouter = t.router({
             workspaceSlug: z.string(),
             appId: z.string(),
             url: z.string().trim().url(),
-            type: z.enum(["app.mention", "app.directmessage", "app.message.reply", "message.action"]),
+            type: z.enum([
+              "app.mention",
+              "app.directmessage",
+              "app.message.reply",
+              "message.action",
+            ]),
           })
         )
         .mutation(async (opts) => {
@@ -234,7 +250,10 @@ export const developerRouter = t.router({
             select: { id: true },
           })
           if (!workspace) {
-            throw new TRPCError({ code: "NOT_FOUND", message: "Workspace not found" })
+            throw new TRPCError({
+              code: "NOT_FOUND",
+              message: "Workspace not found",
+            })
           }
           const membership = await prisma.workspaceMembership.findUnique({
             where: {
@@ -245,23 +264,39 @@ export const developerRouter = t.router({
             },
             select: { deactivated: true, role: true },
           })
-          if (!membership || membership.deactivated || membership.role === "MEMBER") {
-            throw new TRPCError({ code: "UNAUTHORIZED", message: "Unauthorized" })
+          if (
+            !membership ||
+            membership.deactivated ||
+            membership.role === "MEMBER"
+          ) {
+            throw new TRPCError({
+              code: "UNAUTHORIZED",
+              message: "Unauthorized",
+            })
           }
           const app = await prisma.app.findUnique({
             where: { id: opts.input.appId },
             select: { workspaceId: true, webhooks: true },
           })
           if (app?.workspaceId !== workspace.id) {
-            throw new TRPCError({ code: "UNAUTHORIZED", message: "Unauthorized" })
+            throw new TRPCError({
+              code: "UNAUTHORIZED",
+              message: "Unauthorized",
+            })
           }
           return prisma.app.update({
             where: { id: opts.input.appId },
             data: {
-              webhooks: app.webhooks.filter((webhook) =>
-                !(typeof webhook === "object" && webhook !== null &&
-                  "url" in webhook && webhook.url === opts.input.url &&
-                  "type" in webhook && webhook.type === opts.input.type)
+              webhooks: app.webhooks.filter(
+                (webhook) =>
+                  !(
+                    typeof webhook === "object" &&
+                    webhook !== null &&
+                    "url" in webhook &&
+                    webhook.url === opts.input.url &&
+                    "type" in webhook &&
+                    webhook.type === opts.input.type
+                  )
               ),
             },
           })
@@ -317,8 +352,8 @@ export const developerRouter = t.router({
             id: opts.input.appId,
           },
           include: {
-            memberships: true
-          }
+            memberships: true,
+          },
         })
         if (app?.workspaceId !== workspace.id) {
           throw new TRPCError({

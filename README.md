@@ -63,8 +63,8 @@ To perform and apply a database migration locally, you can use the following com
 
 ```
 cd packages/backend
-bunx prisma migrate dev --name your_migration_name --config prisma7.config.ts
-bunx prisma generate --config prisma7.config.ts
+bunx prisma migrate dev --name your_migration_name
+bunx prisma generate
 ```
 
 Restart your development build, then you should be good to go!

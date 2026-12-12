@@ -20,7 +20,15 @@ import {
 } from "@workspace/ui/components/dropdown-menu"
 import { Field, FieldTitle } from "@workspace/ui/components/field"
 import { Input } from "@workspace/ui/components/input"
-import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenuButton } from "@workspace/ui/components/sidebar"
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenuButton,
+} from "@workspace/ui/components/sidebar"
 import { BotIcon, InfoIcon, PlusIcon, WebhookIcon } from "lucide-react"
 import { Usable, use, useState } from "react"
 import { useParams, usePathname, useRouter } from "next/navigation"
@@ -95,23 +103,41 @@ function DeveloperWorkspaceLayout({
         </SidebarHeader>
         <SidebarContent>
           <SidebarGroup>
-            <SidebarGroupLabel>
-              Build
-            </SidebarGroupLabel>
+            <SidebarGroupLabel>Build</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenuButton
                 isActive={pathname === `/developer/${workspaceslug}/${appId}`}
                 disabled={!selectedApp}
-                render={<Link href={selectedApp ? `/developer/${workspaceslug}/${selectedApp.id}` : "#"} />}
+                render={
+                  <Link
+                    href={
+                      selectedApp
+                        ? `/developer/${workspaceslug}/${selectedApp.id}`
+                        : "#"
+                    }
+                  />
+                }
               >
-                <InfoIcon />App Info
+                <InfoIcon />
+                App Info
               </SidebarMenuButton>
               <SidebarMenuButton
-                isActive={pathname === `/developer/${workspaceslug}/${appId}/webhooks`}
+                isActive={
+                  pathname === `/developer/${workspaceslug}/${appId}/webhooks`
+                }
                 disabled={!selectedApp}
-                render={<Link href={selectedApp ? `/developer/${workspaceslug}/${selectedApp.id}/webhooks` : "#"} />}
+                render={
+                  <Link
+                    href={
+                      selectedApp
+                        ? `/developer/${workspaceslug}/${selectedApp.id}/webhooks`
+                        : "#"
+                    }
+                  />
+                }
               >
-                <WebhookIcon />Webhooks
+                <WebhookIcon />
+                Webhooks
               </SidebarMenuButton>
             </SidebarGroupContent>
           </SidebarGroup>

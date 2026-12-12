@@ -2,7 +2,10 @@ import { authProcedure, DEV_AUTH, publicProcedure, t } from "../trpc"
 import { prisma } from "../prisma"
 import { email, z } from "zod"
 import { TRPCError } from "@trpc/server"
-import { ChannelVisibility, DocumentVisibility } from "../generated/prisma/enums"
+import {
+  ChannelVisibility,
+  DocumentVisibility,
+} from "../generated/prisma/enums"
 import { LIMITS } from "../limits"
 import { randomBytes } from "node:crypto"
 
@@ -305,7 +308,7 @@ export const workspaceRouter = t.router({
           workspaceId: workspace.id,
           OR: [
             {
-                visibility: DocumentVisibility.PUBLIC
+              visibility: DocumentVisibility.PUBLIC,
             },
             {
               accesses: {

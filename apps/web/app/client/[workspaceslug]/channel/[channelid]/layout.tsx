@@ -218,7 +218,8 @@ export default function ({
                   )}
                   {!settled
                     ? ""
-                    : channel.data?.visibility !== "DIRECT" && channel.data?.visibility !== "APP"
+                    : channel.data?.visibility !== "DIRECT" &&
+                        channel.data?.visibility !== "APP"
                       ? channel.data?.name
                       : channel.data?.members.filter(
                           (item) => item.userId !== membership.data?.id
@@ -244,19 +245,22 @@ export default function ({
                       <InfoIcon />
                       About
                     </TabsTrigger>
-                    {channel.data?.visibility !== "DIRECT" && channel.data?.visibility !== "APP" && (
-                      <TabsTrigger value={"members"}>
-                        <UsersIcon />
-                        Members
-                      </TabsTrigger>
-                    )}
-                    {channel.data?.visibility !== "DIRECT" && channel.data?.visibility !== "APP" && (
-                      <TabsTrigger value={"external"}>
-                        <HandshakeIcon />
-                        External
-                      </TabsTrigger>
-                    )}
-                    {channel.data?.visibility !== "DIRECT" && channel.data?.visibility !== "APP" &&
+                    {channel.data?.visibility !== "DIRECT" &&
+                      channel.data?.visibility !== "APP" && (
+                        <TabsTrigger value={"members"}>
+                          <UsersIcon />
+                          Members
+                        </TabsTrigger>
+                      )}
+                    {channel.data?.visibility !== "DIRECT" &&
+                      channel.data?.visibility !== "APP" && (
+                        <TabsTrigger value={"external"}>
+                          <HandshakeIcon />
+                          External
+                        </TabsTrigger>
+                      )}
+                    {channel.data?.visibility !== "DIRECT" &&
+                      channel.data?.visibility !== "APP" &&
                       channel.data?.parentChannelId == null && (
                         <TabsTrigger value={"subchannels"}>
                           <ListEndIcon />
@@ -285,34 +289,35 @@ export default function ({
                       </ItemContent>
                     </Item>
                     <Separator />
-                    {channel.data?.visibility !== "DIRECT" && channel.data?.visibility !== "APP" && (
-                      <>
-                        <Item className="">
-                          <ItemMedia variant={"icon"}>
-                            <Hash />
-                          </ItemMedia>
-                          <ItemContent>
-                            <ItemTitle>Channel Name</ItemTitle>
-                            <ItemDescription className="flex flex-row items-center">
-                              <p>{channel.data?.name}</p>
-                              <div className="flex-1" />
-                              {canEditChannel && (
-                                <Button
-                                  variant={"link"}
-                                  size="sm"
-                                  className="p-0"
-                                  onClick={openChannelSettings}
-                                >
-                                  <PencilIcon />
-                                  Edit
-                                </Button>
-                              )}
-                            </ItemDescription>
-                          </ItemContent>
-                        </Item>
-                        <Separator />
-                      </>
-                    )}
+                    {channel.data?.visibility !== "DIRECT" &&
+                      channel.data?.visibility !== "APP" && (
+                        <>
+                          <Item className="">
+                            <ItemMedia variant={"icon"}>
+                              <Hash />
+                            </ItemMedia>
+                            <ItemContent>
+                              <ItemTitle>Channel Name</ItemTitle>
+                              <ItemDescription className="flex flex-row items-center">
+                                <p>{channel.data?.name}</p>
+                                <div className="flex-1" />
+                                {canEditChannel && (
+                                  <Button
+                                    variant={"link"}
+                                    size="sm"
+                                    className="p-0"
+                                    onClick={openChannelSettings}
+                                  >
+                                    <PencilIcon />
+                                    Edit
+                                  </Button>
+                                )}
+                              </ItemDescription>
+                            </ItemContent>
+                          </Item>
+                          <Separator />
+                        </>
+                      )}
                     <Item className="">
                       <ItemMedia variant={"icon"}>
                         <EyeIcon />
@@ -323,7 +328,8 @@ export default function ({
                           <p>{channel.data?.visibility}</p>
                           <div className="flex-1" />
                           {canEditChannel &&
-                            channel.data?.visibility !== "DIRECT" && channel.data?.visibility !== "APP" && (
+                            channel.data?.visibility !== "DIRECT" &&
+                            channel.data?.visibility !== "APP" && (
                               <Button
                                 variant={"link"}
                                 size="sm"
@@ -786,42 +792,44 @@ export default function ({
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-4">
-            {channel.data?.visibility !== "DIRECT" && channel.data?.visibility !== "APP" && (
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="channel-name">Channel name</Label>
-                <Input
-                  id="channel-name"
-                  value={channelName}
-                  maxLength={LIMITS.channelName}
-                  onChange={(event) => setChannelName(event.target.value)}
-                />
-                <p className="text-sm text-muted-foreground">
-                  Use one word; spaces aren’t allowed.
-                </p>
-              </div>
-            )}
-            {channel.data?.visibility !== "DIRECT" && channel.data?.visibility !== "APP" && (
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="channel-visibility">Visibility</Label>
-                <Select
-                  value={channelVisibility}
-                  onValueChange={(value) => {
-                    if (value === "PUBLIC" || value === "PRIVATE")
-                      setChannelVisibility(value)
-                  }}
-                >
-                  <SelectTrigger id="channel-visibility" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      <SelectItem value="PUBLIC">Public</SelectItem>
-                      <SelectItem value="PRIVATE">Private</SelectItem>
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
+            {channel.data?.visibility !== "DIRECT" &&
+              channel.data?.visibility !== "APP" && (
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="channel-name">Channel name</Label>
+                  <Input
+                    id="channel-name"
+                    value={channelName}
+                    maxLength={LIMITS.channelName}
+                    onChange={(event) => setChannelName(event.target.value)}
+                  />
+                  <p className="text-sm text-muted-foreground">
+                    Use one word; spaces aren’t allowed.
+                  </p>
+                </div>
+              )}
+            {channel.data?.visibility !== "DIRECT" &&
+              channel.data?.visibility !== "APP" && (
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="channel-visibility">Visibility</Label>
+                  <Select
+                    value={channelVisibility}
+                    onValueChange={(value) => {
+                      if (value === "PUBLIC" || value === "PRIVATE")
+                        setChannelVisibility(value)
+                    }}
+                  >
+                    <SelectTrigger id="channel-visibility" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        <SelectItem value="PUBLIC">Public</SelectItem>
+                        <SelectItem value="PRIVATE">Private</SelectItem>
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
             <div className="flex flex-col gap-2">
               <Label htmlFor="channel-visibility">Reply Type</Label>
               <Select

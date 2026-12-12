@@ -84,7 +84,10 @@ export default function ({
           <div className="pt-2 pb-2 text-lg">Your channels</div>
           <ItemGroup className="gap-0 overflow-hidden rounded-xl! border">
             {workspace.data?.channels
-              .filter((item) => item.visibility !== "DIRECT" && item.visibility !== "APP")
+              .filter(
+                (item) =>
+                  item.visibility !== "DIRECT" && item.visibility !== "APP"
+              )
               .map((item, index) => {
                 return (
                   <div key={index}>
@@ -135,7 +138,9 @@ export default function ({
                 (el) => el.membership.id == membership.data?.id
               ).length == 0
           )
-          .filter((item) => item.visibility !== "DIRECT" && item.visibility !== "APP").length !== 0 && (
+          .filter(
+            (item) => item.visibility !== "DIRECT" && item.visibility !== "APP"
+          ).length !== 0 && (
           <div className={"mx-auto w-full max-w-[70%]"}>
             <div className="pt-2 pb-2 text-lg">Available channels</div>
             <ItemGroup className="gap-0 overflow-hidden rounded-xl! border">
@@ -146,7 +151,10 @@ export default function ({
                       (el) => el.membership.id == membership.data?.id
                     ).length == 0
                 )
-                .filter((item) => item.visibility !== "DIRECT" && item.visibility !== "APP")
+                .filter(
+                  (item) =>
+                    item.visibility !== "DIRECT" && item.visibility !== "APP"
+                )
                 .map((item, index) => {
                   return (
                     <div key={index}>

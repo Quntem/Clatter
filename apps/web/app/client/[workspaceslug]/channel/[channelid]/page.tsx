@@ -104,6 +104,9 @@ export default function ({
       !!workspace.data?.channels.some((item) => item.id === channel.data?.id) ||
       !!channel.data?.members.some((m) => m.userId === membership.data?.id))
   const [liveMessages, setLiveMessages] = useState<MessageView[]>([])
+  const [olderMessages, setOlderMessages] = useState<MessageView[]>([])
+  const [olderExhausted, setOlderExhausted] = useState(false)
+  const [loadingOlder, setLoadingOlder] = useState(false)
   const [inputContent, setInputContent] = useState("")
   const channelMessages = channel.data?.messages
   const channelLoaded = !!channel.data
@@ -114,8 +117,8 @@ export default function ({
     const fetched = (channelMessages ?? []) as MessageView[]
     return channel.isPlaceholderData
       ? []
-      : sortMessages([...liveMessages, ...fetched])
-  }, [channelMessages, channel.isPlaceholderData, liveMessages])
+      : sortMessages([...olderMessages, ...liveMessages, ...fetched])
+  }, [channelMessages, channel.isPlaceholderData, liveMessages, olderMessages])
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const selectedMessages = useMemo(
     () => messages.filter((item) => selectedIds.has(item.id)),
@@ -144,6 +147,44 @@ export default function ({
     return () => observer.disconnect()
   }, [])
   const [replyingTo, setReplyingTo] = useState<MessageView | null>(null)
+  const hasMoreOlder = !olderExhausted && !!channel.data?.hasMoreMessages
+  const pendingScrollRestore = useRef<{ height: number; top: number } | null>(
+    null
+  )
+  const loadOlder = async () => {
+    const oldest = messages[0]
+    if (!oldest || loadingOlder || !hasMoreOlder) return
+    const requestedFor = channelid
+    setLoadingOlder(true)
+    try {
+      const res = await utils.channel.messagesBefore.fetch({
+        channelId: requestedFor,
+        beforeId: oldest.id,
+      })
+      const el = scrollRef.current
+      if (!el || scrolledChannel.current !== requestedFor) return
+      pendingScrollRestore.current = {
+        height: el.scrollHeight,
+        top: el.scrollTop,
+      }
+      setOlderMessages((current) => [
+        ...(res.messages as MessageView[]),
+        ...current,
+      ])
+      if (!res.hasMore) setOlderExhausted(true)
+    } catch (err) {
+      console.error("load older failed:", err)
+    } finally {
+      setLoadingOlder(false)
+    }
+  }
+  useLayoutEffect(() => {
+    const restore = pendingScrollRestore.current
+    const el = scrollRef.current
+    if (!restore || !el) return
+    pendingScrollRestore.current = null
+    el.scrollTop = el.scrollHeight - restore.height + restore.top
+  }, [olderMessages])
   const [repliesOpen, setRepliesOpen] = useState(false)
   const [replyMessageId, setReplyMessageId] = useState<string | null>(null)
   const [threadInput, setThreadInput] = useState("")
@@ -157,6 +198,8 @@ export default function ({
     setRepliesOpen(false)
     setReplyMessageId(null)
     setThreadInput("")
+    setOlderMessages([])
+    setOlderExhausted(false)
   }, [channelid])
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const [mentionQuery, setMentionQuery] = useState<{
@@ -411,7 +454,8 @@ export default function ({
   const channelTitle =
     !channel.data || channel.isPlaceholderData
       ? ""
-      : channel.data.visibility !== "DIRECT" && channel.data.visibility !== "APP"
+      : channel.data.visibility !== "DIRECT" &&
+          channel.data.visibility !== "APP"
         ? "#" + channel.data.name
         : (channel.data.members.filter(
             (item) => item.userId !== membership.data?.id
@@ -436,6 +480,10 @@ export default function ({
     setLiveMessages((current) =>
       current.filter((item) => !removed.has(item.id)).map(detach)
     )
+    setOlderMessages((current) =>
+      current.filter((item) => !removed.has(item.id)).map(detach)
+    )
+    void utils.channel.thread.invalidate()
     setReplyingTo((current) =>
       current && removed.has(current.id) ? null : current
     )
@@ -457,6 +505,8 @@ export default function ({
       (old) => old && { ...old, messages: old.messages.map(patch) }
     )
     setLiveMessages((current) => current.map(patch))
+    setOlderMessages((current) => current.map(patch))
+    void utils.channel.thread.invalidate()
   }
   const toggleReactionMutation = trpc.channel.toggleReaction.useMutation({
     onSuccess: (res, vars) => applyReactions(vars.messageId, res.reactions),
@@ -564,6 +614,19 @@ export default function ({
                   }
                 : old
             )
+            setOlderMessages((current) =>
+              current.map((message) =>
+                message.id === parentId
+                  ? {
+                      ...message,
+                      _count: {
+                        ...message._count,
+                        replies: (message._count?.replies ?? 0) + 1,
+                      },
+                    }
+                  : message
+              )
+            )
           }
           setLiveMessages((current) => [
             ...current.filter((message) => message.id !== event.message.id),
@@ -625,12 +688,36 @@ export default function ({
       setPendingDelete([])
     },
   })
-  const threadRootMessage = messages.find(
-    (message) => message.id === replyMessageId
+  const thread = trpc.channel.thread.useQuery(
+    { channelId: channelid, messageId: replyMessageId! },
+    { enabled: repliesOpen && !!replyMessageId, staleTime: 30000 }
   )
-  const threadReplyMessages = messages.filter(
-    (message) => message.inReplyToId === replyMessageId
-  )
+  const threadRootMessage =
+    messages.find((message) => message.id === replyMessageId) ??
+    (thread.data?.root as MessageView | null | undefined) ??
+    undefined
+  const threadReplyMessages = sortMessages([
+    ...((thread.data?.replies ?? []) as MessageView[]),
+    ...messages.filter((message) => message.inReplyToId === replyMessageId),
+  ])
+  const threadScrollRef = useRef<HTMLDivElement>(null)
+  const threadContentRef = useRef<HTMLDivElement>(null)
+  const threadStickToBottom = useRef(true)
+  useLayoutEffect(() => {
+    threadStickToBottom.current = true
+    const scroller = threadScrollRef.current
+    const content = threadContentRef.current
+    if (!scroller || !content) return
+    const toBottom = () => {
+      if (threadStickToBottom.current) {
+        scroller.scrollTop = scroller.scrollHeight
+      }
+    }
+    toBottom()
+    const observer = new ResizeObserver(toBottom)
+    observer.observe(content)
+    return () => observer.disconnect()
+  }, [repliesOpen, repliesPanelSlot, replyMessageId])
   return (
     <div className="flex h-full w-full flex-row">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -640,19 +727,29 @@ export default function ({
             const el = ev.currentTarget
             stickToBottom.current =
               el.scrollHeight - el.scrollTop - el.clientHeight < 80
+            if (el.scrollTop < 300) void loadOlder()
           }}
           className="flex min-h-0 flex-1 flex-col overflow-y-auto py-4"
         >
           <div className="flex flex-1 flex-col px-6 pb-4">
             <div className="flex-1" />
-            <div className="mb-1 text-xl">{channelTitle}</div>
-            <div className="mb-4">
-              This is the start of this{" "}
-              {channel.data?.visibility !== "DIRECT" && channel.data?.visibility !== "APP"
-                ? "channel"
-                : "conversation"}
-            </div>
-            <Separator />
+            {hasMoreOlder ? (
+              <div className="text-sm text-muted-foreground">
+                {loadingOlder ? "Loading older messages..." : ""}
+              </div>
+            ) : (
+              <>
+                <div className="mb-1 text-xl">{channelTitle}</div>
+                <div className="mb-4">
+                  This is the start of this{" "}
+                  {channel.data?.visibility !== "DIRECT" &&
+                  channel.data?.visibility !== "APP"
+                    ? "channel"
+                    : "conversation"}
+                </div>
+                <Separator />
+              </>
+            )}
           </div>
           {messages?.map((item, index) => {
             if (!channel.data) return null
@@ -1129,38 +1226,53 @@ export default function ({
               )}
             </div>
             <Separator />
-            <div className="min-h-0 flex-1 overflow-y-auto py-3">
-              {threadReplyMessages.map((message, index) => (
-                <MessageItem
-                  channel={channel.data!}
-                  key={message.id}
-                  message={message}
-                  workspaceslug={workspaceslug}
-                  memberMembershipIds={memberMembershipIds}
-                  compact={shouldCompact(
-                    threadReplyMessages[index - 1],
-                    message
-                  )}
-                  selected={selectedIds.has(message.id)}
-                  selectedCount={selectedIds.size}
-                  viewerId={membership.data?.id}
-                  memberNames={memberNames}
-                  onSelect={(event) => selectMessage(message.id, event)}
-                  onToggleSelect={() => toggleMessage(message.id)}
-                  onClearSelection={clearSelection}
-                  onDelete={
-                    canDeleteFor(message.id)
-                      ? () => setPendingDelete(deleteTargets(message.id))
-                      : undefined
-                  }
-                  hideViewReplies
-                  isInReplyPanel
-                  quickReactions={quickReactions}
-                  onReact={
-                    isMember ? (emoji) => react(message.id, emoji) : undefined
-                  }
-                />
-              ))}
+            <div
+              ref={threadScrollRef}
+              onScroll={(ev) => {
+                const el = ev.currentTarget
+                threadStickToBottom.current =
+                  el.scrollHeight - el.scrollTop - el.clientHeight < 80
+              }}
+              className="min-h-0 flex-1 overflow-y-auto py-3"
+            >
+              <div ref={threadContentRef}>
+                {thread.isLoading && (
+                  <div className="px-4 text-sm text-muted-foreground">
+                    Loading replies...
+                  </div>
+                )}
+                {threadReplyMessages.map((message, index) => (
+                  <MessageItem
+                    channel={channel.data!}
+                    key={message.id}
+                    message={message}
+                    workspaceslug={workspaceslug}
+                    memberMembershipIds={memberMembershipIds}
+                    compact={shouldCompact(
+                      threadReplyMessages[index - 1],
+                      message
+                    )}
+                    selected={selectedIds.has(message.id)}
+                    selectedCount={selectedIds.size}
+                    viewerId={membership.data?.id}
+                    memberNames={memberNames}
+                    onSelect={(event) => selectMessage(message.id, event)}
+                    onToggleSelect={() => toggleMessage(message.id)}
+                    onClearSelection={clearSelection}
+                    onDelete={
+                      canDeleteFor(message.id)
+                        ? () => setPendingDelete(deleteTargets(message.id))
+                        : undefined
+                    }
+                    hideViewReplies
+                    isInReplyPanel
+                    quickReactions={quickReactions}
+                    onReact={
+                      isMember ? (emoji) => react(message.id, emoji) : undefined
+                    }
+                  />
+                ))}
+              </div>
             </div>
             {isMember && (
               <div className="border-t p-4">
@@ -1227,14 +1339,16 @@ type MessageView = {
   content: {
     blocks?: {
       type: string
-      content?: string | {
-        buttons?: {
-          label: string
-          type?: string
-          id?: string
-          action?: { type?: string }
-        }[]
-      }
+      content?:
+        | string
+        | {
+            buttons?: {
+              label: string
+              type?: string
+              id?: string
+              action?: { type?: string }
+            }[]
+          }
     }[]
     mentions?: string[]
   } | null
@@ -1382,9 +1496,11 @@ function MessageItem({
         <div className="mt-0.5 flex h-10 w-10 flex-col items-center justify-center overflow-hidden rounded-md border bg-muted">
           {message.sentBy?.profilePicture ? (
             <img src={message.sentBy.profilePicture} />
-          ) : 
-            message.sentBy?.appId == null ? <User size={20} /> : <BotIcon size={20} />
-          }
+          ) : message.sentBy?.appId == null ? (
+            <User size={20} />
+          ) : (
+            <BotIcon size={20} />
+          )}
         </div>
       )}
       <div className="flex flex-col">
@@ -1431,17 +1547,22 @@ function MessageItem({
             } else if (block.type == "buttonrow") {
               const buttons =
                 typeof block.content === "object" && block.content !== null
-                  ? block.content.buttons ?? []
+                  ? (block.content.buttons ?? [])
                   : []
               return (
-                <div key={index} className="wrap-break-word flex flex-row items-center pt-2 gap-2">
+                <div
+                  key={index}
+                  className="flex flex-row items-center gap-2 pt-2 wrap-break-word"
+                >
                   {buttons.map((button, buttonIndex) => {
                     const hasWebhookAction =
                       button.id && button.action?.type === "webhookaction"
                     return (
                       <Button
                         key={button.id ?? buttonIndex}
-                        variant={button.type == "primary" ? "default" : "outline"}
+                        variant={
+                          button.type == "primary" ? "default" : "outline"
+                        }
                         size="sm"
                         disabled={!hasWebhookAction || messageAction.isPending}
                         onClick={(event) => {

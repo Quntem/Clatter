@@ -57,9 +57,22 @@ import { useIsMobile } from "@workspace/ui/hooks/use-mobile"
 import { DocumentEditor } from "./documenteditor-lazy"
 import { skipToken } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@workspace/ui/components/dialog"
 import { Field, FieldTitle } from "@workspace/ui/components/field"
-import { Autocomplete, AutocompleteContent, AutocompleteEmpty, AutocompleteInput, AutocompleteItem, AutocompleteList } from "@workspace/ui/components/reui/autocomplete"
+import {
+  Autocomplete,
+  AutocompleteContent,
+  AutocompleteEmpty,
+  AutocompleteInput,
+  AutocompleteItem,
+  AutocompleteList,
+} from "@workspace/ui/components/reui/autocomplete"
 
 export default function ({
   params,
@@ -102,13 +115,13 @@ export default function ({
   const addAccess = trpc.document.addAccess.useMutation({
     onSuccess: () => {
       document.refetch()
-    }
+    },
   })
 
   const removeAccess = trpc.document.removeAccess.useMutation({
     onSuccess: () => {
       document.refetch()
-    }
+    },
   })
 
   const saveName = () => {
@@ -150,7 +163,11 @@ export default function ({
             <DropdownMenuTrigger
               render={
                 <Button variant={"ghost"}>
-                  {document.data?.visibility == "PUBLIC" ? <FileIcon /> : <LockIcon />}
+                  {document.data?.visibility == "PUBLIC" ? (
+                    <FileIcon />
+                  ) : (
+                    <LockIcon />
+                  )}
                   {document.data?.name}
                   <ChevronDownIcon />
                 </Button>
@@ -211,7 +228,11 @@ export default function ({
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       {membership.data?.channels
-                        .filter((item) => item.channel.visibility !== "DIRECT" && item.channel.visibility !== "APP")
+                        .filter(
+                          (item) =>
+                            item.channel.visibility !== "DIRECT" &&
+                            item.channel.visibility !== "APP"
+                        )
                         .map((item) => {
                           return (
                             <DropdownMenuItem
@@ -241,41 +262,60 @@ export default function ({
                   </DropdownMenuSub>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
-              {document.data?.visibility == "PRIVATE" && <DropdownMenuSub>
-                <DropdownMenuSubTrigger>
-                  <UsersIcon /> Members
-                </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent>
-                  <DropdownMenuItem onClick={() => setAddMemberOpen(true)}>
-                    <PlusIcon/>
-                    Add Member
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  {document.data.accesses.map((item, index) => {
-                    return <DropdownMenuSub>
-                      <DropdownMenuSubTrigger>
-                        <UserIcon />{item.user.name}
-                      </DropdownMenuSubTrigger>
-                      <DropdownMenuSubContent>
-                        <DropdownMenuItem onClick={() => {
-                          router.push("/client/" + workspaceslug + "/directory/user/" + item.userId)
-                        }}>
-                          <BookUserIcon />View Profile
-                        </DropdownMenuItem>
-                        <DropdownMenuItem disabled={item.userId == document.data?.createdById} onClick={() => {
-                          removeAccess.mutateAsync({
-                            workspaceId: workspace.data?.id,
-                            documentId: documentid,
-                            membershipId: item.id
-                          })
-                        }}>
-                          <XIcon />Remove Access
-                        </DropdownMenuItem>
-                      </DropdownMenuSubContent>
-                    </DropdownMenuSub>
-                  })}
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>}
+              {document.data?.visibility == "PRIVATE" && (
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>
+                    <UsersIcon /> Members
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent>
+                    <DropdownMenuItem onClick={() => setAddMemberOpen(true)}>
+                      <PlusIcon />
+                      Add Member
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    {document.data.accesses.map((item, index) => {
+                      return (
+                        <DropdownMenuSub>
+                          <DropdownMenuSubTrigger>
+                            <UserIcon />
+                            {item.user.name}
+                          </DropdownMenuSubTrigger>
+                          <DropdownMenuSubContent>
+                            <DropdownMenuItem
+                              onClick={() => {
+                                router.push(
+                                  "/client/" +
+                                    workspaceslug +
+                                    "/directory/user/" +
+                                    item.userId
+                                )
+                              }}
+                            >
+                              <BookUserIcon />
+                              View Profile
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              disabled={
+                                item.userId == document.data?.createdById
+                              }
+                              onClick={() => {
+                                removeAccess.mutateAsync({
+                                  workspaceId: workspace.data?.id,
+                                  documentId: documentid,
+                                  membershipId: item.id,
+                                })
+                              }}
+                            >
+                              <XIcon />
+                              Remove Access
+                            </DropdownMenuItem>
+                          </DropdownMenuSubContent>
+                        </DropdownMenuSub>
+                      )
+                    })}
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+              )}
               <DropdownMenuItem onClick={() => setRenaming(true)}>
                 <PencilLineIcon />
                 Rename
@@ -312,9 +352,7 @@ export default function ({
         <Dialog open={addMemberOpen} onOpenChange={setAddMemberOpen}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>
-                Add User
-              </DialogTitle>
+              <DialogTitle>Add User</DialogTitle>
             </DialogHeader>
             <Field>
               <FieldTitle>User</FieldTitle>
@@ -343,15 +381,19 @@ export default function ({
               </Autocomplete>
             </Field>
             <DialogFooter>
-              <Button onClick={() => {
-                addAccess.mutateAsync({
-                  workspaceId: workspace.data?.id,
-                  documentId: documentid,
-                  userId: newUser
-                }).then(() => {
-                  setAddMemberOpen(false)
-                })
-              }}>
+              <Button
+                onClick={() => {
+                  addAccess
+                    .mutateAsync({
+                      workspaceId: workspace.data?.id,
+                      documentId: documentid,
+                      userId: newUser,
+                    })
+                    .then(() => {
+                      setAddMemberOpen(false)
+                    })
+                }}
+              >
                 <PlusIcon />
                 Add User
               </Button>

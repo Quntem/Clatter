@@ -15,7 +15,14 @@ const entries: ChangelogEntry[] = [
     version: "v1.0+0-b1",
     date: "2026-12-13",
     title: "First beta build",
-    changes: [{ type: "added", text: "Public API" }],
+    changes: [
+      { type: "added", text: "Apps" },
+      { type: "added", text: "Public API" },
+      { type: "added", text: "Full screen view for meetings" },
+      { type: "added", text: "Document permission management" },
+      { type: "added", text: "App actions" },
+      { type: "changed", text: "Client optimizations" },
+    ],
   },
   {
     version: "v1.0+0-a3",

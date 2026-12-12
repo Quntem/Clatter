@@ -101,7 +101,11 @@ export default function ({
                       }
                     >
                       <ItemMedia variant={"icon"} className="pt-1.5">
-                        {item.visibility == "PUBLIC" ? <FileIcon /> : <LockIcon />}
+                        {item.visibility == "PUBLIC" ? (
+                          <FileIcon />
+                        ) : (
+                          <LockIcon />
+                        )}
                       </ItemMedia>
                       <ItemContent className="flex flex-row">
                         <ItemTitle>{item.name}</ItemTitle>
