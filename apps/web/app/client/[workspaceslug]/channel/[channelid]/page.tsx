@@ -576,7 +576,10 @@ export default function ({
           removeMessages(event.messageIds)
           const deletedReplies = new Map<string, number>()
           for (const parentId of event.replyToIds) {
-            deletedReplies.set(parentId, (deletedReplies.get(parentId) ?? 0) + 1)
+            deletedReplies.set(
+              parentId,
+              (deletedReplies.get(parentId) ?? 0) + 1
+            )
           }
           for (const [parentId, count] of deletedReplies) {
             utils.channel.get.setData({ id: channelid }, (old) =>

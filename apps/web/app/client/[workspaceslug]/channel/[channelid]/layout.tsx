@@ -553,7 +553,11 @@ export default function ({
                             }}
                           >
                             <ItemMedia variant={"icon"}>
-                              {item.role == "ADMIN" ? <CrownIcon /> : <UserIcon />}
+                              {item.role == "ADMIN" ? (
+                                <CrownIcon />
+                              ) : (
+                                <UserIcon />
+                              )}
                             </ItemMedia>
                             <ItemContent>
                               <ItemTitle>
@@ -567,7 +571,9 @@ export default function ({
                                     <Button
                                       size="icon"
                                       variant={"ghost"}
-                                      onClick={(event) => event.stopPropagation()}
+                                      onClick={(event) =>
+                                        event.stopPropagation()
+                                      }
                                     >
                                       <MoreVerticalIcon />
                                     </Button>

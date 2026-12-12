@@ -1612,17 +1612,23 @@ export const channelsRouter = t.router({
         },
       })
       if (!target) {
-        throw new TRPCError({ message: "Membership not found", code: "NOT_FOUND" })
+        throw new TRPCError({
+          message: "Membership not found",
+          code: "NOT_FOUND",
+        })
       }
 
       const actor = target.channel.workspace.memberships.find(
         (member) => member.userId === ctx.user.id && !member.deactivated
       )
-      const actorChannelMembership = actor && target.channel.members.find(
-        (member) => member.userId === actor.id
-      )
+      const actorChannelMembership =
+        actor &&
+        target.channel.members.find((member) => member.userId === actor.id)
       if (!actorChannelMembership || actorChannelMembership.role !== "ADMIN") {
-        throw new TRPCError({ message: "Only channel admins can change member roles", code: "FORBIDDEN" })
+        throw new TRPCError({
+          message: "Only channel admins can change member roles",
+          code: "FORBIDDEN",
+        })
       }
 
       return prisma.channelMembership.update({
