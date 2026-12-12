@@ -261,7 +261,7 @@ export const workspaceRouter = t.router({
 
       // Find the current user's workspace membership
       const membership = workspace.memberships.find(
-        (member) => member.userId === opts.ctx.user.id
+        (member) => member.userId === opts.ctx.user.id && !member?.deactivated
       )
 
       if (!membership || membership.deactivated) {
@@ -606,7 +606,7 @@ export const workspaceRouter = t.router({
 
       // Find the current user's workspace membership
       const membership = workspace.memberships.find(
-        (member) => member.userId === opts.ctx.user.id
+        (member) => member.userId === opts.ctx.user.id && !member?.deactivated
       )
 
       if (!membership || membership.role == "MEMBER") {
@@ -849,7 +849,7 @@ export const workspaceRouter = t.router({
 
       // Find the current user's workspace membership
       const membership = workspace.memberships.find(
-        (member) => member.userId === opts.ctx.user.id
+        (member) => member.userId === opts.ctx.user.id && !member?.deactivated
       )
 
       if (!membership || membership.role == "MEMBER") {
@@ -1031,7 +1031,7 @@ export const workspaceRouter = t.router({
       }
 
       const ownMembership = membership.workspace.memberships.find(
-        (member) => member.userId === opts.ctx.user.id
+        (member) => member.userId === opts.ctx.user.id && !member?.deactivated
       )
 
       if (!ownMembership || ownMembership.role == "MEMBER") {

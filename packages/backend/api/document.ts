@@ -32,7 +32,7 @@ export const documentRouter = t.router({
       }
 
       const membership = workspace.memberships.find(
-        (member) => member.userId === opts.ctx.user.id
+        (member) => member.userId === opts.ctx.user.id && !member?.deactivated
       )
 
       if (!membership) {
@@ -96,7 +96,7 @@ export const documentRouter = t.router({
       }
 
       const membership = workspace.memberships.find(
-        (member) => member.userId === opts.ctx.user.id
+        (member) => member.userId === opts.ctx.user.id && !member?.deactivated
       )
 
       if (!membership) {
@@ -151,7 +151,7 @@ export const documentRouter = t.router({
       }
 
       const membership = workspace.memberships.find(
-        (member) => member.userId === opts.ctx.user.id
+        (member) => member.userId === opts.ctx.user.id && !member?.deactivated
       )
 
       if (!membership) {
@@ -219,7 +219,7 @@ export const documentRouter = t.router({
       }
 
       const membership = workspace.memberships.find(
-        (member) => member.userId === opts.ctx.user.id
+        (member) => member.userId === opts.ctx.user.id && !member?.deactivated
       )
 
       if (!membership) {
@@ -310,7 +310,7 @@ export const documentRouter = t.router({
       }
 
       const membership = workspace.memberships.find(
-        (member) => member.userId === opts.ctx.user.id
+        (member) => member.userId === opts.ctx.user.id && !member?.deactivated
       )
 
       if (!membership) {
@@ -422,7 +422,7 @@ export const documentRouter = t.router({
       }
 
       const membership = workspace.memberships.find(
-        (member) => member.userId === opts.ctx.user.id
+        (member) => member.userId === opts.ctx.user.id && !member?.deactivated
       )
 
       if (!membership) {

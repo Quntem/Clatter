@@ -291,7 +291,7 @@ export const channelsRouter = t.router({
       }
 
       const membership = workspace.memberships.find(
-        (member) => member.userId === opts.ctx.user.id
+        (member) => member.userId === opts.ctx.user.id && !member?.deactivated
       )
 
       if (!membership) {
@@ -924,7 +924,7 @@ export const channelsRouter = t.router({
       }
 
       const workspaceMembership = workspace.memberships.find(
-        (member) => member.userId === opts.ctx.user.id
+        (member) => member.userId === opts.ctx.user.id && !member?.deactivated
       )
 
       if (!workspaceMembership || workspaceMembership.deactivated) {
@@ -1219,7 +1219,7 @@ export const channelsRouter = t.router({
       }
 
       const membership = channel.workspace.memberships.find(
-        (member) => member.userId === opts.ctx.user.id
+        (member) => member.userId === opts.ctx.user.id && !member?.deactivated
       )
 
       if (!membership) {
@@ -1276,7 +1276,7 @@ export const channelsRouter = t.router({
       }
 
       const membership = channel.workspace.memberships.find(
-        (member) => member.userId === opts.ctx.user.id
+        (member) => member.userId === opts.ctx.user.id && !member?.deactivated
       )
 
       if (!membership) {
@@ -1540,7 +1540,7 @@ export const channelsRouter = t.router({
       }
 
       const membership = channel.workspace.memberships.find(
-        (member) => member.userId === opts.ctx.user.id
+        (member) => member.userId === opts.ctx.user.id && !member?.deactivated
       )
 
       if (!membership || membership.deactivated) {
@@ -1596,7 +1596,7 @@ export const channelsRouter = t.router({
       }
 
       const membership = workspace.memberships.find(
-        (member) => member.userId === opts.ctx.user.id
+        (member) => member.userId === opts.ctx.user.id && !member?.deactivated
       )
 
       if (!membership || membership.deactivated) {
@@ -1838,7 +1838,7 @@ export const channelsRouter = t.router({
       }
 
       const membership = channel.workspace.memberships.find(
-        (member) => member.userId === opts.ctx.user.id
+        (member) => member.userId === opts.ctx.user.id && !member?.deactivated
       )
 
       if (!membership) {
