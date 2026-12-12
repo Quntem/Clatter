@@ -121,6 +121,13 @@ export const documentRouter = t.router({
         },
       })
 
+      if (document?.visibility != "PUBLIC" && !document?.accesses.find(ac => ac.userId == membership.id)) {
+        throw new TRPCError({
+          message: "Unauthorized",
+          code: "UNAUTHORIZED",
+        }) 
+      }
+
       return document
     }),
 
@@ -224,7 +231,17 @@ export const documentRouter = t.router({
 
       const document = await prisma.document.findFirst({
         where: { id: opts.input.documentId, workspaceId: workspace.id },
+        include: {
+          accesses: true
+        }
       })
+
+      if (document?.visibility != "PUBLIC" && !document?.accesses.find(ac => ac.userId == membership.id)) {
+        throw new TRPCError({
+          message: "Unauthorized",
+          code: "UNAUTHORIZED",
+        }) 
+      }
 
       if (!document) {
         throw new TRPCError({
