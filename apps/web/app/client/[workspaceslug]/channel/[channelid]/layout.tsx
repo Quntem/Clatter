@@ -166,6 +166,11 @@ export default function ({
       membership.refetch()
     },
   })
+  const updateMemberRole = trpc.channel.updateUserRole.useMutation({
+    onSuccess: async () => {
+      await Promise.all([channel.refetch(), workspace.refetch()])
+    },
+  })
   const removeExternalConnection =
     trpc.workspace.removeExternalConnection.useMutation({
       onSuccess: () => {
@@ -548,7 +553,7 @@ export default function ({
                             }}
                           >
                             <ItemMedia variant={"icon"}>
-                              <UserIcon />
+                              {item.role == "ADMIN" ? <CrownIcon /> : <UserIcon />}
                             </ItemMedia>
                             <ItemContent>
                               <ItemTitle>
@@ -559,14 +564,51 @@ export default function ({
                               <DropdownMenu>
                                 <DropdownMenuTrigger
                                   render={
-                                    <Button size="icon" variant={"ghost"}>
+                                    <Button
+                                      size="icon"
+                                      variant={"ghost"}
+                                      onClick={(event) => event.stopPropagation()}
+                                    >
                                       <MoreVerticalIcon />
                                     </Button>
                                   }
                                 />
-                                <DropdownMenuContent>
+                                <DropdownMenuContent className={"w-full"}>
+                                  {canEditChannel && (
+                                    <>
+                                      {item.role !== "MEMBER" && (
+                                        <DropdownMenuItem
+                                          disabled={updateMemberRole.isPending}
+                                          onClick={(event) => {
+                                            event.stopPropagation()
+                                            updateMemberRole.mutate({
+                                              membershipId: item.id,
+                                              role: "MEMBER",
+                                            })
+                                          }}
+                                        >
+                                          <UserIcon /> Make member
+                                        </DropdownMenuItem>
+                                      )}
+                                      {item.role !== "ADMIN" && (
+                                        <DropdownMenuItem
+                                          disabled={updateMemberRole.isPending}
+                                          onClick={(event) => {
+                                            event.stopPropagation()
+                                            updateMemberRole.mutate({
+                                              membershipId: item.id,
+                                              role: "ADMIN",
+                                            })
+                                          }}
+                                        >
+                                          <CrownIcon /> Make admin
+                                        </DropdownMenuItem>
+                                      )}
+                                    </>
+                                  )}
                                   <DropdownMenuItem
                                     variant="destructive"
+                                    disabled={removeMemberMutaion.isPending}
                                     onClick={() => {
                                       removeMemberMutaion.mutate({
                                         membershipId: item.id,
