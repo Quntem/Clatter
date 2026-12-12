@@ -311,10 +311,10 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
           Messages can be sent with <code>text</code>, <code>blocks</code>, or
           both. When <code>blocks</code> is present it is stored as provided;
           blocks are not validated against a fixed schema. The client currently
-          renders <code>text</code> blocks and <code>buttonrow</code> blocks.
-          The message <code>text</code> field in API responses is formed by
-          joining the string content of its text blocks with newlines, so it is
-          empty when there are no text blocks.
+          renders <code>text</code>, <code>buttonrow</code>, <code>select</code>
+          , and <code>input</code> blocks. The message <code>text</code> field
+          in API responses is formed by joining the string content of its text
+          blocks with newlines, so it is empty when there are no text blocks.
         </p>
         <p>
           A message may contain up to 20 blocks and up to 100 KB of serialized
@@ -327,7 +327,12 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
           array. Buttons can have a <code>label</code>, optional <code>id</code>
           , and optional <code>type</code> such as <code>primary</code>. To make
           a button send a webhook when clicked, set its action to
-          <code>{` { "type": "webhookaction" }`}</code> and give it an ID. Other
+          <code>{` { "type": "webhookaction", "includeValues": ["selectid"] }`}</code>
+          and give it an ID. The optional <code>includeValues</code> list names
+          select or input block IDs in the same message; their values are
+          included in the button action webhook. An input block uses
+          <code>{` { "type": "input", "content": { "id": "name", "placeholder": "Your name" } }`}</code>
+          . Its value is submitted only when a button includes its ID. Other
           block shapes are preserved in API responses for clients that
           understand them.
         </p>
@@ -359,8 +364,9 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
             by your app.
           </li>
           <li>
-            <code>message.action</code>: someone clicks a button configured with
-            a <code>webhookaction</code> action on a message your app sent.
+            <code>message.action</code>: someone clicks a button or changes a
+            select configured with a <code>webhookaction</code> on a message
+            your app sent.
           </li>
         </ul>
         <p>Message event payload:</p>
@@ -377,7 +383,7 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
     "updatedAt": string
   }
 }`}</Code>
-        <p>Button action event payload:</p>
+        <p>Message action event payloads:</p>
         <Code>{`{
   "eventType": "message.action",
   "channelId": string,
@@ -386,7 +392,21 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
     "messageId": string,
     "actionId": string,
     "membershipId": string,
-    "eventType": "action"
+    "eventType": "action",
+    "includeValues": { "selectid": "selectvalue", "name": "Ada" }
+  }
+}
+
+{
+  "eventType": "message.action",
+  "channelId": string,
+  "content": {
+    "blockType": "select",
+    "messageId": string,
+    "id": string,
+    "value": string,
+    "membershipId": string,
+    "eventType": "onChange"
   }
 }`}</Code>
         <p>

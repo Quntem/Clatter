@@ -98,7 +98,22 @@ app.post("/webhook/action", async (req, res) => {
 })
 
 app.post("/webhook/mention", async (req, res) => {
-    console.log()
+    if (!Object.keys(config.users).includes(req.body.content.membershipId)) {
+        await fetch(process.env.BASE_URL + "/api/v1/channels/" + req.body.channelId + "/messages", {
+            method: "POST",
+            headers: requestHeaders,
+            body: JSON.stringify({
+                blocks: [
+                    {
+                        type: "text",
+                        content: "You have not set up Ai Connector yet. Send a message to the app to get started"
+                    },
+                ],
+                inReplyToId: req.body.content.id
+            })
+        })
+        return
+    }
     if (req.body.content.inReplyToId !== null) return
     config.threads[req.body.content.id] = {
         messages: [

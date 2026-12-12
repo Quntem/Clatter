@@ -1107,7 +1107,9 @@ export const channelsRouter = t.router({
         channelId: z.string(),
         messageId: z.string(),
         blockIndex: z.number().int().nonnegative(),
-        actionId: z.string().min(1),
+        actionId: z.string().min(1).optional(),
+        value: z.string().optional(),
+        includeValues: z.record(z.string(), z.string()).optional(),
       })
     )
     .mutation(async ({ ctx, input }) => {
@@ -1150,35 +1152,132 @@ export const channelsRouter = t.router({
       const block = blocks?.[input.blockIndex] as
         | {
             type?: unknown
-            content?: { buttons?: unknown[] }
+            content?: {
+              buttons?: unknown[]
+              options?: unknown[]
+              onChange?: { type?: unknown }
+              id?: unknown
+            }
           }
         | undefined
-      const button = block?.content?.buttons?.find((item) => {
-        if (typeof item !== "object" || item === null || !("id" in item)) {
-          return false
+      let webhookContent:
+        | {
+            blockType: "buttonrow"
+            messageId: string
+            actionId: string
+            membershipId: string
+            eventType: "action"
+            includeValues: Record<string, string>
+          }
+        | {
+            blockType: "select"
+            messageId: string
+            id?: string
+            value: string
+            membershipId: string
+            eventType: "onChange"
+          }
+      if (block?.type === "select") {
+        const validValue =
+          input.value !== undefined &&
+          block.content?.options?.some(
+            (option) =>
+              typeof option === "object" &&
+              option !== null &&
+              "value" in option &&
+              option.value === input.value
+          )
+        if (
+          (block.content?.onChange?.type !== "webhookaction" &&
+            block.content?.onChange?.type !== "webhookation") ||
+          !validValue
+        ) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Invalid message action",
+          })
         }
-        return item.id === input.actionId
-      }) as { action?: { type?: unknown } } | undefined
-      if (
-        block?.type !== "buttonrow" ||
-        !button ||
-        button.action?.type !== "webhookaction"
-      ) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: "Invalid message action",
-        })
+        webhookContent = {
+          blockType: "select",
+          messageId: message.id,
+          ...(typeof block.content?.id === "string"
+            ? { id: block.content.id }
+            : {}),
+          value: input.value!,
+          membershipId: clickedMembership.id,
+          eventType: "onChange",
+        }
+      } else {
+        const button = block?.content?.buttons?.find((item) => {
+          if (typeof item !== "object" || item === null || !("id" in item)) {
+            return false
+          }
+          return item.id === input.actionId
+        }) as
+          | {
+              action?: { type?: unknown; includeValues?: unknown }
+            }
+          | undefined
+        if (
+          block?.type !== "buttonrow" ||
+          !button ||
+          button.action?.type !== "webhookaction" ||
+          !input.actionId
+        ) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Invalid message action",
+          })
+        }
+        const requestedIds = Array.isArray(button.action?.includeValues)
+          ? button.action.includeValues.filter(
+              (id): id is string => typeof id === "string"
+            )
+          : []
+        const includeValues: Record<string, string> = {}
+        for (const id of requestedIds) {
+          const valueBlock = blocks?.find((candidate) => {
+            if (typeof candidate !== "object" || candidate === null)
+              return false
+            const candidateBlock = candidate as {
+              type?: unknown
+              content?: { id?: unknown; options?: unknown[] }
+            }
+            return (
+              (candidateBlock.type === "select" ||
+                candidateBlock.type === "input") &&
+              candidateBlock.content?.id === id
+            )
+          }) as
+            { type?: unknown; content?: { options?: unknown[] } } | undefined
+          const value = input.includeValues?.[id]
+          if (
+            typeof value === "string" &&
+            (valueBlock?.type === "input" ||
+              (valueBlock?.type === "select" &&
+                valueBlock.content?.options?.some(
+                  (option) =>
+                    typeof option === "object" &&
+                    option !== null &&
+                    "value" in option &&
+                    option.value === value
+                )))
+          ) {
+            includeValues[id] = value
+          }
+        }
+        webhookContent = {
+          blockType: "buttonrow",
+          messageId: message.id,
+          actionId: input.actionId,
+          membershipId: clickedMembership.id,
+          eventType: "action",
+          includeValues,
+        }
       }
 
       if (!message.sentBy.appId || !message.sentBy.app) return { delivered: 0 }
 
-      const webhookContent = {
-        blockType: "buttonrow",
-        messageId: message.id,
-        actionId: input.actionId,
-        membershipId: clickedMembership.id,
-        eventType: "action",
-      }
       const deliveries = message.sentBy.app.webhooks.flatMap((webhook) =>
         typeof webhook === "object" &&
         webhook !== null &&

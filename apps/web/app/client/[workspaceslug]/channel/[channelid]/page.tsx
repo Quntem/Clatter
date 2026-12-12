@@ -81,8 +81,17 @@ import {
 } from "@/lib/reactionUsage"
 import { Channel } from "@workspace/backend/generated/prisma/client"
 import { MessageMarkdown } from "@/components/client/MessageMarkdown"
+import { Input } from "@workspace/ui/components/input"
 import posthog from "posthog-js"
 import { capture } from "@/components/client/posthog"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@workspace/ui/components/select"
 
 export default function ({
   params,
@@ -1398,8 +1407,17 @@ type MessageView = {
               label: string
               type?: string
               id?: string
-              action?: { type?: string }
+              action?: { type?: string; includeValues?: string[] }
             }[]
+            options?: {
+              label: string
+              value: string
+            }[]
+            onChange?: {
+              type?: string
+            }
+            id?: string
+            placeholder?: string
           }
     }[]
     mentions?: string[]
@@ -1506,6 +1524,7 @@ function MessageItem({
   isInReplyPanel?: boolean
 }) {
   const messageAction = trpc.channel.messageAction.useMutation()
+  const [blockValues, setBlockValues] = useState<Record<string, string>>({})
   const reactionEntries = Object.entries(message.reactions ?? {}).filter(
     ([, users]) => users.length > 0
   )
@@ -1625,6 +1644,40 @@ function MessageItem({
                             messageId: message.id,
                             blockIndex: index,
                             actionId: button.id!,
+                            includeValues: Object.fromEntries(
+                              (button.action?.includeValues ?? [])
+                                .filter(
+                                  (id: unknown): id is string =>
+                                    typeof id === "string"
+                                )
+                                .flatMap((id: string) => {
+                                  const valueBlockIndex =
+                                    message.content?.blocks?.findIndex(
+                                      (candidate) =>
+                                        (candidate.type === "select" ||
+                                          candidate.type === "input") &&
+                                        typeof candidate.content === "object" &&
+                                        candidate.content !== null &&
+                                        candidate.content.id === id
+                                    )
+                                  if (
+                                    valueBlockIndex === undefined ||
+                                    valueBlockIndex < 0
+                                  ) {
+                                    return []
+                                  }
+                                  const key = `${message.id}:${valueBlockIndex}`
+                                  const valueBlock =
+                                    message.content?.blocks?.[valueBlockIndex]
+                                  const value =
+                                    valueBlock?.type === "input"
+                                      ? (blockValues[key] ?? "")
+                                      : blockValues[key]
+                                  return value !== undefined
+                                    ? [[id, value]]
+                                    : []
+                                })
+                            ),
                           })
                         }}
                       >
@@ -1632,6 +1685,83 @@ function MessageItem({
                       </Button>
                     )
                   })}
+                </div>
+              )
+            } else if (block.type == "select") {
+              const options =
+                typeof block.content === "object" && block.content !== null
+                  ? (block.content.options ?? [])
+                  : []
+              const selectedValue = blockValues[`${message.id}:${index}`]
+              const selectedLabel = options.find(
+                (option) => option.value === selectedValue
+              )?.label
+
+              return (
+                <div
+                  key={index}
+                  className="flex flex-row items-center gap-2 pt-2 wrap-break-word"
+                >
+                  <Select
+                    value={selectedValue ?? null}
+                    onValueChange={(value: string | null) => {
+                      if (value) {
+                        setBlockValues((current) => ({
+                          ...current,
+                          [`${message.id}:${index}`]: value,
+                        }))
+                      }
+                      if (
+                        value &&
+                        typeof block.content === "object" &&
+                        block.content !== null &&
+                        (block.content.onChange?.type === "webhookaction" ||
+                          block.content.onChange?.type === "webhookation")
+                      ) {
+                        messageAction.mutate({
+                          channelId: channel.id,
+                          messageId: message.id,
+                          blockIndex: index,
+                          value,
+                        })
+                      }
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select an option">
+                        {selectedLabel ?? "Select an option"}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        {options.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )
+            } else if (block.type == "input") {
+              const content =
+                typeof block.content === "object" && block.content !== null
+                  ? block.content
+                  : {}
+              return (
+                <div key={index} className="pt-2">
+                  <Input
+                    id={content.id}
+                    placeholder={content.placeholder}
+                    value={blockValues[`${message.id}:${index}`] ?? ""}
+                    onChange={(event) =>
+                      setBlockValues((current) => ({
+                        ...current,
+                        [`${message.id}:${index}`]: event.target.value,
+                      }))
+                    }
+                  />
                 </div>
               )
             }
