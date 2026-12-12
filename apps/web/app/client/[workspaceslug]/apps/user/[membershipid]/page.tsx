@@ -192,7 +192,11 @@ export default function ({
               {membership.data?.channels
                 .filter((channel) => channel.isInCommon)
                 .map((channel) => channel.channel)
-                .filter((channel) => channel.visibility !== "DIRECT" && channel.visibility !== "APP")
+                .filter(
+                  (channel) =>
+                    channel.visibility !== "DIRECT" &&
+                    channel.visibility !== "APP"
+                )
                 .map((channel) => {
                   return (
                     <Fragment key={channel.id}>

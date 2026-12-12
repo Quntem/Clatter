@@ -378,8 +378,8 @@ export const channelsRouter = t.router({
           },
           documents: {
             omit: {
-              content: true
-            }
+              content: true,
+            },
           },
           members: {
             include: {

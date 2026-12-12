@@ -96,49 +96,58 @@ export default function ({
       </div>
       <div className="flex-1 p-4">
         <div className={isMobile ? "mx-auto" : "mx-auto max-w-[70%]"}>
-          <Item className="border-border rounded-xl">
+          <Item className="rounded-xl border-border">
             <ItemMedia variant={"icon"}>
               <CodeIcon />
             </ItemMedia>
             <ItemContent>
               <ItemTitle>Develop Apps</ItemTitle>
-              <ItemDescription>Go to the developer portal to start building apps</ItemDescription>
+              <ItemDescription>
+                Go to the developer portal to start building apps
+              </ItemDescription>
             </ItemContent>
             <ItemActions>
-              <Button variant={"link"} onClick={() => window.open("/developer/" + workspaceslug, "_blank")}>
+              <Button
+                variant={"link"}
+                onClick={() =>
+                  window.open("/developer/" + workspaceslug, "_blank")
+                }
+              >
                 Developer Portal
                 <ExternalLinkIcon />
               </Button>
             </ItemActions>
           </Item>
-          <div className="grid grid-cols-4 gap-4 mt-4">
-            {workspace.data?.memberships.filter(item => item.appId !== null).map(item => {
-              return <Item className="border-border rounded-xl hover:bg-foreground/5" onClick={() => {
-                if (
-                  !workspace.data ||
-                  (!item.userId && !item.appId)
+          <div className="mt-4 grid grid-cols-4 gap-4">
+            {workspace.data?.memberships
+              .filter((item) => item.appId !== null)
+              .map((item) => {
+                return (
+                  <Item
+                    className="rounded-xl border-border hover:bg-foreground/5"
+                    onClick={() => {
+                      if (!workspace.data || (!item.userId && !item.appId))
+                        return
+                      createWorkspace
+                        .mutateAsync({
+                          workspaceId: workspace.data.id,
+                          ...(item.appId
+                            ? { appId: item.appId }
+                            : { userId: item.userId! }),
+                        })
+                        .then((res) => nav.toChannel(workspaceslug, res.id))
+                    }}
+                  >
+                    <ItemMedia variant={"icon"}>
+                      <LayoutGridIcon />
+                    </ItemMedia>
+                    <ItemContent>
+                      <ItemTitle>{item.name}</ItemTitle>
+                      <ItemDescription>{item.app?.description}</ItemDescription>
+                    </ItemContent>
+                  </Item>
                 )
-                  return
-                createWorkspace
-                  .mutateAsync({
-                    workspaceId: workspace.data.id,
-                    ...(item.appId
-                      ? { appId: item.appId }
-                      : { userId: item.userId! }),
-                  })
-                  .then((res) =>
-                    nav.toChannel(workspaceslug, res.id)
-                  )
-              }}>
-                <ItemMedia variant={"icon"}>
-                  <LayoutGridIcon />
-                </ItemMedia>
-                <ItemContent>
-                  <ItemTitle>{item.name}</ItemTitle>
-                  <ItemDescription>{item.app?.description}</ItemDescription>
-                </ItemContent>
-              </Item>
-            })}
+              })}
           </div>
         </div>
       </div>

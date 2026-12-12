@@ -141,7 +141,10 @@ const endpoints: Endpoint[] = [
       "Sends a message as your app. You can mention a member using <@memberId>.",
     params: [
       ["text", "Provide text or blocks. Text is limited to 10000 characters."],
-      ["blocks", "Raw message blocks (maximum 20; serialized message content maximum 100 KB). Provide text or blocks."],
+      [
+        "blocks",
+        "Raw message blocks (maximum 20; serialized message content maximum 100 KB). Provide text or blocks.",
+      ],
       ["inReplyToId", "(Optional) ID of a message in the same channel."],
     ],
     request: `{
@@ -276,16 +279,16 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
         <p>
           A message may contain up to 20 blocks and up to 100 KB of serialized
           block content. String block content is limited to 10,000 characters.
-          The request body limit is 200 KB. Mention syntax (<code>&lt;@memberId&gt;</code>)
-          is recognized in text block content.
+          The request body limit is 200 KB. Mention syntax (
+          <code>&lt;@memberId&gt;</code>) is recognized in text block content.
         </p>
         <p>
           A <code>buttonrow</code> block contains a <code>content.buttons</code>
-          array. Buttons can have a <code>label</code>, optional <code>id</code>,
-          and optional <code>type</code> such as <code>primary</code>. To make a
-          button send a webhook when clicked, set its action to
-          <code>{` { "type": "webhookaction" }`}</code> and give it an ID.
-          Other block shapes are preserved in API responses for clients that
+          array. Buttons can have a <code>label</code>, optional <code>id</code>
+          , and optional <code>type</code> such as <code>primary</code>. To make
+          a button send a webhook when clicked, set its action to
+          <code>{` { "type": "webhookaction" }`}</code> and give it an ID. Other
+          block shapes are preserved in API responses for clients that
           understand them.
         </p>
       </section>
@@ -299,10 +302,22 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
           signature header is currently sent.
         </p>
         <ul className="list-disc pl-6">
-          <li><code>app.mention</code>: a message mentions your app with <code>&lt;@memberId&gt;</code>.</li>
-          <li><code>app.directmessage</code>: a message is sent in a direct or app channel containing your app and one other member.</li>
-          <li><code>app.message.reply</code>: a message replies to a message sent by your app.</li>
-          <li><code>message.action</code>: someone clicks a button configured with a <code>webhookaction</code> action on a message your app sent.</li>
+          <li>
+            <code>app.mention</code>: a message mentions your app with{" "}
+            <code>&lt;@memberId&gt;</code>.
+          </li>
+          <li>
+            <code>app.directmessage</code>: a message is sent in a direct or app
+            channel containing your app and one other member.
+          </li>
+          <li>
+            <code>app.message.reply</code>: a message replies to a message sent
+            by your app.
+          </li>
+          <li>
+            <code>message.action</code>: someone clicks a button configured with
+            a <code>webhookaction</code> action on a message your app sent.
+          </li>
         </ul>
         <p>Message event payload:</p>
         <Code>{`{
