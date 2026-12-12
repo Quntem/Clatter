@@ -74,6 +74,7 @@ const RATE_LIMITS = {
   sendMessage: 60,
   deleteMessage: 60,
   other: 120,
+  manageSubchannels: 30,
 } as const
 type RateLimitKey = keyof typeof RATE_LIMITS
 
@@ -85,6 +86,12 @@ function endpointOf(method: string | undefined, parts: string[]): RateLimitKey {
     return "listMembers"
   }
   if (parts[0] === "channels") {
+    if (parts.length === 3 && parts[2] === "members" && method === "POST")
+      return "manageSubchannels"
+    if (parts.length === 3 && parts[2] === "subchannels" && method === "POST")
+      return "manageSubchannels"
+    if (parts.length === 4 && parts[2] === "subchannels" && method === "PATCH")
+      return "manageSubchannels"
     if (method === "GET" && parts.length === 1) return "listChannels"
     if (method === "GET" && parts.length === 2) return "getChannel"
     if (parts.length === 3 && parts[2] === "messages") {
@@ -149,6 +156,7 @@ const channelSelect = {
   name: true,
   visibility: true,
   parentChannelId: true,
+  archived: true,
 } as const
 
 function pageLimit(url: URL) {
@@ -262,6 +270,143 @@ async function route(req: IncomingMessage, res: ServerResponse) {
   }
 
   if (parts[0] === "channels") {
+    if (req.method === "POST" && parts.length === 3 && parts[2] === "members") {
+      const channel = await prisma.channel.findFirst({
+        where: { id: parts[1]!, workspaceId: a.app.workspaceId },
+        include: { members: true },
+      })
+      if (!channel) throw new HttpError(404, "Channel not found")
+      if (
+        !channel.members.some(
+          (m) => m.userId === a.membership.id && m.role === "ADMIN"
+        )
+      ) {
+        throw new HttpError(403, "Your app must be a channel admin")
+      }
+      const body = z
+        .object({ memberId: z.string() })
+        .safeParse(await readJson(req))
+      if (!body.success)
+        throw new HttpError(400, body.error.issues[0]?.message ?? "Bad input")
+      const member = await prisma.workspaceMembership.findFirst({
+        where: {
+          id: body.data.memberId,
+          workspaceId: channel.workspaceId,
+          deactivated: false,
+        },
+        select: { id: true },
+      })
+      if (!member) throw new HttpError(404, "Workspace member not found")
+      let channelMember = await prisma.channelMembership.findFirst({
+        where: { channelId: channel.id, userId: member.id },
+      })
+      if (!channelMember) {
+        channelMember = await prisma.channelMembership.create({
+          data: { channelId: channel.id, userId: member.id },
+        })
+      }
+      return send(res, 200, {
+        channelId: channel.id,
+        memberId: channelMember.userId,
+      })
+    }
+    if (
+      parts.length === 3 &&
+      parts[2] === "subchannels" &&
+      req.method === "POST"
+    ) {
+      const parent = await prisma.channel.findFirst({
+        where: { id: parts[1]!, workspaceId: a.app.workspaceId },
+        include: { members: true },
+      })
+      if (!parent) throw new HttpError(404, "Channel not found")
+      if (
+        !parent.members.some(
+          (m) => m.userId === a.membership.id && m.role === "ADMIN"
+        )
+      ) {
+        throw new HttpError(403, "Your app must be a channel admin")
+      }
+      const body = z
+        .object({
+          name: z
+            .string()
+            .trim()
+            .toLowerCase()
+            .regex(/^\S+$/, "Spaces are not allowed")
+            .min(1)
+            .max(LIMITS.channelName),
+          visibility: z
+            .enum([ChannelVisibility.PUBLIC, ChannelVisibility.PRIVATE])
+            .default(ChannelVisibility.PUBLIC),
+        })
+        .safeParse(await readJson(req))
+      if (!body.success)
+        throw new HttpError(400, body.error.issues[0]?.message ?? "Bad input")
+      const subchannel = await prisma.channel.create({
+        data: {
+          name: body.data.name,
+          visibility: body.data.visibility,
+          workspaceId: parent.workspaceId,
+          parentChannelId: parent.id,
+          members: { create: { userId: a.membership.id, role: "ADMIN" } },
+        },
+        select: {
+          id: true,
+          name: true,
+          visibility: true,
+          parentChannelId: true,
+          archived: true,
+        },
+      })
+      return send(res, 201, { channel: subchannel })
+    }
+
+    if (
+      parts.length === 4 &&
+      parts[2] === "subchannels" &&
+      req.method === "PATCH"
+    ) {
+      const parent = await prisma.channel.findFirst({
+        where: { id: parts[1]!, workspaceId: a.app.workspaceId },
+        include: { members: true },
+      })
+      if (!parent) throw new HttpError(404, "Channel not found")
+      if (
+        !parent.members.some(
+          (m) => m.userId === a.membership.id && m.role === "ADMIN"
+        )
+      ) {
+        throw new HttpError(403, "Your app must be a channel admin")
+      }
+      const child = await prisma.channel.findFirst({
+        where: {
+          id: parts[3]!,
+          workspaceId: parent.workspaceId,
+          parentChannelId: parent.id,
+        },
+        select: { id: true },
+      })
+      if (!child) throw new HttpError(404, "Subchannel not found")
+      const body = z
+        .object({ archived: z.boolean() })
+        .safeParse(await readJson(req))
+      if (!body.success)
+        throw new HttpError(400, body.error.issues[0]?.message ?? "Bad input")
+      const subchannel = await prisma.channel.update({
+        where: { id: child.id },
+        data: { archived: body.data.archived },
+        select: {
+          id: true,
+          name: true,
+          visibility: true,
+          parentChannelId: true,
+          archived: true,
+        },
+      })
+      return send(res, 200, { channel: subchannel })
+    }
+
     if (req.method === "GET" && parts.length === 1) {
       const channels = await prisma.channel.findMany({
         where: channelAccess(a),
@@ -278,7 +423,25 @@ async function route(req: IncomingMessage, res: ServerResponse) {
           id: parts[1]!,
           ...channelAccess(a),
         },
-        select: channelSelect,
+        select: {
+          ...channelSelect,
+          subChannels: {
+            where: {
+              OR: [
+                { visibility: ChannelVisibility.PUBLIC },
+                { members: { some: { userId: a.membership.id } } },
+              ],
+            },
+            select: {
+              id: true,
+              name: true,
+              visibility: true,
+              parentChannelId: true,
+              archived: true,
+            },
+            orderBy: { name: "asc" },
+          },
+        },
       })
       if (!channel) {
         throw new HttpError(404, "Channel not found")
