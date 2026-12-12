@@ -47,10 +47,28 @@ const endpoints: Endpoint[] = [
   "members": [
     {
       "id": string,
+      "userId": string | null,
       "name": string,
-      "isApp": boolean
+      "isApp": boolean,
+      "role": "MEMBER" | "MANAGER" | "OWNER"
     }
   ]
+}`,
+  },
+  {
+    method: "GET",
+    path: "/members/{membershipId}",
+    summary:
+      "Returns an active workspace member by their workspace membership ID.",
+    limit: 120,
+    response: `{
+  "member": {
+    "id": string,
+    "userId": string,
+    "name": string,
+    "isApp": boolean,
+    "role": "MEMBER" | "MANAGER" | "OWNER"
+  }
 }`,
   },
   {
@@ -329,8 +347,9 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
           a button send a webhook when clicked, set its action to
           <code>{` { "type": "webhookaction", "includeValues": ["selectid"] }`}</code>
           and give it an ID. The optional <code>includeValues</code> list names
-          select or input block IDs in the same message; their values are
-          included in the button action webhook. An input block uses
+          select <code>actionId</code>s or input <code>id</code>s in the same
+          message; their values are included in the button action webhook. A
+          select block uses <code>content.actionId</code>. An input block uses
           <code>{` { "type": "input", "content": { "id": "name", "placeholder": "Your name" } }`}</code>
           . Its value is submitted only when a button includes its ID. Other
           block shapes are preserved in API responses for clients that
@@ -403,7 +422,7 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
   "content": {
     "blockType": "select",
     "messageId": string,
-    "id": string,
+    "actionId": string,
     "value": string,
     "membershipId": string,
     "eventType": "onChange"

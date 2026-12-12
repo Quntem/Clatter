@@ -1157,6 +1157,7 @@ export const channelsRouter = t.router({
               options?: unknown[]
               onChange?: { type?: unknown }
               id?: unknown
+              actionId?: unknown
             }
           }
         | undefined
@@ -1172,7 +1173,7 @@ export const channelsRouter = t.router({
         | {
             blockType: "select"
             messageId: string
-            id?: string
+            actionId?: string
             value: string
             membershipId: string
             eventType: "onChange"
@@ -1200,8 +1201,8 @@ export const channelsRouter = t.router({
         webhookContent = {
           blockType: "select",
           messageId: message.id,
-          ...(typeof block.content?.id === "string"
-            ? { id: block.content.id }
+          ...(typeof (block.content?.actionId ?? block.content?.id) === "string"
+            ? { actionId: block.content.actionId ?? block.content.id }
             : {}),
           value: input.value!,
           membershipId: clickedMembership.id,
@@ -1241,12 +1242,19 @@ export const channelsRouter = t.router({
               return false
             const candidateBlock = candidate as {
               type?: unknown
-              content?: { id?: unknown; options?: unknown[] }
+              content?: {
+                id?: unknown
+                actionId?: unknown
+                options?: unknown[]
+              }
             }
             return (
               (candidateBlock.type === "select" ||
                 candidateBlock.type === "input") &&
-              candidateBlock.content?.id === id
+              (candidateBlock.type === "select"
+                ? (candidateBlock.content?.actionId ??
+                  candidateBlock.content?.id)
+                : candidateBlock.content?.id) === id
             )
           }) as
             { type?: unknown; content?: { options?: unknown[] } } | undefined

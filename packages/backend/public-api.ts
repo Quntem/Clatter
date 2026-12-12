@@ -85,6 +85,9 @@ function endpointOf(method: string | undefined, parts: string[]): RateLimitKey {
   if (method === "GET" && parts.length === 1 && parts[0] === "members") {
     return "listMembers"
   }
+  if (method === "GET" && parts.length === 2 && parts[0] === "members") {
+    return "listMembers"
+  }
   if (parts[0] === "channels") {
     if (parts.length === 3 && parts[2] === "members" && method === "POST")
       return "manageSubchannels"
@@ -253,8 +256,10 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       },
       select: {
         id: true,
+        userId: true,
         name: true,
         appId: true,
+        role: true,
       },
       orderBy: [{ name: "asc" }, { id: "asc" }],
       take: pageLimit(url),
@@ -263,9 +268,39 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     return send(res, 200, {
       members: rows.map((m) => ({
         id: m.id,
+        userId: m.userId,
         name: m.name,
         isApp: m.appId !== null,
+        role: m.role,
       })),
+    })
+  }
+
+  // GET /api/v1/members/:membershipId
+  if (req.method === "GET" && parts.length === 2 && parts[0] === "members") {
+    const member = await prisma.workspaceMembership.findFirst({
+      where: {
+        workspaceId: a.app.workspaceId,
+        id: parts[1],
+        deactivated: false,
+      },
+      select: {
+        id: true,
+        userId: true,
+        name: true,
+        appId: true,
+        role: true,
+      },
+    })
+    if (!member) throw new HttpError(404, "Workspace member not found")
+    return send(res, 200, {
+      member: {
+        id: member.id,
+        userId: member.userId,
+        name: member.name,
+        isApp: member.appId !== null,
+        role: member.role,
+      },
     })
   }
 

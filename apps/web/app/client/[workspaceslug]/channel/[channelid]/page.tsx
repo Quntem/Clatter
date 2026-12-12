@@ -1417,6 +1417,7 @@ type MessageView = {
               type?: string
             }
             id?: string
+            actionId?: string
             placeholder?: string
           }
     }[]
@@ -1560,7 +1561,7 @@ function MessageItem({
         onReply={onReply}
       />
       {compact ? (
-        <div className="mt-0.5 w-10 shrink-0 text-center text-[10px] leading-5 text-muted-foreground opacity-0 group-hover:opacity-100">
+        <div className="mt-0.5 w-10 shrink-0 text-center text-[10px] leading-5 whitespace-nowrap text-muted-foreground opacity-0 group-hover:opacity-100">
           <MessageTime date={message.createdAt} clock />
         </div>
       ) : (
@@ -1658,7 +1659,10 @@ function MessageItem({
                                           candidate.type === "input") &&
                                         typeof candidate.content === "object" &&
                                         candidate.content !== null &&
-                                        candidate.content.id === id
+                                        (candidate.type === "select"
+                                          ? (candidate.content.actionId ??
+                                            candidate.content.id)
+                                          : candidate.content.id) === id
                                     )
                                   if (
                                     valueBlockIndex === undefined ||
@@ -1732,7 +1736,7 @@ function MessageItem({
                         {selectedLabel ?? "Select an option"}
                       </SelectValue>
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="w-auto">
                       <SelectGroup>
                         {options.map((option) => (
                           <SelectItem key={option.value} value={option.value}>
