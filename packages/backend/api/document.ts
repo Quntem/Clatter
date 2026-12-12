@@ -474,6 +474,7 @@ export const documentRouter = t.router({
       const targetAccess = await prisma.documentAccess.findUnique({
         where: {
           id: opts.input.membershipId,
+          documentId: opts.input.documentId
         },
       })
 

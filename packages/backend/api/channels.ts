@@ -376,7 +376,11 @@ export const channelsRouter = t.router({
               readReceipts: true,
             },
           },
-          documents: true,
+          documents: {
+            omit: {
+              content: true
+            }
+          },
           members: {
             include: {
               membership: {
