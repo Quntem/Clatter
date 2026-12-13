@@ -47,6 +47,7 @@ import {
   PinIcon,
   PinOffIcon,
   LayoutGridIcon,
+  CodeIcon,
 } from "lucide-react"
 import { Fragment, use, useEffect, useRef, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
@@ -334,6 +335,15 @@ export function WorkspaceSidebar({
                   </DropdownMenuItem>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
+              <DropdownMenuItem
+                disabled={membership.data?.role == "MEMBER"}
+                onClick={() => {
+                  window.open("/developer/" + workspaceslug, "_blank")
+                }}
+              >
+                <CodeIcon />
+                Developer Portal
+              </DropdownMenuItem>
               {notifPermission === "default" && (
                 <DropdownMenuItem
                   onClick={() =>
