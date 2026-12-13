@@ -18,7 +18,10 @@ type QueryResult<TData> = UseTRPCQueryResult<
 export function useWorkspace(
   slug: string
 ): QueryResult<RouterOutputs["workspace"]["get"]> {
-  return trpc.workspace.get.useQuery({ slug }, { staleTime: 30000 })
+  return trpc.workspace.get.useQuery(
+    { slug },
+    { staleTime: 5000, refetchInterval: 5000 }
+  )
 }
 
 export function useMembership(
@@ -26,7 +29,7 @@ export function useMembership(
 ): QueryResult<RouterOutputs["workspace"]["getMembership"]> {
   return trpc.workspace.getMembership.useQuery(
     workspaceId ? { workspaceId } : skipToken,
-    { staleTime: 30000 }
+    { staleTime: 5000, refetchInterval: 5000 }
   )
 }
 

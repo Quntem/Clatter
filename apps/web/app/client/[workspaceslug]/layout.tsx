@@ -442,6 +442,9 @@ export function WorkspaceSidebar({
                 {membership.data?.channels
                   .filter((channel) => channel.pinned)
                   .map((channel) => channel.channel)
+                  .sort((a, b) =>
+                    a.name.localeCompare(b.name) || a.id.localeCompare(b.id)
+                  )
                   .map((channel) => {
                     return (
                       <Fragment key={channel.id}>
@@ -531,7 +534,10 @@ export function WorkspaceSidebar({
                     channel.visibility !== "APP" &&
                     channel.parentChannelId == null
                 )
-                .sort((a, b) => Number(a.archived) - Number(b.archived))
+                .sort((a, b) =>
+                  Number(a.archived) - Number(b.archived) ||
+                  a.name.localeCompare(b.name) || a.id.localeCompare(b.id)
+                )
                 .map((channel) => {
                   return (
                     <Fragment key={channel.id}>
@@ -611,7 +617,10 @@ export function WorkspaceSidebar({
                               item.parentChannelId == channel.id &&
                               !item.archived
                           )
-                          // .sort((a, b) => Number(a.archived) - Number(b.archived))
+                          .sort((a, b) =>
+                            a.name.localeCompare(b.name) ||
+                            a.id.localeCompare(b.id)
+                          )
                           .map((channel2) => (
                             <div
                               key={channel2.id}
@@ -703,6 +712,16 @@ export function WorkspaceSidebar({
             <SidebarGroupContent>
               {workspace.data?.channels
                 ?.filter((channel) => channel.visibility == "DIRECT")
+                .sort(
+                  (a, b) =>
+                    (a.members.find(
+                      (item) => item.userId !== membership.data?.id
+                    )?.membership.name ?? "").localeCompare(
+                      b.members.find(
+                        (item) => item.userId !== membership.data?.id
+                      )?.membership.name ?? ""
+                    ) || a.id.localeCompare(b.id)
+                )
                 .map((channel) => {
                   return (
                     <SidebarMenuButton
@@ -737,6 +756,15 @@ export function WorkspaceSidebar({
             <SidebarGroupContent>
               {workspace.data?.channels
                 ?.filter((channel) => channel.visibility == "APP")
+                .sort((a, b) =>
+                  (a.members.find(
+                    (item) => item.userId !== membership.data?.id
+                  )?.membership.name ?? "").localeCompare(
+                    b.members.find(
+                      (item) => item.userId !== membership.data?.id
+                    )?.membership.name ?? ""
+                  ) || a.id.localeCompare(b.id)
+                )
                 .map((channel) => {
                   const appHomeEnabled = (
                     channel.members.filter(

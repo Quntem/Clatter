@@ -303,6 +303,7 @@ export const workspaceRouter = t.router({
             },
           ],
         },
+        orderBy: [{ name: "asc" }, { id: "asc" }],
         include: {
           members: {
             include: {
@@ -336,6 +337,7 @@ export const workspaceRouter = t.router({
           visibility: ChannelVisibility.PUBLIC,
           workspaceId: workspace.id,
         },
+        orderBy: [{ name: "asc" }, { id: "asc" }],
         include: {
           members: {
             include: {

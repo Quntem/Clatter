@@ -1,6 +1,7 @@
 import { google } from "@ai-sdk/google"
 import { generateText } from "ai"
 import express from "express"
+import { randomUUID } from "node:crypto"
 import fsPromises from "node:fs/promises"
 
 if (!process.env.WEBHOOK_SECRET) {
@@ -21,6 +22,7 @@ interface SupportConfig {
         catagory: string
         assignedTo: string
         channel: string
+        supportChannelId: string
         resolved: boolean
     }>
     channels: Record<string, {
@@ -407,19 +409,184 @@ app.post("/webhook/open-ticket", async (req, res) => {
     if (req.headers["x-clatter-webhook-secret"] !== process.env.WEBHOOK_SECRET) return res.status(401).send("Unauthorised")
 
     const content = req.body?.content
-    if (content?.actionId && !content.actionId.startsWith("supportticket.open:")) {
+    const archiveAction = typeof content?.actionId === "string"
+        ? content.actionId.match(/^supportticket\.archive:(.+)$/)
+        : null
+    const closeAction = typeof content?.actionId === "string"
+        ? content.actionId.match(/^supportticket\.close:(.+)$/)
+        : null
+
+    if (archiveAction) {
+        const ticket = config.tickets[archiveAction[1]]
+        if (!ticket || !ticket.resolved) return res.status(404).json({ error: "Closed ticket not found" })
+        if (content?.membershipId !== ticket.createdBy) {
+            return res.status(403).json({ error: "Only the ticket creator can archive this channel" })
+        }
+
+        try {
+            const archiveRes = await fetch(`${process.env.BASE_URL}/api/v1/channels/${encodeURIComponent(ticket.supportChannelId)}/subchannels/${encodeURIComponent(ticket.channel)}`, {
+                method: "PATCH",
+                headers: requestHeaders,
+                body: JSON.stringify({ archived: true }),
+            })
+            if (!archiveRes.ok) {
+                console.error("Could not archive ticket channel", archiveRes.status, await archiveRes.text())
+                return res.status(502).json({ error: "Could not archive ticket channel" })
+            }
+            return res.status(200).json({ received: true })
+        } catch (error) {
+            console.error("Could not archive ticket channel", error)
+            return res.status(502).json({ error: "Could not archive ticket channel" })
+        }
+    }
+
+    if (closeAction) {
+        const ticketId = closeAction[1]
+        const ticket = config.tickets[ticketId]
+        if (!ticket) return res.status(404).json({ error: "Ticket not found" })
+        if (ticket.resolved) return res.status(200).json({ received: true })
+
+        try {
+            const closeMessageRes = await fetch(`${process.env.BASE_URL}/api/v1/channels/${encodeURIComponent(ticket.channel)}/messages`, {
+                method: "POST",
+                headers: requestHeaders,
+                body: JSON.stringify({
+                    blocks: [
+                        {
+                            type: "text",
+                            content: `✅ Ticket closed${typeof content.membershipId === "string" ? ` by <@${content.membershipId}>` : ""}.`,
+                        },
+                        {
+                            type: "buttonrow",
+                            content: {
+                                buttons: [{
+                                    label: "📦 Archive channel",
+                                    type: "primary",
+                                    id: `supportticket.archive:${ticketId}`,
+                                    action: { type: "webhookaction" },
+                                }],
+                            },
+                        },
+                    ],
+                }),
+            })
+            if (!closeMessageRes.ok) {
+                console.error("Could not send ticket close message", closeMessageRes.status, await closeMessageRes.text())
+                return res.status(502).json({ error: "Could not send ticket close message" })
+            }
+
+            ticket.resolved = true
+            await saveConfig()
+            return res.status(200).json({ received: true })
+        } catch (error) {
+            console.error("Could not close ticket", error)
+            return res.status(502).json({ error: "Could not close ticket" })
+        }
+    }
+
+    const actionId = typeof content?.actionId === "string"
+        ? content.actionId.match(/^supportticket\.open:(.+)$/)
+        : null
+    const supportChannelId = actionId?.[1]
+    const membershipId = content?.membershipId
+    const title = content?.includeValues?.title
+    const description = content?.includeValues?.description
+    const catagoryName = content?.includeValues?.catagory
+
+    if (
+        !supportChannelId || !config.channels[supportChannelId] ||
+        typeof membershipId !== "string" ||
+        typeof title !== "string" || !title.trim() ||
+        typeof description !== "string" ||
+        typeof catagoryName !== "string"
+    ) {
         return res.status(400).json({ error: "Unexpected action" })
     }
 
-    const ticketSubmission = {
-        channelId: req.body?.channelId,
-        membershipId: content?.membershipId,
-        catagory: content?.includeValues?.catagory,
-        title: content?.includeValues?.title,
-        description: content?.includeValues?.description,
+    const supportChannel = config.channels[supportChannelId]
+    const category = supportChannel.catagories.find((item) => item.name === catagoryName)
+    if (!category) return res.status(400).json({ error: "Unknown support category" })
+
+    try {
+        const titleSlug = title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 55) || "ticket"
+        const subchannelRes = await fetch(`${process.env.BASE_URL}/api/v1/channels/${encodeURIComponent(supportChannelId)}/subchannels`, {
+            method: "POST",
+            headers: requestHeaders,
+            body: JSON.stringify({
+                name: `${titleSlug}-ticket-${Date.now().toString(36)}`,
+                visibility: "PRIVATE",
+            }),
+        })
+        if (!subchannelRes.ok) {
+            console.error("Could not create ticket channel", subchannelRes.status, await subchannelRes.text())
+            return res.status(502).json({ error: "Could not create ticket channel" })
+        }
+
+        const { channel: ticketChannel } = await subchannelRes.json() as { channel: { id: string } }
+        if (!ticketChannel?.id) return res.status(502).json({ error: "Invalid ticket channel response" })
+
+        const memberIds = [...new Set([membershipId, ...category.linkedUsers])]
+        for (const memberId of memberIds) {
+            const addMemberRes = await fetch(`${process.env.BASE_URL}/api/v1/channels/${encodeURIComponent(ticketChannel.id)}/members`, {
+                method: "POST",
+                headers: requestHeaders,
+                body: JSON.stringify({ memberId }),
+            })
+            if (!addMemberRes.ok) {
+                console.error("Could not add ticket channel member", memberId, addMemberRes.status, await addMemberRes.text())
+                return res.status(502).json({ error: "Could not add ticket channel members" })
+            }
+        }
+
+        const ticketId = randomUUID()
+        const messageRes = await fetch(`${process.env.BASE_URL}/api/v1/channels/${encodeURIComponent(ticketChannel.id)}/messages`, {
+            method: "POST",
+            headers: requestHeaders,
+            body: JSON.stringify({ blocks: [
+                { type: "text", content: `🎫 **Support Ticket**\n**Name:** ${title.trim()}\n**Category:** ${catagoryName}\n\n**Description**\n${description}` },
+                { type: "text", content: "**Support information**\n" + config.channels[supportChannelId].description },
+                { type: "separator" },
+                { type: "text", content: "If your question has been answered, you can close it below" },
+                {
+                    type: "buttonrow",
+                    content: {
+                        buttons: [
+                            {
+                                label: "✅ Close",
+                                type: "primary",
+                                id: `supportticket.close:${ticketId}`,
+                                action: {
+                                    type: "webhookaction",
+                                }
+                            }
+                        ]
+                    }
+                },
+                { type: "text", content: "Ticket opened by <@" + membershipId + ">" }
+            ] }),
+        })
+        if (!messageRes.ok) {
+            console.error("Could not send initial ticket channel message", messageRes.status, await messageRes.text())
+            return res.status(502).json({ error: "Could not send initial ticket channel message" })
+        }
+
+        config.tickets[ticketId] = {
+            createdBy: membershipId,
+            createdAt: new Date().toISOString(),
+            title: title.trim(),
+            description,
+            catagory: catagoryName,
+            assignedTo: category.linkedUsers.join(","),
+            channel: ticketChannel.id,
+            supportChannelId,
+            resolved: false,
+        }
+        await saveConfig()
+        return res.status(200).json({ received: true, ticketId, channelId: ticketChannel.id })
+    } catch (error) {
+        console.error("Open ticket webhook failed", error)
+        return res.status(502).json({ error: "Could not create ticket" })
     }
-    console.log("Open ticket submission", ticketSubmission)
-    return res.status(200).json({ received: true })
 })
 
 app.post("/webhook/mention-reply", async (req, res) => {
