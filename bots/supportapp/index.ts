@@ -562,7 +562,8 @@ app.post("/webhook/open-ticket", async (req, res) => {
                         ]
                     }
                 },
-                { type: "text", content: "Ticket opened by <@" + membershipId + ">" }
+                { type: "text", content: "Ticket opened by <@" + membershipId + ">" },
+                { type: "text", content: `Ticket assigned to ${category.linkedUsers.map((userId) => `<@${userId}>`).join(", ")}` }
             ] }),
         })
         if (!messageRes.ok) {
@@ -597,7 +598,21 @@ app.post("/webhook/mention-reply", async (req, res) => {
 
 app.post("/webhook/apphome-load", async (req, res) => {
     if (req.headers["x-clatter-webhook-secret"] !== process.env.WEBHOOK_SECRET) return res.status(401).send("Unauthorised")
-    console.log(req.body)
+    const content = req.body?.content
+    const membershipId = content && getMembershipId(content)
+    const yourTickets = Object.entries(config.tickets).filter(([, ticket]) =>
+        ticket.createdBy === membershipId && !ticket.resolved
+    )
+    const assignedTickets = membershipId
+        ? Object.entries(config.tickets).filter(([, ticket]) => {
+            if (ticket.resolved) return false
+            const supportChannel = config.channels[ticket.supportChannelId]
+            const category = supportChannel?.catagories.find(
+                (item) => item.name === ticket.catagory
+            )
+            return category?.linkedUsers.includes(membershipId) ?? false
+        })
+        : []
     res.status(200).json({recieved: true, blocks: [
         {
             type: "text",
@@ -614,20 +629,72 @@ app.post("/webhook/apphome-load", async (req, res) => {
                         type: "text",
                         content: "🎫 **Your Tickets**"
                     },
-                    {
-                        type: "text",
-                        content: "You don't have any open tickets yet"
-                    }
+                    ...(yourTickets.length > 0
+                        ? yourTickets.map(([, ticket]) => ({
+                            type: "container",
+                            content: {
+                                blocks: [
+                                    {
+                                        type: "text",
+                                        content: `🎫 **${ticket.title}** · ${ticket.catagory}\n${ticket.description}\nOpened by <@${ticket.createdBy}>`,
+                                    },
+                                    {
+                                        type: "buttonrow",
+                                        content: {
+                                            buttons: [
+                                                {
+                                                    label: "#️⃣ Open Ticket",
+                                                    action: {
+                                                        type: "navigatechannel",
+                                                        channelId: ticket.channel
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ],
+                            },
+                        }))
+                        : [{
+                            type: "text",
+                            content: "You don't have any open tickets yet",
+                        }])
                 ],
                 blocksRight: [
                     {
                         type: "text",
                         content: "➡️ **Assigned to you**"
                     },
-                    {
-                        type: "text",
-                        content: "You don't have any tickets assigned to you tickets yet"
-                    }
+                    ...(assignedTickets.length > 0
+                        ? assignedTickets.map(([, ticket]) => ({
+                            type: "container",
+                            content: {
+                                blocks: [
+                                    {
+                                        type: "text",
+                                        content: `🎫 **${ticket.title}** · ${ticket.catagory}\n${ticket.description}\nOpened by <@${ticket.createdBy}>`,
+                                    },
+                                    {
+                                        type: "buttonrow",
+                                        content: {
+                                            buttons: [
+                                                {
+                                                    label: "#️⃣ Open Ticket",
+                                                    action: {
+                                                        type: "navigatechannel",
+                                                        channelId: ticket.channel
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ],
+                            },
+                        }))
+                        : [{
+                            type: "text",
+                            content: "You don't have any tickets assigned to you yet",
+                        }])
                 ]
             }
         },

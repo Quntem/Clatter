@@ -28,11 +28,11 @@ export default function AppHomePage({
   }, [home.data])
 
   const memberNames = new Map(
-    (channel.data?.members ?? []).map((member) => [
-      member.membership.id,
-      member.membership.name,
-    ])
+    (workspace.data?.memberships ?? []).map((member) => [member.id, member.name])
   )
+  for (const member of channel.data?.members ?? []) {
+    memberNames.set(member.membership.id, member.membership.name)
+  }
 
   if (home.isLoading) {
     return (

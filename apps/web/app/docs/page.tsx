@@ -249,6 +249,14 @@ const endpoints: Endpoint[] = [
             "id": "approve",
             "action": { "type": "webhookaction" }
           },
+          {
+            "label": "Open channel",
+            "action": { "type": "navigatechannel", "channelId": "channel-id" }
+          },
+          {
+            "label": "View website",
+            "action": { "type": "openlink", "url": "https://example.com" }
+          },
           { "label": "Decline", "id": "decline" }
         ]
       }
@@ -383,9 +391,12 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
           message; their values are included in the button action webhook. A
           select block uses <code>content.actionId</code>. An input block uses
           <code>{` { "type": "input", "content": { "id": "name", "placeholder": "Your name" } }`}</code>
-          . Its value is submitted only when a button includes its ID. Other
-          block shapes are preserved in API responses for clients that
-          understand them.
+          . Its value is submitted only when a button includes its ID. Buttons
+          can also use <code>{` { "type": "navigatechannel", "channelId": "..." }`}</code>
+          to navigate to a channel in the current workspace, or
+          <code>{` { "type": "openlink", "url": "https://..." }`}</code>
+          to open an HTTP(S) URL in a new tab. Other block shapes are preserved
+          in API responses for clients that understand them.
         </p>
       </section>
 

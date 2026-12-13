@@ -27,6 +27,14 @@ import {
 import { CheckIcon, XIcon } from "lucide-react"
 import { Separator } from "@workspace/ui/components/separator"
 import { Field, FieldLabel } from "@workspace/ui/components/field"
+import { useParams, useRouter } from "next/navigation"
+
+type BlockAction = {
+  type?: string
+  includeValues?: string[]
+  channelId?: string
+  url?: string
+}
 
 type MessageBlock = {
   type: string
@@ -37,9 +45,9 @@ type MessageBlock = {
           label: string
           type?: string
           id?: string
-          action?: { type?: string; includeValues?: string[] }
+          action?: BlockAction
         }[]
-        action?: { type?: string; includeValues?: string[] }
+        action?: BlockAction
         options?: { label: string; value: string }[]
         onChange?: { type?: string }
         id?: string
@@ -47,6 +55,7 @@ type MessageBlock = {
         placeholder?: string
         expanded?: boolean
         buttonLabel?: string
+        label?: string
         title?: string
         description?: string
         submittable?: boolean
@@ -83,6 +92,8 @@ export function MessageBlocks({
   onAppHomeBlocks?: (blocks: MessageBlock[]) => void
 }) {
   const messageAction = trpc.channel.messageAction.useMutation()
+  const router = useRouter()
+  const params = useParams()
   const appHomeAction = trpc.channel.appHomeAction.useMutation({
     onSuccess: (result) => {
       if (result.blocks) onAppHomeBlocks?.(result.blocks as MessageBlock[])
@@ -128,7 +139,7 @@ export function MessageBlocks({
               className={`grid w-full min-w-0 gap-2 ${alignmentClass} ${edgePadding}`}
               style={{ gridTemplateColumns }}
             >
-              <div className="min-w-0">
+              <div className="min-w-0 flex flex-col gap-2">
                 <MessageBlocks
                   blocks={content.blocksLeft ?? []}
                   messageId={messageId}
@@ -140,7 +151,7 @@ export function MessageBlocks({
                   onAppHomeBlocks={onAppHomeBlocks}
                 />
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 flex flex-col gap-2">
                 <MessageBlocks
                   blocks={content.blocksRight ?? []}
                   messageId={messageId}
@@ -156,6 +167,29 @@ export function MessageBlocks({
           )
         }
 
+        if (block.type === "container") {
+          const content =
+            typeof block.content === "object" && block.content !== null
+              ? block.content
+              : {}
+          return (
+            <div key={index} className="min-w-0 rounded-md border p-3 flex flex-col gap-2">
+              <MessageBlocks
+                blocks={content.blocks ?? []}
+                messageId={messageId}
+                channelId={channelId}
+                mentions={mentions}
+                viewerId={viewerId}
+                memberNames={memberNames}
+                blockValues={blockValues}
+                onBlockValuesChange={setBlockValues}
+                appHome={appHome}
+                onAppHomeBlocks={onAppHomeBlocks}
+              />
+            </div>
+          )
+        }
+
         if (block.type === "text") {
           return (
             <div key={index} className="wrap-break-word">
@@ -166,6 +200,7 @@ export function MessageBlocks({
                 mentions={mentions}
                 viewerId={viewerId}
                 memberNames={memberNames}
+                renderAllMentions={appHome}
               />
             </div>
           )
@@ -190,21 +225,56 @@ export function MessageBlocks({
               className={`flex flex-row items-center gap-2 wrap-break-word ${edgePadding}`}
             >
               {buttons.map((button, buttonIndex) => {
-                const hasWebhookAction =
+                const hasWebhookAction = Boolean(
                   button.id && button.action?.type === "webhookaction"
+                )
+                const isNavigateChannel =
+                  button.action?.type === "navigatechannel" &&
+                  typeof button.action.channelId === "string"
+                const isOpenLink =
+                  button.action?.type === "openlink" &&
+                  typeof button.action.url === "string" &&
+                  ["http:", "https:"].includes(
+                    (() => {
+                      try {
+                        return new URL(button.action.url!).protocol
+                      } catch {
+                        return ""
+                      }
+                    })()
+                  )
+                const isSupportedAction =
+                  Boolean(hasWebhookAction || isNavigateChannel || isOpenLink)
                 return (
                   <Button
                     key={button.id ?? buttonIndex}
                     variant={button.type === "primary" ? "default" : "outline"}
                     size="sm"
                     disabled={
-                      !hasWebhookAction ||
-                      (appHome
+                      !isSupportedAction ||
+                      (hasWebhookAction && appHome
                         ? appHomeAction.isPending
-                        : messageAction.isPending)
+                        : hasWebhookAction && messageAction.isPending)
                     }
                     onClick={(event) => {
                       event.stopPropagation()
+                      if (isNavigateChannel) {
+                        const workspaceSlug = params.workspaceslug
+                        if (typeof workspaceSlug === "string") {
+                          router.push(
+                            `/client/${encodeURIComponent(workspaceSlug)}/channel/${encodeURIComponent(button.action!.channelId!)}`
+                          )
+                        }
+                        return
+                      }
+                      if (isOpenLink) {
+                        window.open(
+                          button.action!.url,
+                          "_blank",
+                          "noopener,noreferrer"
+                        )
+                        return
+                      }
                       if (!hasWebhookAction) return
                       const includeValues = Object.fromEntries(
                         (button.action?.includeValues ?? [])

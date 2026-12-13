@@ -13,15 +13,19 @@ export function MessageMarkdown({
   mentions,
   viewerId,
   memberNames,
+  renderAllMentions = false,
 }: {
   text: string
   mentions?: string[]
   viewerId?: string
   memberNames: Map<string, string>
+  renderAllMentions?: boolean
 }) {
   const source = endBlocks(
     text.replace(/<@([0-9a-fA-F-]{36})>/g, (token, id: string) =>
-      mentions?.includes(id) ? `[@](mention:${id})` : token
+      mentions?.includes(id) || renderAllMentions
+        ? `[@](mention:${id})`
+        : token
     )
   )
 
