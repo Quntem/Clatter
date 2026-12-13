@@ -92,6 +92,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select"
+import { Textarea } from "@workspace/ui/components/textarea"
 
 export default function ({
   params,
@@ -1753,10 +1754,13 @@ function MessageItem({
                 typeof block.content === "object" && block.content !== null
                   ? block.content
                   : {}
+
+              const BlockInput = content.expanded ? Textarea : Input
               return (
                 <div key={index} className="pt-2">
-                  <Input
+                  <BlockInput
                     id={content.id}
+                    className={content.expanded ? "min-h-[100px]" : undefined}
                     placeholder={content.placeholder}
                     value={blockValues[`${message.id}:${index}`] ?? ""}
                     onChange={(event) =>

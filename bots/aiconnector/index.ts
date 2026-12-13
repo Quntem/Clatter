@@ -158,13 +158,14 @@ app.post("/webhook/action", async (req, res) => {
                     blocks: [
                         {
                             type: "text",
-                            content: "Set Workspace custom Instructions. These apply to ll threads in the workspace."
+                            content: "Set Workspace custom Instructions. These apply to all threads in the workspace."
                         },
                         {
                             type: "input",
                             content: {
                                 placeholder: "Custom Instructions",
-                                id: "instructions"
+                                id: "instructions",
+                                expanded: true
                             }
                         },
                         {
@@ -202,7 +203,8 @@ app.post("/webhook/action", async (req, res) => {
                             type: "input",
                             content: {
                                 placeholder: "Custom Instructions",
-                                id: "instructions"
+                                id: "instructions",
+                                expanded: true
                             }
                         },
                         {
