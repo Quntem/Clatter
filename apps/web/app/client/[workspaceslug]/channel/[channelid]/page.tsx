@@ -1597,7 +1597,9 @@ function MessageItem({
             />
           </div>
         )}
-        <div className={`flex flex-col gap-2 ${isMobile ? "w-full min-w-0" : "min-w-100"}`}>
+        <div
+          className={`flex flex-col gap-2 ${isMobile ? "w-full min-w-0" : "min-w-100"}`}
+        >
           {message.content?.blocks && (
             <MessageBlocks
               blocks={message.content.blocks}

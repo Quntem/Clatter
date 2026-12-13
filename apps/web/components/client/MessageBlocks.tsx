@@ -88,7 +88,9 @@ export function MessageBlocks({
       if (result.blocks) onAppHomeBlocks?.(result.blocks as MessageBlock[])
     },
   })
-  const [localBlockValues, setLocalBlockValues] = useState<Record<string, string>>({})
+  const [localBlockValues, setLocalBlockValues] = useState<
+    Record<string, string>
+  >({})
   const blockValues = providedBlockValues ?? localBlockValues
   const setBlockValues = onBlockValuesChange ?? setLocalBlockValues
 
@@ -170,7 +172,11 @@ export function MessageBlocks({
         }
 
         if (block.type === "separator") {
-          return <div key={index} className={edgePadding}><Separator /></div>
+          return (
+            <div key={index} className={edgePadding}>
+              <Separator />
+            </div>
+          )
         }
 
         if (block.type === "buttonrow") {
@@ -191,36 +197,47 @@ export function MessageBlocks({
                     key={button.id ?? buttonIndex}
                     variant={button.type === "primary" ? "default" : "outline"}
                     size="sm"
-                    disabled={!hasWebhookAction || (appHome ? appHomeAction.isPending : messageAction.isPending)}
+                    disabled={
+                      !hasWebhookAction ||
+                      (appHome
+                        ? appHomeAction.isPending
+                        : messageAction.isPending)
+                    }
                     onClick={(event) => {
                       event.stopPropagation()
                       if (!hasWebhookAction) return
                       const includeValues = Object.fromEntries(
-                          (button.action?.includeValues ?? [])
-                            .filter((id): id is string => typeof id === "string")
-                            .flatMap((id) => {
-                              const valueBlockIndex = blocks.findIndex(
-                                (candidate) => {
-                                  if (
-                                    (candidate.type !== "select" &&
-                                      candidate.type !== "input") ||
-                                    typeof candidate.content !== "object" ||
-                                    candidate.content === null
-                                  ) return false
-                                  const valueContent = candidate.content
-                                  return (candidate.type === "select"
-                                    ? valueContent.actionId ?? valueContent.id
+                        (button.action?.includeValues ?? [])
+                          .filter((id): id is string => typeof id === "string")
+                          .flatMap((id) => {
+                            const valueBlockIndex = blocks.findIndex(
+                              (candidate) => {
+                                if (
+                                  (candidate.type !== "select" &&
+                                    candidate.type !== "input") ||
+                                  typeof candidate.content !== "object" ||
+                                  candidate.content === null
+                                )
+                                  return false
+                                const valueContent = candidate.content
+                                return (
+                                  (candidate.type === "select"
+                                    ? (valueContent.actionId ?? valueContent.id)
                                     : valueContent.id) === id
-                                }
-                              )
-                              if (valueBlockIndex < 0) return []
-                              const valueBlock = blocks[valueBlockIndex]
-                              const value = valueBlock.type === "input"
-                                ? (blockValues[`${messageId}:${valueBlockIndex}`] ?? "")
+                                )
+                              }
+                            )
+                            if (valueBlockIndex < 0) return []
+                            const valueBlock = blocks[valueBlockIndex]
+                            const value =
+                              valueBlock.type === "input"
+                                ? (blockValues[
+                                    `${messageId}:${valueBlockIndex}`
+                                  ] ?? "")
                                 : blockValues[`${messageId}:${valueBlockIndex}`]
-                              return value !== undefined ? [[id, value]] : []
-                            })
-                        )
+                            return value !== undefined ? [[id, value]] : []
+                          })
+                      )
                       if (appHome) {
                         appHomeAction.mutate({
                           channelId,
@@ -257,9 +274,14 @@ export function MessageBlocks({
             (option) => option.value === selectedValue
           )?.label
           return (
-            <div key={index} className={`flex w-full min-w-0 flex-row items-center gap-2 wrap-break-word ${edgePadding}`}>
+            <div
+              key={index}
+              className={`flex w-full min-w-0 flex-row items-center gap-2 wrap-break-word ${edgePadding}`}
+            >
               <Field className="min-w-0">
-                {block.content.label && <FieldLabel>{block.content.label}</FieldLabel>}
+                {block.content.label && (
+                  <FieldLabel>{block.content.label}</FieldLabel>
+                )}
                 <Select
                   value={selectedValue ?? null}
                   onValueChange={(value: string | null) => {
@@ -286,13 +308,21 @@ export function MessageBlocks({
                           value,
                         })
                       } else {
-                        messageAction.mutate({ channelId, messageId, blockIndex: index, value })
+                        messageAction.mutate({
+                          channelId,
+                          messageId,
+                          blockIndex: index,
+                          value,
+                        })
                       }
                     }
                   }}
                 >
                   <SelectTrigger className="w-full min-w-0">
-                    <SelectValue placeholder="Select an option" className="w-full">
+                    <SelectValue
+                      placeholder="Select an option"
+                      className="w-full"
+                    >
                       {selectedLabel ?? "Select an option"}
                     </SelectValue>
                   </SelectTrigger>
@@ -320,7 +350,9 @@ export function MessageBlocks({
           return (
             <div key={index} className={edgePadding}>
               <Field>
-                {block.content.label && <FieldLabel>{block.content.label}</FieldLabel>}
+                {block.content.label && (
+                  <FieldLabel>{block.content.label}</FieldLabel>
+                )}
                 <BlockInput
                   id={content.id}
                   className={content.expanded ? "min-h-[100px]" : undefined}
@@ -346,7 +378,7 @@ export function MessageBlocks({
                 blockIndex={index}
                 blocks={
                   typeof block.content === "object" && block.content !== null
-                    ? block.content.blocks ?? []
+                    ? (block.content.blocks ?? [])
                     : []
                 }
                 messageId={messageId}
@@ -408,7 +440,9 @@ function DialogBlock({
   return (
     <div className="">
       <Dialog>
-        <DialogTrigger render={<Button size="sm">{content.buttonLabel ?? "Open"}</Button>} />
+        <DialogTrigger
+          render={<Button size="sm">{content.buttonLabel ?? "Open"}</Button>}
+        />
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{content.title ?? "Details"}</DialogTitle>
@@ -433,14 +467,23 @@ function DialogBlock({
             </div>
           )}
           <DialogFooter>
-            <DialogClose render={<Button variant="outline"><XIcon />Cancel</Button>} />
+            <DialogClose
+              render={
+                <Button variant="outline">
+                  <XIcon />
+                  Cancel
+                </Button>
+              }
+            />
             {content.submittable && (
               <DialogClose
                 render={
                   <Button
                     disabled={
                       content.action?.type === "webhookaction" &&
-                      (appHome ? appHomeAction.isPending : messageAction.isPending)
+                      (appHome
+                        ? appHomeAction.isPending
+                        : messageAction.isPending)
                     }
                     onClick={(event) => {
                       event.stopPropagation()
@@ -451,11 +494,11 @@ function DialogBlock({
                         return
                       }
                       const includeValues = getIncludeValues(
-                          content.action.includeValues ?? [],
-                          blocks,
-                          messageId,
-                          blockValues
-                        )
+                        content.action.includeValues ?? [],
+                        blocks,
+                        messageId,
+                        blockValues
+                      )
                       if (appHome) {
                         appHomeAction.mutate({
                           channelId,
@@ -474,7 +517,8 @@ function DialogBlock({
                       }
                     }}
                   >
-                    <CheckIcon />Submit
+                    <CheckIcon />
+                    Submit
                   </Button>
                 }
               />
@@ -502,9 +546,11 @@ function getIncludeValues(
         ) {
           return false
         }
-        return (block.type === "select"
-          ? block.content.actionId ?? block.content.id
-          : block.content.id) === id
+        return (
+          (block.type === "select"
+            ? (block.content.actionId ?? block.content.id)
+            : block.content.id) === id
+        )
       })
       if (valueBlockIndex < 0) return []
       const valueBlock = blocks[valueBlockIndex]

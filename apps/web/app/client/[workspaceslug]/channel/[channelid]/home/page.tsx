@@ -21,7 +21,9 @@ export default function AppHomePage({
 
   useEffect(() => {
     if (home.data) {
-      setBlocks(home.data.blocks as Parameters<typeof MessageBlocks>[0]["blocks"])
+      setBlocks(
+        home.data.blocks as Parameters<typeof MessageBlocks>[0]["blocks"]
+      )
     }
   }, [home.data])
 
@@ -34,14 +36,21 @@ export default function AppHomePage({
 
   if (home.isLoading) {
     return (
-      <div className="flex h-full items-center justify-center" aria-label="Loading app home">
+      <div
+        className="flex h-full items-center justify-center"
+        aria-label="Loading app home"
+      >
         <div className="size-5 animate-spin rounded-full border-2 border-current border-r-transparent" />
       </div>
     )
   }
 
   if (home.isError) {
-    return <div className="p-4 text-sm text-destructive">Unable to load app home.</div>
+    return (
+      <div className="p-4 text-sm text-destructive">
+        Unable to load app home.
+      </div>
+    )
   }
 
   return (

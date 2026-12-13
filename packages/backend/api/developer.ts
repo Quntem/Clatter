@@ -136,8 +136,7 @@ export const developerRouter = t.router({
               icon: opts.input.icon,
               description: opts.input.description,
               configOptions: opts.input.configOptions as
-                | Prisma.InputJsonValue
-                | undefined,
+                Prisma.InputJsonValue | undefined,
             },
           })
 

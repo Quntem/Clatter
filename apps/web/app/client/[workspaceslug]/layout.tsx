@@ -738,26 +738,21 @@ export function WorkspaceSidebar({
               {workspace.data?.channels
                 ?.filter((channel) => channel.visibility == "APP")
                 .map((channel) => {
-                  const appHomeEnabled = (channel.members.filter(
-                    (item) => item.userId !== membership.data?.id
-                  )[0]?.membership.app?.configOptions ?? {}).appHome?.enabled
+                  const appHomeEnabled = (
+                    channel.members.filter(
+                      (item) => item.userId !== membership.data?.id
+                    )[0]?.membership.app?.configOptions ?? {}
+                  ).appHome?.enabled
                   const appPath = appHomeEnabled
                     ? `/client/${workspaceslug}/channel/${channel.id}/home`
                     : `/client/${workspaceslug}/channel/${channel.id}`
                   return (
                     <SidebarMenuButton
                       key={channel.id}
-                      onClick={() =>
-                        goTo(
-                          appPath,
-                          () => router.push(appPath)
-                        )
-                      }
-                      isActive={
-                        activePath.startsWith(
-                          `/client/${workspaceslug}/channel/${channel.id}`
-                        )
-                      }
+                      onClick={() => goTo(appPath, () => router.push(appPath))}
+                      isActive={activePath.startsWith(
+                        `/client/${workspaceslug}/channel/${channel.id}`
+                      )}
                     >
                       <LayoutGridIcon />
                       <span className="min-w-0 flex-1 truncate">

@@ -29,7 +29,13 @@ import {
   SidebarHeader,
   SidebarMenuButton,
 } from "@workspace/ui/components/sidebar"
-import { BotIcon, InfoIcon, PlusIcon, SettingsIcon, WebhookIcon } from "lucide-react"
+import {
+  BotIcon,
+  InfoIcon,
+  PlusIcon,
+  SettingsIcon,
+  WebhookIcon,
+} from "lucide-react"
 import { Usable, use, useState } from "react"
 import { useParams, usePathname, useRouter } from "next/navigation"
 import Link from "next/link"

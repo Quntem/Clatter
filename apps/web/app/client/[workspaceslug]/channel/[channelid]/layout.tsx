@@ -142,16 +142,26 @@ export default function ({
   const [replyType, setReplyType] = useState<ReplyType>("THREAD")
   const router = useRouter()
   const pathname = usePathname()
-  const appHomeEnabled = channel.data?.visibility === "APP" && Boolean(
-    (channel.data.members.filter((item) => item.userId !== membership.data?.id)[0]
-      ?.membership.app?.configOptions ?? {}).appHome?.enabled
-  )
+  const appHomeEnabled =
+    channel.data?.visibility === "APP" &&
+    Boolean(
+      (
+        channel.data.members.filter(
+          (item) => item.userId !== membership.data?.id
+        )[0]?.membership.app?.configOptions ?? {}
+      ).appHome?.enabled
+    )
   useEffect(() => {
     if (currentTab == "apphome") {
-      router.push("/client/" + workspaceslug + "/channel/" + channelid + "/home")
+      router.push(
+        "/client/" + workspaceslug + "/channel/" + channelid + "/home"
+      )
     } else if (currentTab == "chat") {
       router.push(
-        "/client/" + workspaceslug + "/channel/" + channelid +
+        "/client/" +
+          workspaceslug +
+          "/channel/" +
+          channelid +
           (appHomeEnabled ? "/chat" : "")
       )
     } else if (currentTab.startsWith("document_")) {
@@ -878,83 +888,93 @@ export default function ({
             </DialogContent>
           </Dialog>
           <div className="mx-2 mr-3 h-5 w-px bg-border" />
-          {((channel.data?.documents.length ?? 0) > 0) || (channel.data?.visibility == "APP" && (channel.data?.members.filter((item) => item.userId !== membership.data?.id)[0]?.membership.app?.configOptions ?? {}).appHome?.enabled) && (
-            <Tabs
-              className="h-12.5! self-stretch p-0"
-              value={currentTab}
-              onValueChange={setCurrentTab}
-            >
-              <TabsList variant="line" className="h-12.5! gap-2 p-0! pb-0!">
-                {appHomeEnabled && <TabsTrigger
-                  value="apphome"
-                  className="top-0 h-12.5 items-center after:bottom-0!"
+          {(channel.data?.documents.length ?? 0) > 0 ||
+            (channel.data?.visibility == "APP" &&
+              (
+                channel.data?.members.filter(
+                  (item) => item.userId !== membership.data?.id
+                )[0]?.membership.app?.configOptions ?? {}
+              ).appHome?.enabled && (
+                <Tabs
+                  className="h-12.5! self-stretch p-0"
+                  value={currentTab}
+                  onValueChange={setCurrentTab}
                 >
-                  <HomeIcon className="size-4" />
-                  Home
-                </TabsTrigger>}
-                <TabsTrigger
-                  value="chat"
-                  className="top-0 h-12.5 items-center after:bottom-0!"
-                >
-                  <MessageSquareIcon className="size-4" />
-                  Chat
-                </TabsTrigger>
-                {channel.data?.documents.map((doc) => {
-                  return (
+                  <TabsList variant="line" className="h-12.5! gap-2 p-0! pb-0!">
+                    {appHomeEnabled && (
+                      <TabsTrigger
+                        value="apphome"
+                        className="top-0 h-12.5 items-center after:bottom-0!"
+                      >
+                        <HomeIcon className="size-4" />
+                        Home
+                      </TabsTrigger>
+                    )}
                     <TabsTrigger
-                      value={"document_" + doc.id}
+                      value="chat"
                       className="top-0 h-12.5 items-center after:bottom-0!"
                     >
-                      <FileIcon className="size-4" />
-                      {doc.name}
+                      <MessageSquareIcon className="size-4" />
+                      Chat
                     </TabsTrigger>
-                  )
-                })}
-              </TabsList>
-            </Tabs>
-          )}
+                    {channel.data?.documents.map((doc) => {
+                      return (
+                        <TabsTrigger
+                          value={"document_" + doc.id}
+                          className="top-0 h-12.5 items-center after:bottom-0!"
+                        >
+                          <FileIcon className="size-4" />
+                          {doc.name}
+                        </TabsTrigger>
+                      )
+                    })}
+                  </TabsList>
+                </Tabs>
+              ))}
           {/* <p className="text-sm text-muted-foreground ml-2">Channel Description</p> */}
           <div className="flex-1" />
-          {channel.data?.visibility !== "APP" && <Button
-            variant={
-              connectionState == ConnectionState.Connected &&
-              lkroom.name == "clatter_meeting_channel_" + channel.data?.id
-                ? "destructive"
-                : "ghost"
-            }
-            size={
-              connectionState == ConnectionState.Connected &&
-              lkroom.name == "clatter_meeting_channel_" + channel.data?.id
-                ? "default"
-                : "icon"
-            }
-            onClick={() => {
-              if (
+          {channel.data?.visibility !== "APP" && (
+            <Button
+              variant={
                 connectionState == ConnectionState.Connected &&
                 lkroom.name == "clatter_meeting_channel_" + channel.data?.id
-              ) {
-                lkroom.disconnect()
-              } else if (workspace.data) {
-                if (connectionState == ConnectionState.Connected) {
-                  lkroom.disconnect()
-                }
-                joinMeeting.mutate({
-                  channelId: channelid,
-                  workspaceId: workspace.data.id,
-                })
+                  ? "destructive"
+                  : "ghost"
               }
-            }}
-          >
-            {connectionState == ConnectionState.Connected &&
-            lkroom.name == "clatter_meeting_channel_" + channel.data?.id ? (
-              <>
-                <PhoneOffIcon />
-                Leave
-              </>
-            ) : (
-              <PhoneIcon />
-            )}
-          </Button>}
+              size={
+                connectionState == ConnectionState.Connected &&
+                lkroom.name == "clatter_meeting_channel_" + channel.data?.id
+                  ? "default"
+                  : "icon"
+              }
+              onClick={() => {
+                if (
+                  connectionState == ConnectionState.Connected &&
+                  lkroom.name == "clatter_meeting_channel_" + channel.data?.id
+                ) {
+                  lkroom.disconnect()
+                } else if (workspace.data) {
+                  if (connectionState == ConnectionState.Connected) {
+                    lkroom.disconnect()
+                  }
+                  joinMeeting.mutate({
+                    channelId: channelid,
+                    workspaceId: workspace.data.id,
+                  })
+                }
+              }}
+            >
+              {connectionState == ConnectionState.Connected &&
+              lkroom.name == "clatter_meeting_channel_" + channel.data?.id ? (
+                <>
+                  <PhoneOffIcon />
+                  Leave
+                </>
+              ) : (
+                <PhoneIcon />
+              )}
+            </Button>
+          )}
           <Button
             variant={"ghost"}
             size="icon"

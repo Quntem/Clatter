@@ -251,7 +251,10 @@ export const channelsRouter = t.router({
         ({ membership }) => membership.app !== null
       )
       if (!channel || channel.visibility !== ChannelVisibility.APP || !member) {
-        throw new TRPCError({ code: "FORBIDDEN", message: "App home unavailable" })
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "App home unavailable",
+        })
       }
       const app = appMember?.membership.app
       const configOptions = app?.configOptions
@@ -265,7 +268,10 @@ export const channelsRouter = t.router({
         !("enabled" in configOptions.appHome) ||
         configOptions.appHome.enabled !== true
       ) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "App home is disabled" })
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "App home is disabled",
+        })
       }
 
       const webhook = app.webhooks.find(
@@ -354,8 +360,16 @@ export const channelsRouter = t.router({
       const app = channel?.members.find(
         ({ membership }) => membership.app !== null
       )?.membership.app
-      if (!channel || channel.visibility !== ChannelVisibility.APP || !member || !app) {
-        throw new TRPCError({ code: "FORBIDDEN", message: "App home unavailable" })
+      if (
+        !channel ||
+        channel.visibility !== ChannelVisibility.APP ||
+        !member ||
+        !app
+      ) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "App home unavailable",
+        })
       }
       const configOptions = app.configOptions
       if (
@@ -367,13 +381,19 @@ export const channelsRouter = t.router({
         !("enabled" in configOptions.appHome) ||
         configOptions.appHome.enabled !== true
       ) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "App home is disabled" })
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "App home is disabled",
+        })
       }
       if (
         (input.blockType === "select" && input.value === undefined) ||
         (input.blockType !== "select" && !input.actionId)
       ) {
-        throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid app home action" })
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Invalid app home action",
+        })
       }
 
       const content = {
@@ -415,7 +435,9 @@ export const channelsRouter = t.router({
         if (result.status === "rejected") {
           console.error("App home action webhook failed:", result.reason)
         } else if (!result.value.ok) {
-          console.error(`App home action webhook failed: HTTP ${result.value.status}`)
+          console.error(
+            `App home action webhook failed: HTTP ${result.value.status}`
+          )
         } else {
           try {
             const responseBody: unknown = await result.value.json()
@@ -631,7 +653,7 @@ export const channelsRouter = t.router({
               membership: {
                 include: {
                   user: true,
-                  app: true
+                  app: true,
                 },
               },
             },
@@ -1404,7 +1426,7 @@ export const channelsRouter = t.router({
             membershipId: string
             eventType: "action"
             includeValues: Record<string, string>
-        }
+          }
         | {
             blockType: "dialog"
             messageId: string

@@ -28,11 +28,16 @@ export default function DeveloperAppSettingsPage({
   const [appHomeEnabled, setAppHomeEnabled] = useState<boolean | null>(null)
   const [jsonEditorOpen, setJsonEditorOpen] = useState(false)
   const [jsonText, setJsonText] = useState<string | null>(null)
-  const [configDraft, setConfigDraft] =
-    useState<Record<string, unknown> | null>(null)
+  const [configDraft, setConfigDraft] = useState<Record<
+    string,
+    unknown
+  > | null>(null)
   const savedConfig = app.data?.configOptions
-  const configOptions: Record<string, unknown> = configDraft ??
-    (savedConfig && typeof savedConfig === "object" && !Array.isArray(savedConfig)
+  const configOptions: Record<string, unknown> =
+    configDraft ??
+    (savedConfig &&
+    typeof savedConfig === "object" &&
+    !Array.isArray(savedConfig)
       ? savedConfig
       : {})
   const savedAppHome = configOptions.appHome
@@ -52,7 +57,11 @@ export default function DeveloperAppSettingsPage({
   let parsedJson: Record<string, unknown> | null = null
   try {
     const parsed: unknown = JSON.parse(displayedJson)
-    if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
+    if (
+      parsed !== null &&
+      typeof parsed === "object" &&
+      !Array.isArray(parsed)
+    ) {
       parsedJson = parsed as Record<string, unknown>
     }
   } catch {
