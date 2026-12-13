@@ -175,7 +175,6 @@ model WorkspaceMembership {
 
   @@unique([userId, workspaceId])
   @@unique([appId, workspaceId])
-  @@index([workspaceId])
 }
 
 model ChannelMembership {
@@ -187,9 +186,6 @@ model ChannelMembership {
   lastReadAt DateTime?
   channel    Channel             @relation(fields: [channelId], references: [id], onDelete: Cascade)
   membership WorkspaceMembership @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-  @@index([channelId])
 }
 
 model ExternalChannelConnection {
