@@ -83,6 +83,10 @@ import { useIsMobile } from "@workspace/ui/hooks/use-mobile"
 import { Drawer, DrawerContent } from "@workspace/ui/components/drawer"
 import { WorkspaceSwitcherSidebar } from "@/components/client/WorkspaceSwitcher"
 import { useSidebar } from "@workspace/ui/components/sidebar"
+import {
+  MentionPreview,
+  NotificationCenter,
+} from "@/components/client/NotificationCenter"
 
 function UnreadBadge({ count }: { count?: number }) {
   const [shown, setShown] = useState(count ?? 0)
@@ -149,6 +153,7 @@ export function WorkspaceSidebar({
     workspaceId ? { workspaceId } : skipToken,
     { refetchInterval: 30000 }
   )
+  const [previews, setPreviews] = useState<Record<string, MentionPreview>>({})
   const [notifPermission, setNotifPermission] = useState<
     NotificationPermission | "unsupported"
   >("unsupported")
@@ -164,6 +169,10 @@ export function WorkspaceSidebar({
     {
       onData: (ev) => {
         utils.channel.unreadCounts.invalidate()
+        setPreviews((prev) => ({
+          ...prev,
+          [ev.channelId]: { sender: ev.sender, preview: ev.preview },
+        }))
         if (
           pathname === `/client/${workspaceslug}/channel/${ev.channelId}` &&
           !document.hidden
@@ -346,6 +355,17 @@ export function WorkspaceSidebar({
             </DropdownMenuContent>
           </DropdownMenu>
           <div className="flex-1" />
+          <NotificationCenter
+            channels={workspace.data?.channels ?? []}
+            selfId={membership.data?.id}
+            unread={unread.data}
+            previews={previews}
+            onOpen={(channelId) =>
+              goTo(`/client/${workspaceslug}/channel/${channelId}`, () =>
+                nav.toChannel(workspaceslug, channelId)
+              )
+            }
+          />
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
