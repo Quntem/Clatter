@@ -75,6 +75,7 @@ const RATE_LIMITS = {
   deleteMessage: 60,
   other: 120,
   manageSubchannels: 30,
+  manageMembers: 30,
 } as const
 type RateLimitKey = keyof typeof RATE_LIMITS
 
@@ -89,8 +90,12 @@ function endpointOf(method: string | undefined, parts: string[]): RateLimitKey {
     return "listMembers"
   }
   if (parts[0] === "channels") {
-    if (parts.length === 3 && parts[2] === "members" && method === "POST")
-      return "manageSubchannels"
+    if (parts.length === 3 && parts[2] === "members") {
+      if (method === "GET") return "listMembers"
+      if (method === "POST") return "manageMembers"
+    }
+    if (parts.length === 4 && parts[2] === "members" && method === "DELETE")
+      return "manageMembers"
     if (parts.length === 3 && parts[2] === "subchannels" && method === "POST")
       return "manageSubchannels"
     if (parts.length === 4 && parts[2] === "subchannels" && method === "PATCH")
@@ -304,7 +309,92 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     })
   }
 
+  // GET /api/v1/members/:membershipId/app-channel
+  // Returns the existing APP conversation between this app and a workspace member.
+  if (
+    req.method === "GET" &&
+    parts.length === 3 &&
+    parts[0] === "members" &&
+    parts[2] === "app-channel"
+  ) {
+    const member = await prisma.workspaceMembership.findFirst({
+      where: {
+        id: parts[1],
+        workspaceId: a.app.workspaceId,
+        deactivated: false,
+        appId: null,
+      },
+      select: { id: true },
+    })
+    if (!member) throw new HttpError(404, "Workspace member not found")
+
+    const channel = await prisma.channel.findFirst({
+      where: {
+        workspaceId: a.app.workspaceId,
+        visibility: ChannelVisibility.APP,
+        members: {
+          every: { userId: { in: [a.membership.id, member.id] } },
+          some: { userId: a.membership.id },
+        },
+        AND: [{ members: { some: { userId: member.id } } }],
+      },
+      select: { id: true },
+    })
+    if (!channel) throw new HttpError(404, "App conversation not found")
+    return send(res, 200, { channelId: channel.id })
+  }
+
   if (parts[0] === "channels") {
+    if (req.method === "GET" && parts.length === 3 && parts[2] === "members") {
+      const channel = await getChannel(a, parts[1]!)
+      const members = await prisma.channelMembership.findMany({
+        where: {
+          channelId: channel.id,
+          membership: { deactivated: false },
+        },
+        select: {
+          userId: true,
+          role: true,
+          membership: {
+            select: { userId: true, name: true, appId: true },
+          },
+        },
+        orderBy: { membership: { name: "asc" } },
+      })
+      return send(res, 200, {
+        members: members.map(({ userId, role, membership }) => ({
+          id: userId,
+          userId: membership.userId,
+          name: membership.name,
+          isApp: membership.appId !== null,
+          role,
+        })),
+      })
+    }
+
+    if (
+      req.method === "DELETE" &&
+      parts.length === 4 &&
+      parts[2] === "members"
+    ) {
+      const channel = await prisma.channel.findFirst({
+        where: { id: parts[1]!, workspaceId: a.app.workspaceId },
+        include: { members: true },
+      })
+      if (!channel) throw new HttpError(404, "Channel not found")
+      if (
+        !channel.members.some(
+          (m) => m.userId === a.membership.id && m.role === "ADMIN"
+        )
+      ) {
+        throw new HttpError(403, "Your app must be a channel admin")
+      }
+      const member = channel.members.find((m) => m.userId === parts[3])
+      if (!member) throw new HttpError(404, "Channel member not found")
+      await prisma.channelMembership.delete({ where: { id: member.id } })
+      return send(res, 200, { channelId: channel.id, memberId: member.userId })
+    }
+
     if (req.method === "POST" && parts.length === 3 && parts[2] === "members") {
       const channel = await prisma.channel.findFirst({
         where: { id: parts[1]!, workspaceId: a.app.workspaceId },

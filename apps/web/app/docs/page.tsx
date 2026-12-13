@@ -73,6 +73,14 @@ const endpoints: Endpoint[] = [
   },
   {
     method: "GET",
+    path: "/members/{membershipId}/app-channel",
+    summary:
+      "Returns the channel ID for the existing APP conversation between your app and a workspace member.",
+    limit: 120,
+    response: `{ "channelId": string }`,
+  },
+  {
+    method: "GET",
     path: "/channels",
     summary: "Lists all the channels your app can access.",
     limit: 120,
@@ -134,10 +142,34 @@ const endpoints: Endpoint[] = [
     response: `{ "channel": { "id": string, "name": string, "visibility": "PUBLIC" | "PRIVATE", "parentChannelId": string, "archived": boolean } }`,
   },
   {
+    method: "GET",
+    path: "/channels/{channelId}/members",
+    summary: "Lists the members of a channel your app can access.",
+    limit: 120,
+    response: `{
+  "members": [
+    {
+      "id": string,
+      "userId": string | null,
+      "name": string,
+      "isApp": boolean,
+      "role": "MEMBER" | "ADMIN"
+    }
+  ]
+}`,
+  },
+  {
     method: "POST",
     path: "/channels/{channelId}/members",
     summary: "Adds a workspace member to a channel your app administers.",
     request: `{ "memberId": "workspace-membership-id" }`,
+    limit: 30,
+    response: `{ "channelId": string, "memberId": string }`,
+  },
+  {
+    method: "DELETE",
+    path: "/channels/{channelId}/members/{memberId}",
+    summary: "Removes a member from a channel your app administers.",
     limit: 30,
     response: `{ "channelId": string, "memberId": string }`,
   },
