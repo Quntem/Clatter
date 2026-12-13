@@ -3,6 +3,11 @@ import { generateText } from "ai"
 import express from "express"
 import fsPromises from "node:fs/promises"
 
+if (!process.env.WEBHOOK_SECRET) {
+    console.log("Add WEBHOOK_SECRET in .env")
+    process.exit(0)
+}
+
 const app = express()
 
 const model = "gemma-4-26b-a4b-it"
