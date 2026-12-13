@@ -18,7 +18,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select"
-import { PlusIcon, Trash2Icon } from "lucide-react"
+import { PlusIcon, RefreshCwIcon, Trash2Icon } from "lucide-react"
+import { SecretCopyInput } from "@/components/client/SecretCopyInput"
 import { Usable, use, useState } from "react"
 
 type WebhookType =
@@ -49,6 +50,9 @@ export default function DeveloperAppWebhooksPage({
   const deleteWebhook = trpc.developer.app.webhooks.delete.useMutation({
     onSuccess: () => app.refetch(),
   })
+  const rotateSecret = trpc.developer.app.webhooks.rotateSecret.useMutation({
+    onSuccess: () => app.refetch(),
+  })
 
   if (app.isLoading) return null
   if (!app.data) return <p>App not found in this workspace.</p>
@@ -61,6 +65,34 @@ export default function DeveloperAppWebhooksPage({
       <p className="mt-2 text-muted-foreground">
         Webhook endpoints configured for {app.data.name}.
       </p>
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>Webhook Secret</CardTitle>
+          <CardDescription>
+            Sent in the <code>x-clatter-webhook-secret</code> header with each
+            webhook request. Rotate it if it may have been exposed.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <SecretCopyInput value={app.data.webhookSecret} />
+          <div>
+            <Button
+              variant="outline"
+              disabled={rotateSecret.isPending}
+              onClick={() =>
+                rotateSecret.mutate({ workspaceSlug: workspaceslug, appId })
+              }
+            >
+              <RefreshCwIcon /> Rotate Secret
+            </Button>
+          </div>
+          {rotateSecret.error && (
+            <p className="text-sm text-destructive">
+              {rotateSecret.error.message}
+            </p>
+          )}
+        </CardContent>
+      </Card>
       <Card className="mt-6">
         <CardHeader>
           <CardTitle>Configured Webhooks</CardTitle>

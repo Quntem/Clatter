@@ -124,7 +124,7 @@ export async function dispatchAppWebhooks({
           membership: {
             select: {
               appId: true,
-              app: { select: { webhooks: true } },
+              app: { select: { webhooks: true, webhookSecret: true } },
             },
           },
         },
@@ -186,7 +186,11 @@ export async function dispatchAppWebhooks({
       deliveries.push(
         fetch(webhook.url, {
           method: "POST",
-          headers: { "content-type": "application/json" },
+          headers: {
+            "content-type": "application/json",
+            "x-clatter-webhook-secret":
+              member.membership.app?.webhookSecret ?? "",
+          },
           body: JSON.stringify({
             eventType: webhook.type,
             content: message,
@@ -1139,7 +1143,10 @@ export const channelsRouter = t.router({
         select: {
           id: true,
           sentBy: {
-            select: { appId: true, app: { select: { webhooks: true } } },
+            select: {
+              appId: true,
+              app: { select: { webhooks: true, webhookSecret: true } },
+            },
           },
           content: true,
         },
@@ -1285,6 +1292,7 @@ export const channelsRouter = t.router({
       }
 
       if (!message.sentBy.appId || !message.sentBy.app) return { delivered: 0 }
+      const webhookSecret = message.sentBy.app.webhookSecret ?? ""
 
       const deliveries = message.sentBy.app.webhooks.flatMap((webhook) =>
         typeof webhook === "object" &&
@@ -1296,7 +1304,10 @@ export const channelsRouter = t.router({
           ? [
               fetch(webhook.url, {
                 method: "POST",
-                headers: { "content-type": "application/json" },
+                headers: {
+                  "content-type": "application/json",
+                  "x-clatter-webhook-secret": webhookSecret,
+                },
                 body: JSON.stringify({
                   eventType: "message.action",
                   channelId: channel.id,

@@ -362,8 +362,11 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
         <p>
           Configure app webhooks in the developer portal. Each webhook is a URL
           subscribed to one event type. Clatter sends an HTTP POST with a JSON
-          body and a <code>content-type: application/json</code> header. No
-          signature header is currently sent.
+          body, a <code>content-type: application/json</code> header, and your
+          app&apos;s webhook secret in the
+          <code> x-clatter-webhook-secret</code> header. You can view or rotate
+          this secret in the developer portal. Rotating it takes effect
+          immediately for all webhook events.
         </p>
         <ul className="list-disc pl-6">
           <li>

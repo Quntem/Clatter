@@ -54,6 +54,7 @@ requestHeaders.append("Content-Type", "application/json");
 requestHeaders.append("Authorization", `Bearer ${process.env.APP_ID}:${process.env.APP_SECRET}`);
 
 app.post("/webhook/direct", async (req, res) => {
+    if (req.headers["x-clatter-webhook-secret"] !== process.env.WEBHOOK_SECRET) return res.status(401).send("Unauthorised")
     console.log(req.body.content.content)
     const membershipId = getMembershipId(req.body.content)
     if (!membershipId || !config.users[membershipId]?.setupComplete) {
@@ -126,6 +127,7 @@ app.post("/webhook/direct", async (req, res) => {
 })
 
 app.post("/webhook/action", async (req, res) => {
+    if (req.headers["x-clatter-webhook-secret"] !== process.env.WEBHOOK_SECRET) return res.status(401).send("Unauthorised")
     console.log(req.body)
     if (req.body.content.actionId == "direct.setup.continue") {
         await fetch(process.env.BASE_URL + "/api/v1/channels/" + req.body.channelId + "/messages/" + req.body.content.messageId, {
@@ -308,6 +310,7 @@ app.post("/webhook/action", async (req, res) => {
 })
 
 app.post("/webhook/mention", async (req, res) => {
+    if (req.headers["x-clatter-webhook-secret"] !== process.env.WEBHOOK_SECRET) return res.status(401).send("Unauthorised")
     const membershipId = getMembershipId(req.body.content)
     if (!membershipId || !config.users[membershipId]?.setupComplete) {
         await fetch(process.env.BASE_URL + "/api/v1/channels/" + req.body.channelId + "/messages", {
@@ -392,6 +395,7 @@ app.post("/webhook/mention", async (req, res) => {
 })
 
 app.post("/webhook/mention-reply", async (req, res) => {
+    if (req.headers["x-clatter-webhook-secret"] !== process.env.WEBHOOK_SECRET) return res.status(401).send("Unauthorised")
     console.log(req.body)
     config.threads[req.body.content.inReplyToId].messages.push({
         role: "user",
