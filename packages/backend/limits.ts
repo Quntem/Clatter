@@ -7,7 +7,7 @@
 }
 export const LIMITS = {
   messageText: 10000,
-  messageBlocks: 20,
+  messageBlocks: 100,
   messageJson: 100000,
   channelName: 80,
   workspaceName: 100,

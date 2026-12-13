@@ -56,6 +56,7 @@ export const developerRouter = t.router({
           data: {
             name: opts.input.name,
             workspaceId: workspace.id,
+            configOptions: { appHome: { enabled: true } },
           },
         })
       }),
@@ -74,6 +75,7 @@ export const developerRouter = t.router({
             .optional(),
           icon: z.string().nullable().optional(),
           description: z.string().nullable().optional(),
+          configOptions: z.record(z.string(), z.unknown()).optional(),
         })
       )
       .mutation(async (opts) => {
@@ -133,6 +135,9 @@ export const developerRouter = t.router({
               name: opts.input.name ?? undefined,
               icon: opts.input.icon,
               description: opts.input.description,
+              configOptions: opts.input.configOptions as
+                | Prisma.InputJsonValue
+                | undefined,
             },
           })
 
@@ -262,6 +267,8 @@ export const developerRouter = t.router({
               "app.mention.reply",
               "app.directmessage",
               "app.message.reply",
+              "apphome.load",
+              "apphome.action",
               "message.action",
             ]),
             url: z.string().trim().url(),
@@ -358,6 +365,8 @@ export const developerRouter = t.router({
               "app.mention.reply",
               "app.directmessage",
               "app.message.reply",
+              "apphome.load",
+              "apphome.action",
               "message.action",
             ]),
           })

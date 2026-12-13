@@ -27,6 +27,8 @@ type WebhookType =
   | "app.mention.reply"
   | "app.directmessage"
   | "app.message.reply"
+  | "apphome.load"
+  | "apphome.action"
   | "message.action"
 
 export default function DeveloperAppWebhooksPage({
@@ -166,6 +168,8 @@ export default function DeveloperAppWebhooksPage({
                   Direct message
                 </SelectItem>
                 <SelectItem value="app.message.reply">Message reply</SelectItem>
+                <SelectItem value="apphome.load">App home loaded</SelectItem>
+                <SelectItem value="apphome.action">App home action</SelectItem>
                 <SelectItem value="message.action">
                   Message button action
                 </SelectItem>

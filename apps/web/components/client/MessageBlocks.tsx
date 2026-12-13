@@ -54,6 +54,8 @@ type MessageBlock = {
         blocksLeft?: MessageBlock[]
         blocksRight?: MessageBlock[]
         align?: "start" | "center" | "end"
+        expandSide?: "left" | "right"
+        expandColumns?: 3 | 4
       }
 }
 
@@ -66,6 +68,8 @@ export function MessageBlocks({
   memberNames,
   blockValues: providedBlockValues,
   onBlockValuesChange,
+  appHome = false,
+  onAppHomeBlocks,
 }: {
   blocks: MessageBlock[]
   messageId: string
@@ -75,8 +79,15 @@ export function MessageBlocks({
   memberNames: Map<string, string>
   blockValues?: Record<string, string>
   onBlockValuesChange?: Dispatch<SetStateAction<Record<string, string>>>
+  appHome?: boolean
+  onAppHomeBlocks?: (blocks: MessageBlock[]) => void
 }) {
   const messageAction = trpc.channel.messageAction.useMutation()
+  const appHomeAction = trpc.channel.appHomeAction.useMutation({
+    onSuccess: (result) => {
+      if (result.blocks) onAppHomeBlocks?.(result.blocks as MessageBlock[])
+    },
+  })
   const [localBlockValues, setLocalBlockValues] = useState<Record<string, string>>({})
   const blockValues = providedBlockValues ?? localBlockValues
   const setBlockValues = onBlockValuesChange ?? setLocalBlockValues
@@ -102,10 +113,18 @@ export function MessageBlocks({
               : content.align === "end"
                 ? "items-end"
                 : "items-start"
+          const expandedTracks = (content.expandColumns ?? 3) - 1
+          const gridTemplateColumns =
+            content.expandSide === "left"
+              ? `${expandedTracks}fr 1fr`
+              : content.expandSide === "right"
+                ? `1fr ${expandedTracks}fr`
+                : "1fr 1fr"
           return (
             <div
               key={index}
-              className={`grid w-full min-w-0 grid-cols-2 gap-2 ${alignmentClass} ${edgePadding}`}
+              className={`grid w-full min-w-0 gap-2 ${alignmentClass} ${edgePadding}`}
+              style={{ gridTemplateColumns }}
             >
               <div className="min-w-0">
                 <MessageBlocks
@@ -115,6 +134,8 @@ export function MessageBlocks({
                   mentions={mentions}
                   viewerId={viewerId}
                   memberNames={memberNames}
+                  appHome={appHome}
+                  onAppHomeBlocks={onAppHomeBlocks}
                 />
               </div>
               <div className="min-w-0">
@@ -125,6 +146,8 @@ export function MessageBlocks({
                   mentions={mentions}
                   viewerId={viewerId}
                   memberNames={memberNames}
+                  appHome={appHome}
+                  onAppHomeBlocks={onAppHomeBlocks}
                 />
               </div>
             </div>
@@ -168,16 +191,11 @@ export function MessageBlocks({
                     key={button.id ?? buttonIndex}
                     variant={button.type === "primary" ? "default" : "outline"}
                     size="sm"
-                    disabled={!hasWebhookAction || messageAction.isPending}
+                    disabled={!hasWebhookAction || (appHome ? appHomeAction.isPending : messageAction.isPending)}
                     onClick={(event) => {
                       event.stopPropagation()
                       if (!hasWebhookAction) return
-                      messageAction.mutate({
-                        channelId,
-                        messageId,
-                        blockIndex: index,
-                        actionId: button.id!,
-                        includeValues: Object.fromEntries(
+                      const includeValues = Object.fromEntries(
                           (button.action?.includeValues ?? [])
                             .filter((id): id is string => typeof id === "string")
                             .flatMap((id) => {
@@ -202,8 +220,23 @@ export function MessageBlocks({
                                 : blockValues[`${messageId}:${valueBlockIndex}`]
                               return value !== undefined ? [[id, value]] : []
                             })
-                        ),
-                      })
+                        )
+                      if (appHome) {
+                        appHomeAction.mutate({
+                          channelId,
+                          blockType: "buttonrow",
+                          actionId: button.id!,
+                          includeValues,
+                        })
+                      } else {
+                        messageAction.mutate({
+                          channelId,
+                          messageId,
+                          blockIndex: index,
+                          actionId: button.id!,
+                          includeValues,
+                        })
+                      }
                     }}
                   >
                     {button.label}
@@ -243,7 +276,18 @@ export function MessageBlocks({
                       (block.content.onChange?.type === "webhookaction" ||
                         block.content.onChange?.type === "webhookation")
                     ) {
-                      messageAction.mutate({ channelId, messageId, blockIndex: index, value })
+                      if (appHome) {
+                        const actionId =
+                          block.content.actionId ?? block.content.id
+                        appHomeAction.mutate({
+                          channelId,
+                          blockType: "select",
+                          ...(actionId ? { actionId } : {}),
+                          value,
+                        })
+                      } else {
+                        messageAction.mutate({ channelId, messageId, blockIndex: index, value })
+                      }
                     }
                   }}
                 >
@@ -310,6 +354,8 @@ export function MessageBlocks({
                 mentions={mentions}
                 viewerId={viewerId}
                 memberNames={memberNames}
+                appHome={appHome}
+                onAppHomeBlocks={onAppHomeBlocks}
               />
             </div>
           )
@@ -333,6 +379,8 @@ function DialogBlock({
   mentions,
   viewerId,
   memberNames,
+  appHome,
+  onAppHomeBlocks,
 }: {
   block: MessageBlock
   blockIndex: number
@@ -342,8 +390,15 @@ function DialogBlock({
   mentions?: string[]
   viewerId?: string
   memberNames: Map<string, string>
+  appHome: boolean
+  onAppHomeBlocks?: (blocks: MessageBlock[]) => void
 }) {
   const messageAction = trpc.channel.messageAction.useMutation()
+  const appHomeAction = trpc.channel.appHomeAction.useMutation({
+    onSuccess: (result) => {
+      if (result.blocks) onAppHomeBlocks?.(result.blocks as MessageBlock[])
+    },
+  })
   const [blockValues, setBlockValues] = useState<Record<string, string>>({})
   const content =
     typeof block.content === "object" && block.content !== null
@@ -372,6 +427,8 @@ function DialogBlock({
                 memberNames={memberNames}
                 blockValues={blockValues}
                 onBlockValuesChange={setBlockValues}
+                appHome={appHome}
+                onAppHomeBlocks={onAppHomeBlocks}
               />
             </div>
           )}
@@ -383,7 +440,7 @@ function DialogBlock({
                   <Button
                     disabled={
                       content.action?.type === "webhookaction" &&
-                      messageAction.isPending
+                      (appHome ? appHomeAction.isPending : messageAction.isPending)
                     }
                     onClick={(event) => {
                       event.stopPropagation()
@@ -393,18 +450,28 @@ function DialogBlock({
                       ) {
                         return
                       }
-                      messageAction.mutate({
-                        channelId,
-                        messageId,
-                        blockIndex,
-                        actionId: content.id,
-                        includeValues: getIncludeValues(
+                      const includeValues = getIncludeValues(
                           content.action.includeValues ?? [],
                           blocks,
                           messageId,
                           blockValues
-                        ),
-                      })
+                        )
+                      if (appHome) {
+                        appHomeAction.mutate({
+                          channelId,
+                          blockType: "dialog",
+                          actionId: content.id,
+                          includeValues,
+                        })
+                      } else {
+                        messageAction.mutate({
+                          channelId,
+                          messageId,
+                          blockIndex,
+                          actionId: content.id,
+                          includeValues,
+                        })
+                      }
                     }}
                   >
                     <CheckIcon />Submit

@@ -125,6 +125,7 @@ model App {
   webhooks    Json[]                
   public      Boolean               @default(false)
   webhookSecret String?              @default(uuid())
+  configOptions Json?               @default("{}")
 }
 
 model WorkspaceGroup {
