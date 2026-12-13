@@ -29,7 +29,7 @@ import {
   SidebarHeader,
   SidebarMenuButton,
 } from "@workspace/ui/components/sidebar"
-import { BotIcon, InfoIcon, PlusIcon, WebhookIcon } from "lucide-react"
+import { BotIcon, InfoIcon, PlusIcon, SettingsIcon, WebhookIcon } from "lucide-react"
 import { Usable, use, useState } from "react"
 import { useParams, usePathname, useRouter } from "next/navigation"
 import Link from "next/link"
@@ -138,6 +138,24 @@ function DeveloperWorkspaceLayout({
               >
                 <WebhookIcon />
                 Webhooks
+              </SidebarMenuButton>
+              <SidebarMenuButton
+                isActive={
+                  pathname === `/developer/${workspaceslug}/${appId}/settings`
+                }
+                disabled={!selectedApp}
+                render={
+                  <Link
+                    href={
+                      selectedApp
+                        ? `/developer/${workspaceslug}/${selectedApp.id}/settings`
+                        : "#"
+                    }
+                  />
+                }
+              >
+                <SettingsIcon />
+                Settings
               </SidebarMenuButton>
             </SidebarGroupContent>
           </SidebarGroup>

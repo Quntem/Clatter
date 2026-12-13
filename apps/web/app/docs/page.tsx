@@ -47,11 +47,37 @@ const endpoints: Endpoint[] = [
   "members": [
     {
       "id": string,
+      "userId": string | null,
       "name": string,
-      "isApp": boolean
+      "isApp": boolean,
+      "role": "MEMBER" | "MANAGER" | "OWNER"
     }
   ]
 }`,
+  },
+  {
+    method: "GET",
+    path: "/members/{membershipId}",
+    summary:
+      "Returns an active workspace member by their workspace membership ID.",
+    limit: 120,
+    response: `{
+  "member": {
+    "id": string,
+    "userId": string,
+    "name": string,
+    "isApp": boolean,
+    "role": "MEMBER" | "MANAGER" | "OWNER"
+  }
+}`,
+  },
+  {
+    method: "GET",
+    path: "/members/{membershipId}/app-channel",
+    summary:
+      "Returns the channel ID for the existing APP conversation between your app and a workspace member.",
+    limit: 120,
+    response: `{ "channelId": string }`,
   },
   {
     method: "GET",
@@ -116,10 +142,34 @@ const endpoints: Endpoint[] = [
     response: `{ "channel": { "id": string, "name": string, "visibility": "PUBLIC" | "PRIVATE", "parentChannelId": string, "archived": boolean } }`,
   },
   {
+    method: "GET",
+    path: "/channels/{channelId}/members",
+    summary: "Lists the members of a channel your app can access.",
+    limit: 120,
+    response: `{
+  "members": [
+    {
+      "id": string,
+      "userId": string | null,
+      "name": string,
+      "isApp": boolean,
+      "role": "MEMBER" | "ADMIN"
+    }
+  ]
+}`,
+  },
+  {
     method: "POST",
     path: "/channels/{channelId}/members",
     summary: "Adds a workspace member to a channel your app administers.",
     request: `{ "memberId": "workspace-membership-id" }`,
+    limit: 30,
+    response: `{ "channelId": string, "memberId": string }`,
+  },
+  {
+    method: "DELETE",
+    path: "/channels/{channelId}/members/{memberId}",
+    summary: "Removes a member from a channel your app administers.",
     limit: 30,
     response: `{ "channelId": string, "memberId": string }`,
   },
@@ -311,10 +361,10 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
           Messages can be sent with <code>text</code>, <code>blocks</code>, or
           both. When <code>blocks</code> is present it is stored as provided;
           blocks are not validated against a fixed schema. The client currently
-          renders <code>text</code> blocks and <code>buttonrow</code> blocks.
-          The message <code>text</code> field in API responses is formed by
-          joining the string content of its text blocks with newlines, so it is
-          empty when there are no text blocks.
+          renders <code>text</code>, <code>buttonrow</code>, <code>select</code>
+          , and <code>input</code> blocks. The message <code>text</code> field
+          in API responses is formed by joining the string content of its text
+          blocks with newlines, so it is empty when there are no text blocks.
         </p>
         <p>
           A message may contain up to 20 blocks and up to 100 KB of serialized
@@ -327,7 +377,13 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
           array. Buttons can have a <code>label</code>, optional <code>id</code>
           , and optional <code>type</code> such as <code>primary</code>. To make
           a button send a webhook when clicked, set its action to
-          <code>{` { "type": "webhookaction" }`}</code> and give it an ID. Other
+          <code>{` { "type": "webhookaction", "includeValues": ["selectid"] }`}</code>
+          and give it an ID. The optional <code>includeValues</code> list names
+          select <code>actionId</code>s or input <code>id</code>s in the same
+          message; their values are included in the button action webhook. A
+          select block uses <code>content.actionId</code>. An input block uses
+          <code>{` { "type": "input", "content": { "id": "name", "placeholder": "Your name" } }`}</code>
+          . Its value is submitted only when a button includes its ID. Other
           block shapes are preserved in API responses for clients that
           understand them.
         </p>
@@ -338,8 +394,11 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
         <p>
           Configure app webhooks in the developer portal. Each webhook is a URL
           subscribed to one event type. Clatter sends an HTTP POST with a JSON
-          body and a <code>content-type: application/json</code> header. No
-          signature header is currently sent.
+          body, a <code>content-type: application/json</code> header, and your
+          app&apos;s webhook secret in the
+          <code> x-clatter-webhook-secret</code> header. You can view or rotate
+          this secret in the developer portal. Rotating it takes effect
+          immediately for all webhook events.
         </p>
         <ul className="list-disc pl-6">
           <li>
@@ -359,8 +418,9 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
             by your app.
           </li>
           <li>
-            <code>message.action</code>: someone clicks a button configured with
-            a <code>webhookaction</code> action on a message your app sent.
+            <code>message.action</code>: someone clicks a button or changes a
+            select configured with a <code>webhookaction</code> on a message
+            your app sent.
           </li>
         </ul>
         <p>Message event payload:</p>
@@ -377,7 +437,7 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
     "updatedAt": string
   }
 }`}</Code>
-        <p>Button action event payload:</p>
+        <p>Message action event payloads:</p>
         <Code>{`{
   "eventType": "message.action",
   "channelId": string,
@@ -386,7 +446,21 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
     "messageId": string,
     "actionId": string,
     "membershipId": string,
-    "eventType": "action"
+    "eventType": "action",
+    "includeValues": { "selectid": "selectvalue", "name": "Ada" }
+  }
+}
+
+{
+  "eventType": "message.action",
+  "channelId": string,
+  "content": {
+    "blockType": "select",
+    "messageId": string,
+    "actionId": string,
+    "value": string,
+    "membershipId": string,
+    "eventType": "onChange"
   }
 }`}</Code>
         <p>

@@ -12,6 +12,7 @@ import {
   PopoverTrigger,
 } from "@workspace/ui/components/popover"
 import { Separator } from "@workspace/ui/components/separator"
+import { useIsMobile } from "@workspace/ui/hooks/use-mobile"
 import {
   EmojiPicker,
   EmojiPickerContent,
@@ -80,7 +81,7 @@ import {
   topReactions,
 } from "@/lib/reactionUsage"
 import { Channel } from "@workspace/backend/generated/prisma/client"
-import { MessageMarkdown } from "@/components/client/MessageMarkdown"
+import { MessageBlocks } from "@/components/client/MessageBlocks"
 import posthog from "posthog-js"
 import { capture } from "@/components/client/posthog"
 
@@ -90,6 +91,7 @@ export default function ({
   params: Promise<{ workspaceslug: string; channelid: string }>
 }) {
   const { workspaceslug, channelid } = use(params)
+  const isMobile = useIsMobile()
   const workspace = useWorkspace(workspaceslug)
   const membership = useMembership(workspace.data?.id)
   const channel = useChannel(channelid)
@@ -809,6 +811,7 @@ export default function ({
             return (
               <MessageItem
                 channel={channel.data}
+                isMobile={isMobile}
                 key={item.id}
                 message={item}
                 workspaceslug={workspaceslug}
@@ -1243,6 +1246,7 @@ export default function ({
               {threadRootMessage && (
                 <MessageItem
                   channel={channel.data!}
+                  isMobile={isMobile}
                   key={threadRootMessage.id}
                   message={threadRootMessage}
                   workspaceslug={workspaceslug}
@@ -1292,6 +1296,7 @@ export default function ({
                 {threadReplyMessages.map((message, index) => (
                   <MessageItem
                     channel={channel.data!}
+                    isMobile={isMobile}
                     key={message.id}
                     message={message}
                     workspaceslug={workspaceslug}
@@ -1398,8 +1403,18 @@ type MessageView = {
               label: string
               type?: string
               id?: string
-              action?: { type?: string }
+              action?: { type?: string; includeValues?: string[] }
             }[]
+            options?: {
+              label: string
+              value: string
+            }[]
+            onChange?: {
+              type?: string
+            }
+            id?: string
+            actionId?: string
+            placeholder?: string
           }
     }[]
     mentions?: string[]
@@ -1466,6 +1481,7 @@ function JoinChanelRow({
 
 function MessageItem({
   channel,
+  isMobile,
   compact = false,
   message,
   workspaceslug,
@@ -1486,6 +1502,7 @@ function MessageItem({
   isInReplyPanel = false,
 }: {
   channel: Channel
+  isMobile: boolean
   compact?: boolean
   message: MessageView
   workspaceslug: string
@@ -1505,7 +1522,6 @@ function MessageItem({
   onReact?: (emoji: string) => void
   isInReplyPanel?: boolean
 }) {
-  const messageAction = trpc.channel.messageAction.useMutation()
   const reactionEntries = Object.entries(message.reactions ?? {}).filter(
     ([, users]) => users.length > 0
   )
@@ -1541,7 +1557,7 @@ function MessageItem({
         onReply={onReply}
       />
       {compact ? (
-        <div className="mt-0.5 w-10 shrink-0 text-center text-[10px] leading-5 text-muted-foreground opacity-0 group-hover:opacity-100">
+        <div className="mt-0.5 w-10 shrink-0 text-center text-[10px] leading-5 whitespace-nowrap text-muted-foreground opacity-0 group-hover:opacity-100">
           <MessageTime date={message.createdAt} clock />
         </div>
       ) : (
@@ -1555,7 +1571,7 @@ function MessageItem({
           )}
         </div>
       )}
-      <div className="flex flex-col">
+      <div className={`flex flex-col ${isMobile ? "min-w-0 flex-1" : ""}`}>
         {message.inReplyToId != null && !isInReplyPanel && (
           <ReplyPreview reply={message.inReplyTo} memberNames={memberNames} />
         )}
@@ -1581,61 +1597,17 @@ function MessageItem({
             />
           </div>
         )}
-        <div>
-          {message?.content?.blocks?.map((block, index) => {
-            if (block.type == "text") {
-              return (
-                <div key={index} className="wrap-break-word">
-                  <MessageMarkdown
-                    text={trimBlankLines(
-                      typeof block.content === "string" ? block.content : ""
-                    )}
-                    mentions={message.content?.mentions}
-                    viewerId={viewerId}
-                    memberNames={memberNames}
-                  />
-                </div>
-              )
-            } else if (block.type == "buttonrow") {
-              const buttons =
-                typeof block.content === "object" && block.content !== null
-                  ? (block.content.buttons ?? [])
-                  : []
-              return (
-                <div
-                  key={index}
-                  className="flex flex-row items-center gap-2 pt-2 wrap-break-word"
-                >
-                  {buttons.map((button, buttonIndex) => {
-                    const hasWebhookAction =
-                      button.id && button.action?.type === "webhookaction"
-                    return (
-                      <Button
-                        key={button.id ?? buttonIndex}
-                        variant={
-                          button.type == "primary" ? "default" : "outline"
-                        }
-                        size="sm"
-                        disabled={!hasWebhookAction || messageAction.isPending}
-                        onClick={(event) => {
-                          event.stopPropagation()
-                          if (!hasWebhookAction) return
-                          messageAction.mutate({
-                            channelId: channel.id,
-                            messageId: message.id,
-                            blockIndex: index,
-                            actionId: button.id!,
-                          })
-                        }}
-                      >
-                        {button.label}
-                      </Button>
-                    )
-                  })}
-                </div>
-              )
-            }
-          })}
+        <div className={`flex flex-col gap-2 ${isMobile ? "w-full min-w-0" : "min-w-100"}`}>
+          {message.content?.blocks && (
+            <MessageBlocks
+              blocks={message.content.blocks}
+              messageId={message.id}
+              channelId={channel.id}
+              mentions={message.content.mentions}
+              viewerId={viewerId}
+              memberNames={memberNames}
+            />
+          )}
         </div>
         {(reactionEntries.length > 0 ||
           (!hideViewReplies &&

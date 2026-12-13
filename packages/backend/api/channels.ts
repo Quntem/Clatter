@@ -124,7 +124,7 @@ export async function dispatchAppWebhooks({
           membership: {
             select: {
               appId: true,
-              app: { select: { webhooks: true } },
+              app: { select: { webhooks: true, webhookSecret: true } },
             },
           },
         },
@@ -186,7 +186,11 @@ export async function dispatchAppWebhooks({
       deliveries.push(
         fetch(webhook.url, {
           method: "POST",
-          headers: { "content-type": "application/json" },
+          headers: {
+            "content-type": "application/json",
+            "x-clatter-webhook-secret":
+              member.membership.app?.webhookSecret ?? "",
+          },
           body: JSON.stringify({
             eventType: webhook.type,
             content: message,
@@ -210,6 +214,231 @@ export async function dispatchAppWebhooks({
 }
 
 export const channelsRouter = t.router({
+  appHomeLoad: authProcedure
+    .input(z.object({ channelId: z.string() }))
+    .query(async ({ ctx, input }) => {
+      const channel = await prisma.channel.findUnique({
+        where: { id: input.channelId },
+        select: {
+          id: true,
+          visibility: true,
+          members: {
+            select: {
+              userId: true,
+              membership: {
+                select: {
+                  id: true,
+                  userId: true,
+                  deactivated: true,
+                  app: {
+                    select: {
+                      configOptions: true,
+                      webhooks: true,
+                      webhookSecret: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      })
+      const member = channel?.members.find(
+        ({ membership }) =>
+          membership.userId === ctx.user.id && !membership.deactivated
+      )
+      const appMember = channel?.members.find(
+        ({ membership }) => membership.app !== null
+      )
+      if (!channel || channel.visibility !== ChannelVisibility.APP || !member) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "App home unavailable" })
+      }
+      const app = appMember?.membership.app
+      const configOptions = app?.configOptions
+      if (
+        !app ||
+        typeof configOptions !== "object" ||
+        configOptions === null ||
+        !("appHome" in configOptions) ||
+        typeof configOptions.appHome !== "object" ||
+        configOptions.appHome === null ||
+        !("enabled" in configOptions.appHome) ||
+        configOptions.appHome.enabled !== true
+      ) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "App home is disabled" })
+      }
+
+      const webhook = app.webhooks.find(
+        (item) =>
+          typeof item === "object" &&
+          item !== null &&
+          "type" in item &&
+          item.type === "apphome.load" &&
+          "url" in item &&
+          typeof item.url === "string"
+      )
+      if (!webhook || typeof webhook.url !== "string") return { blocks: [] }
+
+      const response = await fetch(webhook.url, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-clatter-webhook-secret": app.webhookSecret ?? "",
+        },
+        body: JSON.stringify({
+          eventType: "apphome.load",
+          content: { membershipId: member.membership.id },
+        }),
+      })
+      if (!response.ok) {
+        throw new TRPCError({
+          code: "BAD_GATEWAY",
+          message: `App home webhook returned HTTP ${response.status}`,
+        })
+      }
+      const result: unknown = await response.json()
+      if (
+        typeof result !== "object" ||
+        result === null ||
+        !("blocks" in result) ||
+        !Array.isArray(result.blocks)
+      ) {
+        throw new TRPCError({
+          code: "BAD_GATEWAY",
+          message: "App home webhook must return a blocks array",
+        })
+      }
+      return { blocks: result.blocks }
+    }),
+
+  appHomeAction: authProcedure
+    .input(
+      z.object({
+        channelId: z.string(),
+        blockType: z.enum(["buttonrow", "dialog", "select"]),
+        actionId: z.string().optional(),
+        value: z.string().optional(),
+        includeValues: z.record(z.string(), z.string()).optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const channel = await prisma.channel.findUnique({
+        where: { id: input.channelId },
+        select: {
+          id: true,
+          visibility: true,
+          members: {
+            select: {
+              membership: {
+                select: {
+                  id: true,
+                  userId: true,
+                  deactivated: true,
+                  app: {
+                    select: {
+                      configOptions: true,
+                      webhooks: true,
+                      webhookSecret: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      })
+      const member = channel?.members.find(
+        ({ membership }) =>
+          membership.userId === ctx.user.id && !membership.deactivated
+      )?.membership
+      const app = channel?.members.find(
+        ({ membership }) => membership.app !== null
+      )?.membership.app
+      if (!channel || channel.visibility !== ChannelVisibility.APP || !member || !app) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "App home unavailable" })
+      }
+      const configOptions = app.configOptions
+      if (
+        typeof configOptions !== "object" ||
+        configOptions === null ||
+        !("appHome" in configOptions) ||
+        typeof configOptions.appHome !== "object" ||
+        configOptions.appHome === null ||
+        !("enabled" in configOptions.appHome) ||
+        configOptions.appHome.enabled !== true
+      ) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "App home is disabled" })
+      }
+      if (
+        (input.blockType === "select" && input.value === undefined) ||
+        (input.blockType !== "select" && !input.actionId)
+      ) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid app home action" })
+      }
+
+      const content = {
+        blockType: input.blockType,
+        ...(input.actionId ? { actionId: input.actionId } : {}),
+        ...(input.value !== undefined ? { value: input.value } : {}),
+        membershipId: member.id,
+        eventType: input.blockType === "select" ? "onChange" : "action",
+        ...(input.blockType !== "select"
+          ? { includeValues: input.includeValues ?? {} }
+          : {}),
+      }
+      const deliveries = app.webhooks.flatMap((webhook) =>
+        typeof webhook === "object" &&
+        webhook !== null &&
+        "type" in webhook &&
+        webhook.type === "apphome.action" &&
+        "url" in webhook &&
+        typeof webhook.url === "string"
+          ? [
+              fetch(webhook.url, {
+                method: "POST",
+                headers: {
+                  "content-type": "application/json",
+                  "x-clatter-webhook-secret": app.webhookSecret ?? "",
+                },
+                body: JSON.stringify({
+                  eventType: "apphome.action",
+                  channelId: channel.id,
+                  content,
+                }),
+              }),
+            ]
+          : []
+      )
+      const results = await Promise.allSettled(deliveries)
+      let returnedBlocks: unknown[] | undefined
+      for (const result of results) {
+        if (result.status === "rejected") {
+          console.error("App home action webhook failed:", result.reason)
+        } else if (!result.value.ok) {
+          console.error(`App home action webhook failed: HTTP ${result.value.status}`)
+        } else {
+          try {
+            const responseBody: unknown = await result.value.json()
+            if (
+              returnedBlocks === undefined &&
+              typeof responseBody === "object" &&
+              responseBody !== null &&
+              "blocks" in responseBody &&
+              Array.isArray(responseBody.blocks)
+            ) {
+              returnedBlocks = responseBody.blocks
+            }
+          } catch {
+            // Action webhooks can omit a response body when they do not update the home.
+          }
+        }
+      }
+      return {
+        delivered: deliveries.length,
+        ...(returnedBlocks !== undefined ? { blocks: returnedBlocks } : {}),
+      }
+    }),
+
   update: authProcedure
     .input(
       z
@@ -402,6 +631,7 @@ export const channelsRouter = t.router({
               membership: {
                 include: {
                   user: true,
+                  app: true
                 },
               },
             },
@@ -1107,7 +1337,9 @@ export const channelsRouter = t.router({
         channelId: z.string(),
         messageId: z.string(),
         blockIndex: z.number().int().nonnegative(),
-        actionId: z.string().min(1),
+        actionId: z.string().min(1).optional(),
+        value: z.string().optional(),
+        includeValues: z.record(z.string(), z.string()).optional(),
       })
     )
     .mutation(async ({ ctx, input }) => {
@@ -1137,7 +1369,10 @@ export const channelsRouter = t.router({
         select: {
           id: true,
           sentBy: {
-            select: { appId: true, app: { select: { webhooks: true } } },
+            select: {
+              appId: true,
+              app: { select: { webhooks: true, webhookSecret: true } },
+            },
           },
           content: true,
         },
@@ -1150,35 +1385,156 @@ export const channelsRouter = t.router({
       const block = blocks?.[input.blockIndex] as
         | {
             type?: unknown
-            content?: { buttons?: unknown[] }
+            content?: {
+              buttons?: unknown[]
+              options?: unknown[]
+              onChange?: { type?: unknown }
+              action?: { type?: unknown; includeValues?: unknown }
+              id?: unknown
+              actionId?: unknown
+              blocks?: unknown[]
+            }
           }
         | undefined
-      const button = block?.content?.buttons?.find((item) => {
-        if (typeof item !== "object" || item === null || !("id" in item)) {
-          return false
+      let webhookContent:
+        | {
+            blockType: "buttonrow"
+            messageId: string
+            actionId: string
+            membershipId: string
+            eventType: "action"
+            includeValues: Record<string, string>
         }
-        return item.id === input.actionId
-      }) as { action?: { type?: unknown } } | undefined
-      if (
-        block?.type !== "buttonrow" ||
-        !button ||
-        button.action?.type !== "webhookaction"
-      ) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: "Invalid message action",
-        })
+        | {
+            blockType: "dialog"
+            messageId: string
+            actionId: string
+            membershipId: string
+            eventType: "action"
+            includeValues: Record<string, string>
+          }
+        | {
+            blockType: "select"
+            messageId: string
+            actionId?: string
+            value: string
+            membershipId: string
+            eventType: "onChange"
+          }
+      if (block?.type === "select") {
+        const validValue =
+          input.value !== undefined &&
+          block.content?.options?.some(
+            (option) =>
+              typeof option === "object" &&
+              option !== null &&
+              "value" in option &&
+              option.value === input.value
+          )
+        if (
+          (block.content?.onChange?.type !== "webhookaction" &&
+            block.content?.onChange?.type !== "webhookation") ||
+          !validValue
+        ) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Invalid message action",
+          })
+        }
+        webhookContent = {
+          blockType: "select",
+          messageId: message.id,
+          ...(typeof (block.content?.actionId ?? block.content?.id) === "string"
+            ? { actionId: block.content.actionId ?? block.content.id }
+            : {}),
+          value: input.value!,
+          membershipId: clickedMembership.id,
+          eventType: "onChange",
+        }
+      } else {
+        const button = block?.content?.buttons?.find((item) => {
+          if (typeof item !== "object" || item === null || !("id" in item)) {
+            return false
+          }
+          return item.id === input.actionId
+        }) as
+          | {
+              action?: { type?: unknown; includeValues?: unknown }
+            }
+          | undefined
+        const isDialog = block?.type === "dialog"
+        const action = isDialog ? block.content?.action : button?.action
+        const actionId = isDialog ? block.content?.id : input.actionId
+        if (
+          (block?.type !== "buttonrow" && !isDialog) ||
+          (!isDialog && !button) ||
+          action?.type !== "webhookaction" ||
+          typeof actionId !== "string" ||
+          input.actionId !== actionId
+        ) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Invalid message action",
+          })
+        }
+        const requestedIds = Array.isArray(action?.includeValues)
+          ? action.includeValues.filter(
+              (id): id is string => typeof id === "string"
+            )
+          : []
+        const includeValues: Record<string, string> = {}
+        const valueBlocks = isDialog ? block?.content?.blocks : blocks
+        for (const id of requestedIds) {
+          const valueBlock = valueBlocks?.find((candidate) => {
+            if (typeof candidate !== "object" || candidate === null)
+              return false
+            const candidateBlock = candidate as {
+              type?: unknown
+              content?: {
+                id?: unknown
+                actionId?: unknown
+                options?: unknown[]
+              }
+            }
+            return (
+              (candidateBlock.type === "select" ||
+                candidateBlock.type === "input") &&
+              (candidateBlock.type === "select"
+                ? (candidateBlock.content?.actionId ??
+                  candidateBlock.content?.id)
+                : candidateBlock.content?.id) === id
+            )
+          }) as
+            { type?: unknown; content?: { options?: unknown[] } } | undefined
+          const value = input.includeValues?.[id]
+          if (
+            typeof value === "string" &&
+            (valueBlock?.type === "input" ||
+              (valueBlock?.type === "select" &&
+                valueBlock.content?.options?.some(
+                  (option) =>
+                    typeof option === "object" &&
+                    option !== null &&
+                    "value" in option &&
+                    option.value === value
+                )))
+          ) {
+            includeValues[id] = value
+          }
+        }
+        webhookContent = {
+          blockType: isDialog ? "dialog" : "buttonrow",
+          messageId: message.id,
+          actionId,
+          membershipId: clickedMembership.id,
+          eventType: "action",
+          includeValues,
+        }
       }
 
       if (!message.sentBy.appId || !message.sentBy.app) return { delivered: 0 }
+      const webhookSecret = message.sentBy.app.webhookSecret ?? ""
 
-      const webhookContent = {
-        blockType: "buttonrow",
-        messageId: message.id,
-        actionId: input.actionId,
-        membershipId: clickedMembership.id,
-        eventType: "action",
-      }
       const deliveries = message.sentBy.app.webhooks.flatMap((webhook) =>
         typeof webhook === "object" &&
         webhook !== null &&
@@ -1189,7 +1545,10 @@ export const channelsRouter = t.router({
           ? [
               fetch(webhook.url, {
                 method: "POST",
-                headers: { "content-type": "application/json" },
+                headers: {
+                  "content-type": "application/json",
+                  "x-clatter-webhook-secret": webhookSecret,
+                },
                 body: JSON.stringify({
                   eventType: "message.action",
                   channelId: channel.id,

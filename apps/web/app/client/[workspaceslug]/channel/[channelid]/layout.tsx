@@ -66,6 +66,7 @@ import {
   HandshakeIcon,
   Hash,
   HashIcon,
+  HomeIcon,
   InfoIcon,
   Layers3Icon,
   LayoutGridIcon,
@@ -106,7 +107,7 @@ import {
 } from "@livekit/components-react"
 import { ConnectionState, Track } from "livekit-client"
 import { useConnectionState } from "@livekit/components-react"
-import { useParams, useRouter } from "next/navigation"
+import { useParams, usePathname, useRouter } from "next/navigation"
 import { CreateChannelDialog } from "@/createChannelDialog"
 import {
   Empty,
@@ -140,9 +141,19 @@ export default function ({
   >("PUBLIC")
   const [replyType, setReplyType] = useState<ReplyType>("THREAD")
   const router = useRouter()
+  const pathname = usePathname()
+  const appHomeEnabled = channel.data?.visibility === "APP" && Boolean(
+    (channel.data.members.filter((item) => item.userId !== membership.data?.id)[0]
+      ?.membership.app?.configOptions ?? {}).appHome?.enabled
+  )
   useEffect(() => {
-    if (currentTab == "chat") {
-      router.push("/client/" + workspaceslug + "/channel/" + channelid)
+    if (currentTab == "apphome") {
+      router.push("/client/" + workspaceslug + "/channel/" + channelid + "/home")
+    } else if (currentTab == "chat") {
+      router.push(
+        "/client/" + workspaceslug + "/channel/" + channelid +
+          (appHomeEnabled ? "/chat" : "")
+      )
     } else if (currentTab.startsWith("document_")) {
       router.push(
         "/client/" +
@@ -154,6 +165,14 @@ export default function ({
       )
     }
   }, [currentTab])
+  useEffect(() => {
+    const channelPath = "/client/" + workspaceslug + "/channel/" + channelid
+    if (appHomeEnabled && pathname === channelPath) {
+      router.replace(channelPath + "/home")
+      return
+    }
+    setCurrentTab(pathname.endsWith("/home") ? "apphome" : "chat")
+  }, [pathname, appHomeEnabled, channelid, workspaceslug, router])
   const settled =
     !!channel.data &&
     !channel.isPlaceholderData &&
@@ -859,13 +878,20 @@ export default function ({
             </DialogContent>
           </Dialog>
           <div className="mx-2 mr-3 h-5 w-px bg-border" />
-          {(channel.data?.documents.length ?? 0) > 0 && (
+          {((channel.data?.documents.length ?? 0) > 0) || (channel.data?.visibility == "APP" && (channel.data?.members.filter((item) => item.userId !== membership.data?.id)[0]?.membership.app?.configOptions ?? {}).appHome?.enabled) && (
             <Tabs
               className="h-12.5! self-stretch p-0"
               value={currentTab}
               onValueChange={setCurrentTab}
             >
               <TabsList variant="line" className="h-12.5! gap-2 p-0! pb-0!">
+                {appHomeEnabled && <TabsTrigger
+                  value="apphome"
+                  className="top-0 h-12.5 items-center after:bottom-0!"
+                >
+                  <HomeIcon className="size-4" />
+                  Home
+                </TabsTrigger>}
                 <TabsTrigger
                   value="chat"
                   className="top-0 h-12.5 items-center after:bottom-0!"
@@ -889,7 +915,7 @@ export default function ({
           )}
           {/* <p className="text-sm text-muted-foreground ml-2">Channel Description</p> */}
           <div className="flex-1" />
-          <Button
+          {channel.data?.visibility !== "APP" && <Button
             variant={
               connectionState == ConnectionState.Connected &&
               lkroom.name == "clatter_meeting_channel_" + channel.data?.id
@@ -928,7 +954,7 @@ export default function ({
             ) : (
               <PhoneIcon />
             )}
-          </Button>
+          </Button>}
           <Button
             variant={"ghost"}
             size="icon"

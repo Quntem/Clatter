@@ -229,10 +229,20 @@ export const workspaceRouter = t.router({
           memberships: {
             include: {
               user: true,
-              app: true,
+              app: {
+                omit: {
+                  appSecret: true,
+                  webhookSecret: true,
+                },
+              },
             },
           },
-          createdApps: true,
+          createdApps: {
+            omit: {
+              appSecret: true,
+              webhookSecret: true,
+            },
+          },
           externalConnections: {
             include: {
               channel: {
