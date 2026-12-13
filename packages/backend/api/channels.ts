@@ -975,56 +975,26 @@ export const channelsRouter = t.router({
   unreadCounts: authProcedure
     .input(z.object({ workspaceId: z.string() }))
     .query(async (opts) => {
-      const membership = await prisma.workspaceMembership.findUnique({
-        where: {
-          userId_workspaceId: {
-            userId: opts.ctx.user.id,
-            workspaceId: opts.input.workspaceId,
-          },
-        },
-      })
-      if (!membership || membership.deactivated) {
-        return {} as Record<string, number>
-      }
-
-      const channelMemberships = await prisma.channelMembership.findMany({
-        where: {
-          userId: membership.id,
-        },
-        select: {
-          channelId: true,
-          lastReadAt: true,
-          channel: {
-            select: {
-              visibility: true,
-            },
-          },
-        },
-      })
-
-      const entries = await Promise.all(
-        channelMemberships.map(async (cm) => {
-          const count = await prisma.message.count({
-            where: {
-              channelId: cm.channelId,
-              sentById: {
-                not: membership.id,
-              },
-              ...(cm.lastReadAt ? { createdAt: { gt: cm.lastReadAt } } : {}),
-              ...(cm.channel.visibility === ChannelVisibility.DIRECT
-                ? {}
-                : {
-                    content: {
-                      path: ["mentions"],
-                      array_contains: [membership.id],
-                    },
-                  }),
-            },
-          })
-          return [cm.channelId, count] as const
-        })
-      )
-      return Object.fromEntries(entries.filter(([, count]) => count > 0))
+      const rows = await prisma.$queryRaw<{ channelId: string; count: number }[]>`
+        SELECT cm."channelId", COUNT(*)::int AS count
+        FROM "WorkspaceMembership" wm
+        JOIN "ChannelMembership" cm ON cm."userId" = wm.id
+        JOIN "Channel" c ON c.id = cm."channelId"
+        JOIN "Message" m ON m."channelId" = cm."channelId"
+        WHERE wm."userId" = ${opts.ctx.user.id}
+          AND wm."workspaceId" = ${opts.input.workspaceId}
+          AND wm.deactivated = false
+          AND m."sentById" <> wm.id
+          AND (cm."lastReadAt" IS NULL OR m."createdAt" > cm."lastReadAt")
+          AND (
+            c.visibility = 'DIRECT'
+            OR m.content->'mentions' @> jsonb_build_array(wm.id)
+          )
+        GROUP BY cm."channelId"
+      `
+      return Object.fromEntries(
+        rows.map((row) => [row.channelId, row.count])
+      ) as Record<string, number>
     }),
 
   listenMentions: authProcedure
