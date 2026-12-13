@@ -1163,14 +1163,24 @@ export const channelsRouter = t.router({
               buttons?: unknown[]
               options?: unknown[]
               onChange?: { type?: unknown }
+              action?: { type?: unknown; includeValues?: unknown }
               id?: unknown
               actionId?: unknown
+              blocks?: unknown[]
             }
           }
         | undefined
       let webhookContent:
         | {
             blockType: "buttonrow"
+            messageId: string
+            actionId: string
+            membershipId: string
+            eventType: "action"
+            includeValues: Record<string, string>
+        }
+        | {
+            blockType: "dialog"
             messageId: string
             actionId: string
             membershipId: string
@@ -1226,25 +1236,30 @@ export const channelsRouter = t.router({
               action?: { type?: unknown; includeValues?: unknown }
             }
           | undefined
+        const isDialog = block?.type === "dialog"
+        const action = isDialog ? block.content?.action : button?.action
+        const actionId = isDialog ? block.content?.id : input.actionId
         if (
-          block?.type !== "buttonrow" ||
-          !button ||
-          button.action?.type !== "webhookaction" ||
-          !input.actionId
+          (block?.type !== "buttonrow" && !isDialog) ||
+          (!isDialog && !button) ||
+          action?.type !== "webhookaction" ||
+          typeof actionId !== "string" ||
+          input.actionId !== actionId
         ) {
           throw new TRPCError({
             code: "BAD_REQUEST",
             message: "Invalid message action",
           })
         }
-        const requestedIds = Array.isArray(button.action?.includeValues)
-          ? button.action.includeValues.filter(
+        const requestedIds = Array.isArray(action?.includeValues)
+          ? action.includeValues.filter(
               (id): id is string => typeof id === "string"
             )
           : []
         const includeValues: Record<string, string> = {}
+        const valueBlocks = isDialog ? block?.content?.blocks : blocks
         for (const id of requestedIds) {
-          const valueBlock = blocks?.find((candidate) => {
+          const valueBlock = valueBlocks?.find((candidate) => {
             if (typeof candidate !== "object" || candidate === null)
               return false
             const candidateBlock = candidate as {
@@ -1282,9 +1297,9 @@ export const channelsRouter = t.router({
           }
         }
         webhookContent = {
-          blockType: "buttonrow",
+          blockType: isDialog ? "dialog" : "buttonrow",
           messageId: message.id,
-          actionId: input.actionId,
+          actionId,
           membershipId: clickedMembership.id,
           eventType: "action",
           includeValues,
