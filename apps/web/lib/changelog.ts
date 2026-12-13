@@ -22,6 +22,18 @@ const entries: ChangelogEntry[] = [
       { type: "added", text: "Document permission management" },
       { type: "added", text: "App actions" },
       { type: "changed", text: "Client optimizations" },
+      { type: "changed", text: "Threads now scroll to the newest reply" },
+      { type: "fixed", text: "Document security fixes" },
+      { type: "added", text: "Archiving channels" },
+      { type: "added", text: "Sub-channels" },
+      { type: "added", text: "AI Connector bot" },
+      {
+        type: "changed",
+        text: "Sidebar now truncates channel names which are too long",
+      },
+      { type: "changed", text: "Page title is now truncated when necessary" },
+      { type: "added", text: "Message blocks for bots" },
+      { type: "added", text: "Notification center" },
     ],
   },
   {
@@ -119,10 +131,6 @@ const entries: ChangelogEntry[] = [
       {
         type: "fixed",
         text: "Invalid reactions can no longer crash a channel",
-      },
-      {
-        type: "added",
-        text: "Sub-channels",
       },
       {
         type: "added",
