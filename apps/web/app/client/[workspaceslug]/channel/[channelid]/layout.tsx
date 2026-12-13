@@ -145,11 +145,12 @@ export default function ({
   const appHomeEnabled =
     channel.data?.visibility === "APP" &&
     Boolean(
-      (
-        channel.data.members.filter(
+      ((channel.data.members.filter(
           (item) => item.userId !== membership.data?.id
-        )[0]?.membership.app?.configOptions ?? {}
-      ).appHome?.enabled
+        )[0]?.membership as { app?: { configOptions?: unknown } } | undefined
+      )?.app?.configOptions as
+        | { appHome?: { enabled?: boolean } }
+        | undefined)?.appHome?.enabled
     )
   useEffect(() => {
     if (currentTab == "apphome") {
@@ -890,11 +891,13 @@ export default function ({
           <div className="mx-2 mr-3 h-5 w-px bg-border" />
           {(channel.data?.documents.length ?? 0) > 0 ||
             (channel.data?.visibility == "APP" &&
-              (
-                channel.data?.members.filter(
-                  (item) => item.userId !== membership.data?.id
-                )[0]?.membership.app?.configOptions ?? {}
-              ).appHome?.enabled && (
+              (((channel.data?.members.filter(
+                (item) => item.userId !== membership.data?.id
+              )[0]?.membership as
+                | { app?: { configOptions?: unknown } }
+                | undefined)?.app?.configOptions ?? {}) as {
+                appHome?: { enabled?: boolean }
+              }).appHome?.enabled && (
                 <Tabs
                   className="h-12.5! self-stretch p-0"
                   value={currentTab}

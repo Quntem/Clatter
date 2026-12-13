@@ -785,11 +785,16 @@ export function WorkspaceSidebar({
                     ) || a.id.localeCompare(b.id)
                 )
                 .map((channel) => {
-                  const appHomeEnabled = (
+                  const appConfig = (
                     channel.members.filter(
                       (item) => item.userId !== membership.data?.id
-                    )[0]?.membership.app?.configOptions ?? {}
-                  ).appHome?.enabled
+                    )[0]?.membership as
+                      | { app?: { configOptions?: unknown } }
+                      | undefined
+                  )?.app?.configOptions as
+                    | { appHome?: { enabled?: boolean } }
+                    | undefined
+                  const appHomeEnabled = appConfig?.appHome?.enabled
                   const appPath = appHomeEnabled
                     ? `/client/${workspaceslug}/channel/${channel.id}/home`
                     : `/client/${workspaceslug}/channel/${channel.id}`

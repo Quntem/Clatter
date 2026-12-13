@@ -299,6 +299,9 @@ export function MessageBlocks({
                             )
                             if (valueBlockIndex < 0) return []
                             const valueBlock = blocks[valueBlockIndex]
+                            if (!valueBlock) return []
+                            const valueContent = valueBlock.content
+                            if (typeof valueContent !== "object" || valueContent === null) return []
                             const value =
                               valueBlock.type === "input"
                                 ? (blockValues[
@@ -339,6 +342,10 @@ export function MessageBlocks({
             typeof block.content === "object" && block.content !== null
               ? (block.content.options ?? [])
               : []
+          const content =
+            typeof block.content === "object" && block.content !== null
+              ? block.content
+              : {}
           const selectedValue = blockValues[`${messageId}:${index}`]
           const selectedLabel = options.find(
             (option) => option.value === selectedValue
@@ -349,8 +356,8 @@ export function MessageBlocks({
               className={`flex w-full min-w-0 flex-row items-center gap-2 wrap-break-word ${edgePadding}`}
             >
               <Field className="min-w-0">
-                {block.content.label && (
-                  <FieldLabel>{block.content.label}</FieldLabel>
+                {content.label && (
+                  <FieldLabel>{content.label}</FieldLabel>
                 )}
                 <Select
                   value={selectedValue ?? null}
@@ -420,8 +427,8 @@ export function MessageBlocks({
           return (
             <div key={index} className={edgePadding}>
               <Field>
-                {block.content.label && (
-                  <FieldLabel>{block.content.label}</FieldLabel>
+                {content.label && (
+                  <FieldLabel>{content.label}</FieldLabel>
                 )}
                 <BlockInput
                   id={content.id}
@@ -624,6 +631,9 @@ function getIncludeValues(
       })
       if (valueBlockIndex < 0) return []
       const valueBlock = blocks[valueBlockIndex]
+      if (!valueBlock) return []
+      const valueContent = valueBlock.content
+      if (typeof valueContent !== "object" || valueContent === null) return []
       const value =
         valueBlock.type === "input"
           ? (blockValues[`${messageId}:${valueBlockIndex}`] ?? "")

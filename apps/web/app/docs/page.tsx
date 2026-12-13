@@ -358,7 +358,8 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
             <code>413</code> body too large (&gt;200KB)
           </li>
           <li>
-            <code>429</code> rate limit exceeded (&gt;120 requests)
+            <code>429</code> rate limit exceeded. Limits are per app and
+            endpoint, and are listed with each endpoint below.
           </li>
         </ul>
       </section>
@@ -401,6 +402,42 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
       </section>
 
       <section className="flex flex-col gap-4">
+        <h2 className="text-2xl font-semibold">App Home</h2>
+        <p>
+          Enable App Home in your app&apos;s developer portal settings, then
+          configure an <code>apphome.load</code> webhook. Clatter sends a POST
+          when a member opens the app home. Return a JSON object containing a
+          <code> blocks</code> array; those blocks are rendered as the home
+          screen. App home actions are sent to the configured
+          <code> apphome.action</code> webhook. Button and dialog actions
+          include <code>actionId</code> and <code>includeValues</code>; select
+          changes include <code>value</code>.
+        </p>
+        <Code>{`// apphome.load request
+{
+  "eventType": "apphome.load",
+  "content": { "membershipId": string }
+}
+
+// apphome.load response
+{ "blocks": unknown[] }
+
+// apphome.action request
+{
+  "eventType": "apphome.action",
+  "channelId": string,
+  "content": {
+    "blockType": "buttonrow" | "dialog" | "select",
+    "actionId": string, // omitted for select changes
+    "value": string, // present for select changes
+    "membershipId": string,
+    "eventType": "action" | "onChange",
+    "includeValues": { [id: string]: string } // omitted for select changes
+  }
+}`}</Code>
+      </section>
+
+      <section className="flex flex-col gap-4">
         <h2 className="text-2xl font-semibold">Webhooks</h2>
         <p>
           Configure app webhooks in the developer portal. Each webhook is a URL
@@ -432,6 +469,14 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
             <code>message.action</code>: someone clicks a button or changes a
             select configured with a <code>webhookaction</code> on a message
             your app sent.
+          </li>
+          <li>
+            <code>apphome.load</code>: a member opens your enabled App Home.
+            Return <code>{`{ "blocks": [...] }`}</code> to render it.
+          </li>
+          <li>
+            <code>apphome.action</code>: a member uses a button, dialog, or
+            select on your App Home.
           </li>
         </ul>
         <p>Message event payload:</p>
@@ -474,6 +519,10 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
     "eventType": "onChange"
   }
 }`}</Code>
+        <p>
+          App Home event payloads are described above. App Home must be enabled
+          in app settings for load requests and actions to be available.
+        </p>
         <p>
           Message event delivery failures (including non-2xx responses) are
           logged. Button actions are sent to all matching action webhooks, and

@@ -23,6 +23,7 @@ import { Input } from "@workspace/ui/components/input"
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -30,6 +31,7 @@ import {
   SidebarMenuButton,
 } from "@workspace/ui/components/sidebar"
 import {
+  BookIcon,
   BotIcon,
   InfoIcon,
   PlusIcon,
@@ -166,6 +168,17 @@ function DeveloperWorkspaceLayout({
             </SidebarGroupContent>
           </SidebarGroup>
         </SidebarContent>
+        <SidebarFooter>
+          <SidebarMenuButton
+            disabled={!selectedApp}
+            onClick={() => {
+              window.open("/docs", "_blank")
+            }}
+          >
+            <BookIcon />
+            Developer Docs
+          </SidebarMenuButton>
+        </SidebarFooter>
       </Sidebar>
       <CreateAppDialog
         workspaceslug={workspaceslug}

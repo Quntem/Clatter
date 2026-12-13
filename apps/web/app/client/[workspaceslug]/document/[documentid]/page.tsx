@@ -173,7 +173,7 @@ export default function ({
                 </Button>
               }
             />
-            <DropdownMenuContent>
+            <DropdownMenuContent className="w-auto">
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
                   <InfoIcon />

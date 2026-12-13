@@ -13,6 +13,7 @@ import {
   SettingsIcon,
   SidebarIcon,
   SunIcon,
+  TrashIcon,
   UserIcon,
   XIcon,
 } from "lucide-react"
@@ -114,6 +115,7 @@ export function ClientHeader() {
   )
   const isDevAccount = !!auth.authState?.data?.sessionId?.startsWith("dev:")
   const isMobile = useIsMobile()
+  const [logOutDialogOpen, setLogoutDialogOpen] = useState(false)
   const { setOpenMobile } = useSidebar()
   return (
     <header className="relative flex h-10 w-full flex-row items-center border-b bg-muted">
@@ -121,6 +123,33 @@ export function ClientHeader() {
             <p className="font-bold">Clatter</p> Web App
         </Button> */}
       <AboutClatterDialog open={aboutDialogOpen} setOpen={setAboutDialogOpen} />
+      <Dialog onOpenChange={setLogoutDialogOpen} open={logOutDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirm Logout</DialogTitle>
+            <DialogDescription>This will kog you out of all Quntem services on this device</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setLogoutDialogOpen(false)}>
+              <XIcon />Cancel
+            </Button>
+            <Button variant="destructive" onClick={() => {
+              if (isDevAccount) {
+                signOutDevAccount()
+                window.location.assign("/auth")
+                return
+              }
+              window.location.assign(
+                process.env.NEXT_PUBLIC_KEYSTONE_URL +
+                  "/auth/logout?redirectTo=" +
+                  encodeURIComponent(window.location.origin)
+              )
+            }}>
+              <LogOutIcon />Log Out
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {isMobile && (
         <Button
           variant={"ghost"}
@@ -432,29 +461,20 @@ export function ClientHeader() {
             {isDevAccount ? "Test Account" : "Quntem Account"})
           </TooltipContent>
         </Tooltip>
-        <DropdownMenuContent>
+        <DropdownMenuContent className="w-auto">
           {/* <DropdownMenuItem>
                     <SettingsIcon />
                     Settings
                 </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem>
-                    <UserIcon />
-                    User Settings
-                </DropdownMenuItem> */}
+                <DropdownMenuSeparator /> */}
+          <DropdownMenuItem onClick={() => window.open(process.env.NEXT_PUBLIC_KEYSTONE_FRONTEND_URL + "/account")}>
+              <SettingsIcon />
+              Account Settings
+          </DropdownMenuItem>
           <DropdownMenuItem
             variant="destructive"
             onClick={() => {
-              if (isDevAccount) {
-                signOutDevAccount()
-                window.location.assign("/auth")
-                return
-              }
-              window.location.assign(
-                process.env.NEXT_PUBLIC_KEYSTONE_URL +
-                  "/auth/logout?redirectTo=" +
-                  encodeURIComponent(window.location.origin)
-              )
+              setLogoutDialogOpen(true)
             }}
           >
             <LogOutIcon />

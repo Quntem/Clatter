@@ -38,16 +38,16 @@ export default function DeveloperAppSettingsPage({
     (savedConfig &&
     typeof savedConfig === "object" &&
     !Array.isArray(savedConfig)
-      ? savedConfig
+      ? (savedConfig as Record<string, unknown>)
       : {})
   const savedAppHome = configOptions.appHome
   const appHomeConfig: Record<string, unknown> =
     savedAppHome &&
     typeof savedAppHome === "object" &&
     !Array.isArray(savedAppHome)
-      ? savedAppHome
+      ? (savedAppHome as Record<string, unknown>)
       : {}
-  const currentAppHomeEnabled = appHomeConfig.enabled !== false
+  const currentAppHomeEnabled = appHomeConfig.enabled === true
   const displayedAppHomeEnabled = appHomeEnabled ?? currentAppHomeEnabled
   const effectiveConfig = {
     ...configOptions,
@@ -100,7 +100,7 @@ export default function DeveloperAppSettingsPage({
                   "enabled" in nextAppHome &&
                   typeof nextAppHome.enabled === "boolean"
                     ? nextAppHome.enabled
-                    : true
+                    : false
                 setConfigDraft(parsedJson)
                 setAppHomeEnabled(nextEnabled)
                 setJsonText(null)

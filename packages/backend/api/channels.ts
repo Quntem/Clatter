@@ -283,9 +283,14 @@ export const channelsRouter = t.router({
           "url" in item &&
           typeof item.url === "string"
       )
-      if (!webhook || typeof webhook.url !== "string") return { blocks: [] }
+      const webhookUrl =
+        webhook && typeof webhook === "object" && "url" in webhook &&
+        typeof webhook.url === "string"
+          ? webhook.url
+          : undefined
+      if (!webhookUrl) return { blocks: [] }
 
-      const response = await fetch(webhook.url, {
+      const response = await fetch(webhookUrl, {
         method: "POST",
         headers: {
           "content-type": "application/json",
@@ -1463,12 +1468,11 @@ export const channelsRouter = t.router({
             message: "Invalid message action",
           })
         }
+        const actionId = block.content?.actionId ?? block.content?.id
         webhookContent = {
           blockType: "select",
           messageId: message.id,
-          ...(typeof (block.content?.actionId ?? block.content?.id) === "string"
-            ? { actionId: block.content.actionId ?? block.content.id }
-            : {}),
+          ...(typeof actionId === "string" ? { actionId } : {}),
           value: input.value!,
           membershipId: clickedMembership.id,
           eventType: "onChange",

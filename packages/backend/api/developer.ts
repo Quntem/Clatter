@@ -56,7 +56,7 @@ export const developerRouter = t.router({
           data: {
             name: opts.input.name,
             workspaceId: workspace.id,
-            configOptions: { appHome: { enabled: true } },
+            configOptions: { appHome: { enabled: false } },
           },
         })
       }),

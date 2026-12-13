@@ -49,7 +49,7 @@ export default function ({
   const sections = useMemo(() => {
     const byName = (a: { name: string }, b: { name: string }) =>
       a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
-    const all = workspace.data?.memberships ?? []
+    const all = workspace.data?.memberships.filter(item => item.appId == undefined) ?? []
     const active = all.filter((m) => !m.deactivated)
 
     const online = active
