@@ -13,12 +13,12 @@
     "@babel/eslint-parser": "^8.1.5",
     "@babel/preset-typescript": "^8.1.5",
     "@eslint/js": "^10",
-    "@next/eslint-plugin-next": "^16.5.0",
+    "@next/eslint-plugin-next": "^16.5.1",
     "eslint": "^10",
-    "eslint-config-prettier": "^10.1.9",
+    "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-only-warn": "^1.2.1",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "eslint-plugin-turbo": "^2.11.13",
+    "eslint-plugin-turbo": "^2.11.14",
     "globals": "^17.15.0"
   }
 }
