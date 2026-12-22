@@ -1,4 +1,6 @@
 import { trpc } from "@/lib/trpc"
+import { useWorkspaceTheme, setWorkspaceTheme, WorkspaceTheme } from "@/lib/workspaceTheme"
+import { Workspace } from "@workspace/backend/generated/prisma/client"
 import { LIMITS } from "@workspace/backend/limits"
 import { Button } from "@workspace/ui/components/button"
 import {
@@ -7,10 +9,13 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  DialogDescription,
 } from "@workspace/ui/components/dialog"
 import { Field, FieldTitle } from "@workspace/ui/components/field"
 import { Input } from "@workspace/ui/components/input"
-import { PlusIcon, SaveIcon } from "lucide-react"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
+import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenuButton } from "@workspace/ui/components/sidebar"
+import { PaintbrushIcon, PlusIcon, SaveIcon, UserIcon, XIcon } from "lucide-react"
 import { useEffect, useState } from "react"
 
 export function UserSettingsDialog({
@@ -20,8 +25,107 @@ export function UserSettingsDialog({
 }: {
   open: boolean
   setOpen: (data: any) => void
-  workspace: { data: any; refetch: () => Promise<unknown> }
+  workspace: { data: Workspace; refetch: () => Promise<unknown> }
 }) {
+  const [selectedPage, setSelectedPage] = useState("personalization")
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent className="p-0 flex flex-row max-w-[75dvw] max-h-[75dvh] min-w-[75dvw] min-h-[75dvh] overflow-hidden">
+        <Sidebar collapsible="none" className="h-[75dvh] bg-sidebar w-[250px] border-r-1">
+          <SidebarHeader>
+            <SidebarMenuButton onClick={() => setOpen(false)}>
+              <XIcon /> Back to Clatter
+            </SidebarMenuButton>
+          </SidebarHeader>
+          <SidebarContent>
+            <SidebarGroup className="pt-0">
+              <SidebarGroupLabel>
+                Client
+              </SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenuButton isActive={selectedPage == "personalization"} onClick={() => setSelectedPage("personalization")}>
+                  <PaintbrushIcon /> Personalization
+                </SidebarMenuButton>
+              </SidebarGroupContent>
+            </SidebarGroup>
+            <SidebarGroup>
+              <SidebarGroupLabel>
+                Workspace ({workspace.data?.name})
+              </SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenuButton isActive={selectedPage == "profile"} onClick={() => setSelectedPage("profile")}>
+                  <UserIcon /> Profile
+                </SidebarMenuButton>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          </SidebarContent>
+        </Sidebar>
+        <div className="flex-1 flex flex-col py-4">
+          {selectedPage == "personalization" && <PersonalizationPage workspace={workspace} />}
+          {selectedPage == "profile" && <ProfilePage workspace={workspace} />}
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function PersonalizationPage({workspace}: {workspace: { data: Workspace; refetch: () => Promise<unknown> }}) {
+  const workspaceTheme = useWorkspaceTheme(workspace?.data?.slug)
+  return <>
+    <DialogHeader>
+      <DialogTitle>
+        Personalization
+      </DialogTitle>
+      <DialogDescription>
+        Make Clatter look how you want
+      </DialogDescription>
+    </DialogHeader>
+    <div className="flex-1 flex flex-col gap-4 pr-4 py-4">
+      <Field>
+        <FieldTitle>
+          Theme
+        </FieldTitle>
+        <Select
+          value={workspaceTheme}
+          onValueChange={(value) => {
+            setWorkspaceTheme(
+              workspace?.data?.slug,
+              value as WorkspaceTheme
+            )
+            window.location.reload()
+          }}
+        >
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              <SelectItem value="default">
+                Default
+              </SelectItem>
+              <SelectItem value="blue">
+                Blue
+              </SelectItem>
+              <SelectItem value="blossom">
+                Blossom
+              </SelectItem>
+              <SelectItem value="quntem">
+                Quntem
+              </SelectItem>
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+      </Field>
+    </div>
+    {/* <DialogFooter className="rounded-none! pr-8">
+      <Button>
+        <SaveIcon /> Save
+      </Button>
+    </DialogFooter> */}
+  </>
+}
+
+function ProfilePage({workspace}: {workspace: { data: Workspace; refetch: () => Promise<unknown> }}) {
   const membership = trpc.workspace.getMembership.useQuery({
     workspaceId: workspace?.data?.id,
   })
@@ -39,46 +143,45 @@ export function UserSettingsDialog({
       setPicture(membership.data.profilePicture || "")
     }
   }, [membership])
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>User Settings</DialogTitle>
-        </DialogHeader>
-        <Field>
-          <FieldTitle>Name</FieldTitle>
-          <Input
-            placeholder="Name"
-            value={name ?? ""}
-            onChange={(ev) => setName(ev.target.value)}
-            maxLength={LIMITS.displayName}
-          />
-        </Field>
-        <Field>
-          <FieldTitle>Picture</FieldTitle>
-          <Input
-            placeholder="Picture"
-            value={picture ?? ""}
-            onChange={(ev) => setPicture(ev.target.value)}
-            maxLength={LIMITS.url}
-          />
-        </Field>
-        <DialogFooter>
-          <Button
-            onClick={() => {
-              if (workspace.data)
-                updateMembership.mutate({
-                  workspaceId: workspace.data.id,
-                  profilePicture: picture ?? undefined,
-                  name: name ?? undefined,
-                })
-            }}
-          >
-            <SaveIcon />
-            Save
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
+  return <>
+    <DialogHeader>
+      <DialogTitle>User Settings</DialogTitle>
+      <DialogDescription>Choose how you appear in the current workspace ({workspace.data?.name})</DialogDescription>
+    </DialogHeader>
+    <div className="flex-1 flex flex-col gap-4 pr-4 py-4">
+      <Field>
+        <FieldTitle>Name</FieldTitle>
+        <Input
+          placeholder="Name"
+          value={name ?? ""}
+          onChange={(ev) => setName(ev.target.value)}
+          maxLength={LIMITS.displayName}
+        />
+      </Field>
+      <Field>
+        <FieldTitle>Picture</FieldTitle>
+        <Input
+          placeholder="Picture"
+          value={picture ?? ""}
+          onChange={(ev) => setPicture(ev.target.value)}
+          maxLength={LIMITS.url}
+        />
+      </Field>
+    </div>
+    <DialogFooter className="rounded-none! pr-8">
+      <Button
+        onClick={() => {
+          if (workspace.data)
+            updateMembership.mutate({
+              workspaceId: workspace.data.id,
+              profilePicture: picture ?? undefined,
+              name: name ?? undefined,
+            })
+        }}
+      >
+        <SaveIcon />
+        Save
+      </Button>
+    </DialogFooter>
+  </>
 }
