@@ -16,6 +16,7 @@ export const ee = new EventEmitter()
 
 export type ChannelEvent =
   | { type: "message"; channelId: string; message: Message }
+  | { type: "update"; channelId: string; message: Message }
   | {
       type: "delete"
       channelId: string
@@ -1716,6 +1717,35 @@ export const channelsRouter = t.router({
       })
 
       return deleted
+    }),
+
+  editMessage: authProcedure
+    .input(z.object({
+      channelId: z.string(),
+      messageId: z.string(),
+      content: z.record(z.string(), z.any()).refine(messageWithinLimits, "Message is too long"),
+    }))
+    .mutation(async (opts) => {
+      const message = await prisma.message.findUnique({
+        where: { id: opts.input.messageId },
+        include: { channel: { include: { members: true, workspace: { include: { memberships: true } } } } },
+      })
+      if (!message || message.channelId !== opts.input.channelId) {
+        throw new TRPCError({ message: "Message not found", code: "NOT_FOUND" })
+      }
+      const membership = message.channel.workspace.memberships.find(
+        (member) => member.userId === opts.ctx.user.id && !member.deactivated
+      )
+      if (!membership || message.sentById !== membership.id ||
+          !message.channel.members.some((member) => member.userId === membership.id)) {
+        throw new TRPCError({ message: "Unauthorized", code: "FORBIDDEN" })
+      }
+      const updated = await prisma.message.update({
+        where: { id: message.id },
+        data: { content: opts.input.content },
+      })
+      ee.emit("channel.event", { type: "update", channelId: message.channelId, message: updated } satisfies ChannelEvent)
+      return updated
     }),
 
   deleteMessage: authProcedure

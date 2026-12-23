@@ -375,7 +375,7 @@ export function ClientHeader() {
                         value={`${searchValue} person ${user.name}`}
                         onSelect={() => {
                           setCommandDialogOpen(false)
-                          router.push(`/client/${workspaceSlug}/directory`)
+                          router.push(`/client/${workspaceSlug}/directory/user/${user.id}`)
                         }}
                       >
                         <UserIcon />

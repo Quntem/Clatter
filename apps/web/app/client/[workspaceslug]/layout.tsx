@@ -48,6 +48,7 @@ import {
   PinOffIcon,
   LayoutGridIcon,
   CodeIcon,
+  PlusCircleIcon,
 } from "lucide-react"
 import { Fragment, use, useEffect, useRef, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
@@ -88,6 +89,7 @@ import {
   MentionPreview,
   NotificationCenter,
 } from "@/components/client/NotificationCenter"
+import { CreateDocumentDialog } from "@/createDocumentDialog"
 
 function UnreadBadge({ count }: { count?: number }) {
   const [shown, setShown] = useState(count ?? 0)
@@ -125,6 +127,7 @@ export function WorkspaceSidebar({
   const { workspaceslug } = use(params)
   const [userSettingsDialogOpen, setUserSettingsDialogOpen] = useState(false)
   const [createChannelDialogOpen, setCreateChannelDialogOpen] = useState(false)
+  const [createDocumentDialogOpen, setCreateDocumentDialogOpen] = useState(false)
   const [inviteUserDialogOpen, setInviteUserDialogOpen] = useState(false)
   const [pendingPath, setPendingPath] = useState<string | null>(null)
   useEffect(() => {
@@ -247,6 +250,11 @@ export function WorkspaceSidebar({
       <CreateChannelDialog
         open={createChannelDialogOpen}
         setOpen={setCreateChannelDialogOpen}
+        workspace={workspace}
+      />
+      <CreateDocumentDialog
+        open={createDocumentDialogOpen}
+        setOpen={setCreateDocumentDialogOpen}
         workspace={workspace}
       />
       <InviteUserDialog
@@ -380,7 +388,8 @@ export function WorkspaceSidebar({
             <DropdownMenuTrigger
               render={
                 <Button size={"icon"} variant={"ghost"}>
-                  <SquarePenIcon />
+                  {/* <SquarePenIcon /> */}
+                  <PlusCircleIcon />
                 </Button>
               }
             />
@@ -392,6 +401,11 @@ export function WorkspaceSidebar({
                 onClick={() => setCreateChannelDialogOpen(true)}
               >
                 <HashIcon /> Create Channel
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => setCreateDocumentDialogOpen(true)}
+              >
+                <FileIcon /> Create Document
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

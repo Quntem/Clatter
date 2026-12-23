@@ -32,6 +32,7 @@ import {
   ListChecks,
   ListOrdered,
   Minus,
+  PencilIcon,
   PlusIcon,
   Quote,
   ReplyIcon,
@@ -110,6 +111,7 @@ export default function ({
   const [olderExhausted, setOlderExhausted] = useState(false)
   const [loadingOlder, setLoadingOlder] = useState(false)
   const [inputContent, setInputContent] = useState("")
+  const [editingMessage, setEditingMessage] = useState<MessageView | null>(null)
   const channelMessages = channel.data?.messages
   const channelLoaded = !!channel.data
   useEffect(() => {
@@ -637,6 +639,14 @@ export default function ({
           )
         } else if (event.type === "reaction") {
           applyReactions(event.messageId, event.reactions)
+        } else if (event.type === "update") {
+          const updated = event.message as MessageView
+          utils.channel.get.setData({ id: channelid }, (old) => old && ({
+            ...old,
+            messages: old.messages.map((message) => message.id === updated.id ? { ...message, content: updated.content } : message),
+          }))
+          setLiveMessages((current) => current.map((message) => message.id === updated.id ? updated : message))
+          setOlderMessages((current) => current.map((message) => message.id === updated.id ? updated : message))
         } else if (event.type === "typing") {
           if (event.membershipId !== membership.data?.id)
             markTyping(event.membershipId)
@@ -693,6 +703,14 @@ export default function ({
     const text = encodeMentions(trimBlankLines(inputContent), pendingMentions)
     if (!text) return
     stickToBottom.current = true
+    if (editingMessage) {
+      editMessageMutation.mutate({
+        channelId: channelid,
+        messageId: editingMessage.id,
+        content: { blocks: [{ type: "text", content: text }] },
+      }, { onSuccess: () => { setInputContent(""); setEditingMessage(null) } })
+      return
+    }
     sendMessageMutation
       .mutateAsync({
         workspaceId,
@@ -717,6 +735,14 @@ export default function ({
           workspaceId: workspace.data?.id,
         })
       })
+  }
+  const editMessageMutation = trpc.channel.editMessage.useMutation()
+  const startEditing = (message: MessageView) => {
+    const text = message.content?.blocks?.map((block) => typeof block.content === "string" ? block.content : "").join("\n") ?? ""
+    setEditingMessage(message)
+    setReplyingTo(null)
+    setInputContent(text)
+    inputRef.current?.focus()
   }
   const submitThreadReply = () => {
     const workspaceId = workspace.data?.id
@@ -847,6 +873,7 @@ export default function ({
                   setReplyMessageId(item.id)
                   setRepliesOpen(true)
                 }}
+                onEdit={isMember && item.sentById === membership.data?.id ? () => startEditing(item) : undefined}
                 quickReactions={quickReactions}
                 onReact={
                   isMember ? (emoji) => react(item.id, emoji) : undefined
@@ -1133,14 +1160,17 @@ export default function ({
                       return
                     }
                   }
-                  if (ev.key == "Escape") setReplyingTo(null)
+                  if (ev.key == "Escape") {
+                    setReplyingTo(null)
+                    if (editingMessage) { setEditingMessage(null); setInputContent("") }
+                  }
                   if (!ev.shiftKey && ev.key == "Enter") {
                     ev.preventDefault()
                     submit()
                   }
                 }}
                 rows={1}
-                placeholder={`Message ${channelTitle}`}
+                placeholder={editingMessage ? "Edit message" : `Message ${channelTitle}`}
                 maxLength={LIMITS.messageText}
               />
               <InputGroupAddon className="flex flex-row" align={"block-end"}>
@@ -1167,7 +1197,7 @@ export default function ({
                 </Popover>
                 <div className="flex-1" />
                 <Button size="icon-sm" onClick={submit}>
-                  <Send />
+                  {editingMessage ? <PencilIcon /> : <Send />}
                 </Button>
               </InputGroupAddon>
             </InputGroup>
@@ -1494,6 +1524,7 @@ function MessageItem({
   onToggleSelect,
   onClearSelection,
   onDelete,
+  onEdit,
   onReply,
   onViewReplies,
   hideViewReplies = false,
@@ -1515,6 +1546,7 @@ function MessageItem({
   onToggleSelect?: () => void
   onClearSelection?: () => void
   onDelete?: () => void
+  onEdit?: () => void
   onReply?: () => void
   onViewReplies?: () => void
   hideViewReplies?: boolean
@@ -1554,6 +1586,7 @@ function MessageItem({
         onToggle={onToggleSelect}
         onClear={onClearSelection}
         onDelete={onDelete}
+        onEdit={onEdit}
         onReply={onReply}
       />
       {compact ? (
@@ -1699,6 +1732,7 @@ function MessageToolbar({
   onToggle,
   onClear,
   onDelete,
+  onEdit,
   onReply,
 }: {
   selected: boolean
@@ -1709,6 +1743,7 @@ function MessageToolbar({
   onClear?: () => void
   onDelete?: () => void
   onReply?: () => void
+  onEdit?: () => void
 }) {
   const [pickerOpen, setPickerOpen] = useState(false)
   return (
@@ -1757,6 +1792,16 @@ function MessageToolbar({
           </Popover>
           <Separator orientation="vertical" className="mx-0.5 h-4" />
         </>
+      )}
+      {onEdit && (
+        <Button
+          size={"icon-sm"}
+          variant={"ghost"}
+          title="Edit"
+          onClick={onEdit}
+        >
+          <PencilIcon />
+        </Button>
       )}
       {onReply && (
         <Button

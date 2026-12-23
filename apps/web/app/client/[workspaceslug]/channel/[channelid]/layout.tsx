@@ -153,36 +153,19 @@ export default function ({
         | undefined)?.appHome?.enabled
     )
   useEffect(() => {
-    if (currentTab == "apphome") {
-      router.push(
-        "/client/" + workspaceslug + "/channel/" + channelid + "/home"
-      )
-    } else if (currentTab == "chat") {
-      router.push(
-        "/client/" +
-          workspaceslug +
-          "/channel/" +
-          channelid +
-          (appHomeEnabled ? "/chat" : "")
-      )
-    } else if (currentTab.startsWith("document_")) {
-      router.push(
-        "/client/" +
-          workspaceslug +
-          "/channel/" +
-          channelid +
-          "/document/" +
-          currentTab.replaceAll("document_", "")
-      )
-    }
-  }, [currentTab])
-  useEffect(() => {
     const channelPath = "/client/" + workspaceslug + "/channel/" + channelid
     if (appHomeEnabled && pathname === channelPath) {
       router.replace(channelPath + "/home")
       return
     }
-    setCurrentTab(pathname.endsWith("/home") ? "apphome" : "chat")
+    const documentId = pathname.match(/\/document\/([^/]+)$/)?.[1]
+    setCurrentTab(
+      documentId
+        ? "document_" + documentId
+        : pathname.endsWith("/home")
+          ? "apphome"
+          : "chat"
+    )
   }, [pathname, appHomeEnabled, channelid, workspaceslug, router])
   const settled =
     !!channel.data &&
@@ -889,7 +872,7 @@ export default function ({
             </DialogContent>
           </Dialog>
           <div className="mx-2 mr-3 h-5 w-px bg-border" />
-          {(channel.data?.documents.length ?? 0) > 0 ||
+          {((channel.data?.documents.length ?? 0) > 0 ||
             (channel.data?.visibility == "APP" &&
               (((channel.data?.members.filter(
                 (item) => item.userId !== membership.data?.id
@@ -897,11 +880,24 @@ export default function ({
                 | { app?: { configOptions?: unknown } }
                 | undefined)?.app?.configOptions ?? {}) as {
                 appHome?: { enabled?: boolean }
-              }).appHome?.enabled && (
+              }).appHome?.enabled)) && (
                 <Tabs
                   className="h-12.5! self-stretch p-0"
                   value={currentTab}
-                  onValueChange={setCurrentTab}
+                  onValueChange={(value) => {
+                    setCurrentTab(value)
+                    const channelPath =
+                      "/client/" + workspaceslug + "/channel/" + channelid
+                    router.push(
+                      value === "apphome"
+                        ? channelPath + "/home"
+                        : value === "chat"
+                          ? channelPath + (appHomeEnabled ? "/chat" : "")
+                          : channelPath +
+                            "/document/" +
+                            value.replace("document_", "")
+                    )
+                  }}
                 >
                   <TabsList variant="line" className="h-12.5! gap-2 p-0! pb-0!">
                     {appHomeEnabled && (
@@ -933,7 +929,7 @@ export default function ({
                     })}
                   </TabsList>
                 </Tabs>
-              ))}
+              )}
           {/* <p className="text-sm text-muted-foreground ml-2">Channel Description</p> */}
           <div className="flex-1" />
           {channel.data?.visibility !== "APP" && (
