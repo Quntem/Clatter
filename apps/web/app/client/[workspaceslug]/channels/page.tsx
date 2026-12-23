@@ -114,7 +114,7 @@ export default function ({
             if (channels.length === 0) return null
             return (
               <section key={String(archived)}>
-                <div className="pt-2 pb-2 text-lg">
+                <div className={"pb-2 text-lg " + (archived ? "pt-6" : "pt-2")}>
                   {archived ? "Archived channels" : "Your channels"}
                 </div>
                 <ItemGroup className="gap-0 overflow-hidden rounded-xl! border">

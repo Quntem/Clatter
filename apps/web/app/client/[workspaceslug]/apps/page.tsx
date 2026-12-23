@@ -122,9 +122,11 @@ export default function ({
                     <ItemMedia variant={"icon"}>
                       <LayoutGridIcon />
                     </ItemMedia>
-                    <ItemContent>
+                    <ItemContent className="items-start flex min-w-0 flex-col h-full">
                       <ItemTitle>{item.name}</ItemTitle>
-                      <ItemDescription>{item.app?.description}</ItemDescription>
+                      <ItemDescription className="max-w-full truncate whitespace-nowrap">
+                        {item.app?.description}
+                      </ItemDescription>
                     </ItemContent>
                   </Item>
                 )

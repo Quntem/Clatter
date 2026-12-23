@@ -151,7 +151,7 @@ export default function ({
                           </ItemDescription>
                         </ItemContent>
                         <RoleIcon role={item.role} />
-                        <ItemActions>
+                        <ItemActions onClick={(ev) => ev.stopPropagation()}>
                           <DropdownMenu>
                             <DropdownMenuTrigger
                               render={

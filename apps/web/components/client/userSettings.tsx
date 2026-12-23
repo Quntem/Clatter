@@ -16,7 +16,8 @@ import { Input } from "@workspace/ui/components/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenuButton } from "@workspace/ui/components/sidebar"
 import { PaintbrushIcon, PlusIcon, SaveIcon, UserIcon, XIcon } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useTheme } from "next-themes"
+import { useEffect, useRef, useState } from "react"
 
 export function UserSettingsDialog({
   open,
@@ -71,6 +72,7 @@ export function UserSettingsDialog({
 
 function PersonalizationPage({workspace}: {workspace: { data: Workspace; refetch: () => Promise<unknown> }}) {
   const workspaceTheme = useWorkspaceTheme(workspace?.data?.slug)
+  const theme = useTheme()
   return <>
     <DialogHeader>
       <DialogTitle>
@@ -84,6 +86,34 @@ function PersonalizationPage({workspace}: {workspace: { data: Workspace; refetch
       <Field>
         <FieldTitle>
           Theme
+        </FieldTitle>
+        <Select
+          value={theme.theme}
+          onValueChange={(value) => {
+            theme.setTheme(value)
+          }}
+        >
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              <SelectItem value="light">
+                Light
+              </SelectItem>
+              <SelectItem value="dark">
+                Dark
+              </SelectItem>
+              <SelectItem value="system">
+                System
+              </SelectItem>
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+      </Field>
+      <Field>
+        <FieldTitle>
+          Palette
         </FieldTitle>
         <Select
           value={workspaceTheme}
@@ -137,6 +167,7 @@ function ProfilePage({workspace}: {workspace: { data: Workspace; refetch: () => 
   })
   const [name, setName] = useState<string | null>(null)
   const [picture, setPicture] = useState<string | null>(null)
+  const pictureInput = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (membership.data && name == null && picture == null) {
       setName(membership.data.name)
@@ -160,12 +191,41 @@ function ProfilePage({workspace}: {workspace: { data: Workspace; refetch: () => 
       </Field>
       <Field>
         <FieldTitle>Picture</FieldTitle>
-        <Input
-          placeholder="Picture"
-          value={picture ?? ""}
-          onChange={(ev) => setPicture(ev.target.value)}
-          maxLength={LIMITS.url}
-        />
+        <div className="flex items-center gap-3">
+          {picture ? (
+            <img
+              src={picture}
+              alt="Profile picture preview"
+              className="size-12 rounded-full object-cover"
+            />
+          ) : null}
+          <Input
+            ref={pictureInput}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(event) => {
+              const file = event.target.files?.[0]
+              if (!file) return
+              const reader = new FileReader()
+              reader.onload = () => {
+                if (typeof reader.result === "string") setPicture(reader.result)
+              }
+              reader.readAsDataURL(file)
+              event.target.value = ""
+            }}
+          />
+          <Button type="button" variant="outline" onClick={() => pictureInput.current?.click()}>
+            <PlusIcon />
+            {picture ? "Change picture" : "Upload picture"}
+          </Button>
+          {picture ? (
+            <Button type="button" variant="outline" onClick={() => setPicture("")}>
+              <XIcon />
+              Remove
+            </Button>
+          ) : null}
+        </div>
       </Field>
     </div>
     <DialogFooter className="rounded-none! pr-8">
