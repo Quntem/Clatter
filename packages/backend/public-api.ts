@@ -72,6 +72,7 @@ const RATE_LIMITS = {
   listMembers: 120,
   listMessages: 120,
   sendMessage: 60,
+  editMessage: 60,
   deleteMessage: 60,
   other: 120,
   manageSubchannels: 30,
@@ -108,6 +109,7 @@ function endpointOf(method: string | undefined, parts: string[]): RateLimitKey {
     }
     if (parts.length === 4 && parts[2] === "messages") {
       if (method === "GET") return "getMessage"
+      if (method === "PATCH") return "editMessage"
       if (method === "DELETE") return "deleteMessage"
     }
   }
@@ -592,6 +594,55 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       // GET /api/v1/channels/{channelId}/messages/{messageId}
       if (req.method === "GET") {
         return send(res, 200, { message: publicMessage(message) })
+      }
+
+      // PATCH /api/v1/channels/{channelId}/messages/{messageId}
+      if (req.method === "PATCH") {
+        if (message.sentById !== a.membership.id) {
+          throw new HttpError(403, "You can only edit messages your app sent")
+        }
+        const parsed = sendBody.safeParse(await readJson(req))
+        if (!parsed.success) {
+          throw new HttpError(400, parsed.error.issues[0]?.message ?? "Bad input")
+        }
+        const content = {
+          blocks: parsed.data.blocks ?? [{ type: "text", content: parsed.data.text! }],
+        }
+        if (!messageWithinLimits(content)) {
+          throw new HttpError(400, "Message is too long")
+        }
+        const tokenIds = new Set(
+          content.blocks.flatMap((block: any) =>
+            block?.type === "text" && typeof block.content === "string"
+              ? [...block.content.matchAll(/<@([0-9a-fA-F-]{36})>/g)].map((match) => match[1]!)
+              : []
+          )
+        )
+        const mentioned = tokenIds.size
+          ? await prisma.channelMembership.findMany({
+              where: {
+                channelId: channel.id,
+                userId: { in: [...tokenIds].slice(0, 100) },
+                membership: { deactivated: false },
+              },
+              select: { userId: true },
+            })
+          : []
+        const updated = await prisma.message.update({
+          where: { id: message.id },
+          data: {
+            content: mentioned.length
+              ? { ...content, mentions: mentioned.map((member) => member.userId) }
+              : content,
+          },
+          include: { sentBy: true },
+        })
+        ee.emit("channel.event", {
+          type: "update",
+          channelId: channel.id,
+          message: updated,
+        } satisfies ChannelEvent)
+        return send(res, 200, { message: publicMessage(updated) })
       }
 
       // DELETE /api/v1/channels/{channelId}/messages/{messageId}

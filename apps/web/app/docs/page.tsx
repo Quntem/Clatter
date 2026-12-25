@@ -282,6 +282,34 @@ const endpoints: Endpoint[] = [
 }`,
   },
   {
+    method: "PATCH",
+    path: "/channels/{channelId}/messages/{messageId}",
+    summary:
+      "Edits a message created by your app. Provide text or replacement blocks.",
+    params: [
+      ["text", "Replacement message text, limited to 10000 characters."],
+      ["blocks", "Replacement raw message blocks (maximum 20; serialized message content maximum 100 KB). Provide text or blocks."],
+    ],
+    request: `{ "text": "Updated message text" }`,
+    limit: 60,
+    response: `{
+  "message": {
+    "id": string,
+    "channelId": string,
+    "text": string,
+    "blocks": unknown[],
+    "inReplyToId": string | null,
+    "createdAt": string, // ISO 8601
+    "updatedAt": string, // ISO 8601
+    "sender": {
+      "id": string,
+      "name": string,
+      "isApp": boolean
+    }
+  }
+}`,
+  },
+  {
     method: "DELETE",
     path: "/channels/{channelId}/messages/{messageId}",
     summary: "Deletes a message. Limited to messages created by the app.",
