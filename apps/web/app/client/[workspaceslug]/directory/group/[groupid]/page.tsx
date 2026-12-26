@@ -1,5 +1,4 @@
 "use client"
-import { CreateChannelDialog } from "@/createChannelDialog"
 import { trpc } from "@/lib/trpc"
 import { Button } from "@workspace/ui/components/button"
 import {
@@ -78,7 +77,9 @@ export default function ({
   const [createDocumentDialogOpen, setCreateDocumentDialogOpen] =
     useState(false)
   const [addUserDialogOpen, setAddUserDialogOpen] = useState(false)
+  const [addChannelDialogOpen, setAddChannelDialogOpen] = useState(false)
   const [newUserId, setNewUserId] = useState("")
+  const [newChannelId, setNewChannelId] = useState("")
   const [groupMembershipToRemove, setGroupMembershipToRemove] = useState<{
     id: string
     name: string
@@ -100,7 +101,7 @@ export default function ({
       ? { workspaceId: workspace.data.id, id: groupid }
       : skipToken
   )
-  const addUser = trpc.workspace.addUser.useMutation({
+  const addGroupMember = trpc.workspace.addGroupMember.useMutation({
     onSuccess: async () => {
       await group.refetch()
       await workspace.refetch()
@@ -108,7 +109,7 @@ export default function ({
       setAddUserDialogOpen(false)
     },
   })
-  const removeUser = trpc.workspace.removeUser.useMutation({
+  const removeGroupMember = trpc.workspace.removeGroupMember.useMutation({
     onSuccess: async () => {
       await group.refetch()
       await workspace.refetch()
@@ -116,11 +117,32 @@ export default function ({
       setGroupMembershipToRemove(null)
     },
   })
+  const addGroupChannel = trpc.workspace.addGroupChannel.useMutation({
+    onSuccess: async () => {
+      await group.refetch()
+      setNewChannelId("")
+      setAddChannelDialogOpen(false)
+    },
+  })
+  const removeGroupChannel = trpc.workspace.removeGroupChannel.useMutation({
+    onSuccess: () => group.refetch(),
+  })
   const groupMemberIds = new Set(
     group.data?.memberships.map((item) => item.workspaceMembershipId) ?? []
   )
   const availableMembers =
     workspace.data?.memberships.filter((item) => !groupMemberIds.has(item.id)) ?? []
+  const groupChannelIds = new Set(
+    group.data?.channelConnections.map((item) => item.channelId) ?? []
+  )
+  const availableChannels =
+    group.data?.availableChannels.filter(
+      (channel) =>
+        channel.visibility !== "DIRECT" &&
+        channel.visibility !== "APP" &&
+        !channel.archived &&
+        !groupChannelIds.has(channel.id)
+    ) ?? []
   return (
     <div className="flex h-full w-full flex-col">
       <div className="flex h-12.5 w-full flex-row items-center border-b px-2">
@@ -162,6 +184,13 @@ export default function ({
             >
               <UserPlusIcon />
               Add User
+            </Button>
+            <Button
+              variant={"outline"}
+              onClick={() => setAddChannelDialogOpen(true)}
+            >
+              <HashIcon />
+              Add Channel
             </Button>
           </div>
         </div>
@@ -209,11 +238,11 @@ export default function ({
                   !newUserId ||
                   !workspace.data ||
                   !group.data ||
-                  addUser.isPending
+                  addGroupMember.isPending
                 }
                 onClick={() => {
                   if (!workspace.data || !group.data || !newUserId) return
-                  addUser.mutate({
+                  addGroupMember.mutate({
                     workspaceId: workspace.data.id,
                     groupId: group.data.id,
                     membershipId: newUserId,
@@ -222,6 +251,72 @@ export default function ({
               >
                 <UserPlusIcon />
                 Add User
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+        <Dialog
+          open={addChannelDialogOpen}
+          onOpenChange={(open) => {
+            setAddChannelDialogOpen(open)
+            if (!open) setNewChannelId("")
+          }}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>
+                Add Channel to {group.data?.displayName ?? group.data?.name}
+              </DialogTitle>
+              <DialogDescription>
+                Link a workspace channel to this group.
+              </DialogDescription>
+            </DialogHeader>
+            <Field>
+              <FieldTitle>Channel</FieldTitle>
+              <Autocomplete
+                value={newChannelId}
+                onValueChange={setNewChannelId}
+                items={availableChannels.map((channel) => ({
+                  label: channel.name,
+                  value: channel.id,
+                }))}
+                filter={(item, query) =>
+                  item.label.toLowerCase().includes(query.toLowerCase())
+                }
+              >
+                <AutocompleteInput placeholder="Search workspace channels..." />
+                <AutocompleteContent>
+                  <AutocompleteEmpty>No channels available.</AutocompleteEmpty>
+                  <AutocompleteList>
+                    {(item) => (
+                      <AutocompleteItem key={item.value} value={item.value}>
+                        <HashIcon />
+                        {item.label}
+                      </AutocompleteItem>
+                    )}
+                  </AutocompleteList>
+                </AutocompleteContent>
+              </Autocomplete>
+            </Field>
+            <DialogFooter>
+              <Button
+                disabled={
+                  !newChannelId ||
+                  !workspace.data ||
+                  !group.data ||
+                  addGroupChannel.isPending
+                }
+                onClick={() => {
+                  if (!workspace.data || !group.data || !newChannelId) return
+                  addGroupChannel.mutate({
+                    workspaceId: workspace.data.id,
+                    groupId: group.data.id,
+                    channelId: newChannelId,
+                  })
+                }}
+              >
+                <HashIcon />
+                Add Channel
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -255,10 +350,10 @@ export default function ({
               </Button>
               <Button
                 variant="destructive"
-                disabled={!groupMembershipToRemove || removeUser.isPending}
+                disabled={!groupMembershipToRemove || removeGroupMember.isPending}
                 onClick={() => {
                   if (!workspace.data || !groupMembershipToRemove) return
-                  removeUser.mutate({
+                  removeGroupMember.mutate({
                     workspaceId: workspace.data.id,
                     groupMembershipId: groupMembershipToRemove.id,
                   })
@@ -361,38 +456,58 @@ export default function ({
           <SidebarGroup className="w-[300px] p-0">
             <SidebarGroupLabel>Channels in group</SidebarGroupLabel>
             <SidebarGroupContent>
-              {/* {membership.data?.channels
-                .filter((channel) => channel.isInCommon)
-                .map((channel) => channel.channel)
-                .filter(
-                  (channel) =>
-                    channel.visibility !== "DIRECT" &&
-                    channel.visibility !== "APP"
+              {group.data?.channelConnections.length === 0 && (
+                <div className="px-2 py-1 text-sm text-muted-foreground">
+                  No channels linked yet.
+                </div>
+              )}
+              {group.data?.channelConnections.map((connection) => {
+                const channel = connection.channel
+                if (
+                  channel.visibility === "DIRECT" ||
+                  channel.visibility === "APP"
                 )
-                .map((channel) => {
-                  return (
-                    <Fragment key={channel.id}>
-                      <div className="group/channel-item relative">
-                        <SidebarMenuButton
-                          className="pr-8"
-                          onClick={() =>
-                            nav.toChannel(workspaceslug, channel.id)
-                          }
+                  return null
+                return (
+                  <Fragment key={connection.id}>
+                    <div className="group/channel-item relative">
+                      <SidebarMenuButton
+                        className="pr-8"
+                        onClick={() => nav.toChannel(workspaceslug, channel.id)}
+                      >
+                        {channel.workspaceId !== workspace.data?.id ||
+                        channel.externalConnections.length > 0 ? (
+                          <HandshakeIcon />
+                        ) : channel.visibility === "PRIVATE" ? (
+                          <LockIcon />
+                        ) : (
+                          <HashIcon />
+                        )}
+                        {channel.name}
+                      </SidebarMenuButton>
+                      {membership.data?.role !== "MEMBER" && (
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          aria-label={`Unlink ${channel.name} from group`}
+                          className="absolute top-1 right-1 size-6 opacity-0 group-focus-within/channel-item:opacity-100 group-hover/channel-item:opacity-100"
+                          disabled={removeGroupChannel.isPending}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            if (!workspace.data) return
+                            removeGroupChannel.mutate({
+                              workspaceId: workspace.data.id,
+                              groupChannelConnectionId: connection.id,
+                            })
+                          }}
                         >
-                          {channel.workspaceId !== workspace.data?.id ||
-                          channel.externalConnections.length > 0 ? (
-                            <HandshakeIcon />
-                          ) : channel.visibility == "PRIVATE" ? (
-                            <LockIcon />
-                          ) : (
-                            <HashIcon />
-                          )}
-                          {channel.name}
-                        </SidebarMenuButton>
-                      </div>
-                    </Fragment>
-                  )
-                })} */}
+                          <XIcon />
+                        </Button>
+                      )}
+                    </div>
+                  </Fragment>
+                )
+              })}
             </SidebarGroupContent>
           </SidebarGroup>
         </div>

@@ -1245,7 +1245,16 @@ export const workspaceRouter = t.router({
             include: {
               workspaceMembership: true
             }
-          }
+          },
+          channelConnections: {
+            include: {
+              channel: {
+                include: {
+                  externalConnections: true,
+                },
+              },
+            },
+          },
         }
       })
 
@@ -1253,7 +1262,25 @@ export const workspaceRouter = t.router({
         throw new TRPCError({ message: "Unauthorized", code: "UNAUTHORIZED" })
       }
 
-      return group
+      if (!group) return null
+
+      const availableChannels = await prisma.channel.findMany({
+        where: {
+          workspaceId: opts.input.workspaceId,
+          ...(own.role === "MEMBER"
+            ? {
+                OR: [
+                  { visibility: ChannelVisibility.PUBLIC },
+                  { members: { some: { userId: own.id } } },
+                ],
+              }
+            : {}),
+        },
+        orderBy: [{ name: "asc" }, { id: "asc" }],
+        include: { externalConnections: true },
+      })
+
+      return { ...group, availableChannels }
     }),
 
   deleteGroup: authProcedure
@@ -1280,7 +1307,7 @@ export const workspaceRouter = t.router({
       })
     }),
 
-  addUser: authProcedure
+  addGroupMember: authProcedure
     .input(z.object({
       groupId: z.string(),
       workspaceId: z.string(),
@@ -1306,21 +1333,54 @@ export const workspaceRouter = t.router({
         }
       })
 
-      if (!targetMembership || targetMembership.workspaceId !== opts.input.workspaceId) {
+      if (
+        !targetMembership ||
+        targetMembership.workspaceId !== opts.input.workspaceId ||
+        targetMembership.deactivated
+      ) {
         throw new TRPCError({ message: "Unauthorized", code: "UNAUTHORIZED" })
       }
 
-      const newMembership = await prisma.workspaceGroupMembership.create({
-        data: {
-          workspaceGroupId: opts.input.groupId,
-          workspaceMembershipId: opts.input.membershipId
-        }
+      const group = await prisma.workspaceGroup.findUnique({
+        where: { id: opts.input.groupId, workspaceId: opts.input.workspaceId },
+        include: { channelConnections: true },
       })
+      if (!group) {
+        throw new TRPCError({ message: "Group not found", code: "NOT_FOUND" })
+      }
 
-      return newMembership
+      return prisma.$transaction(async (tx) => {
+        const newMembership = await tx.workspaceGroupMembership.create({
+          data: {
+            workspaceGroupId: opts.input.groupId,
+            workspaceMembershipId: opts.input.membershipId,
+          },
+        })
+        if (group.channelConnections.length > 0) {
+          for (const connection of group.channelConnections) {
+            const existing = await tx.channelMembership.findFirst({
+              where: {
+                channelId: connection.channelId,
+                userId: opts.input.membershipId,
+              },
+            })
+            if (!existing) {
+              await tx.channelMembership.create({
+                data: {
+                  channelId: connection.channelId,
+                  userId: opts.input.membershipId,
+                  role: connection.role,
+                  groupManaged: true,
+                },
+              })
+            }
+          }
+        }
+        return newMembership
+      })
     }),
 
-  removeUser: authProcedure
+  removeGroupMember: authProcedure
     .input(z.object({
       workspaceId: z.string(),
       groupMembershipId: z.string(),
@@ -1344,8 +1404,169 @@ export const workspaceRouter = t.router({
         throw new TRPCError({ message: "Group membership not found", code: "NOT_FOUND" })
       }
 
-      return prisma.workspaceGroupMembership.delete({
-        where: { id: targetMembership.id },
+      const connections = await prisma.groupChannelConnection.findMany({
+        where: { groupId: targetMembership.workspaceGroupId },
+        select: { channelId: true },
+      })
+      return prisma.$transaction(async (tx) => {
+        const removed = await tx.workspaceGroupMembership.delete({
+          where: { id: targetMembership.id },
+        })
+        for (const connection of connections) {
+          const stillGranted = await tx.groupChannelConnection.count({
+            where: {
+              channelId: connection.channelId,
+              group: {
+                memberships: {
+                  some: { workspaceMembershipId: targetMembership.workspaceMembershipId },
+                },
+              },
+            },
+          })
+          if (stillGranted === 0) {
+            await tx.channelMembership.deleteMany({
+              where: {
+                channelId: connection.channelId,
+                userId: targetMembership.workspaceMembershipId,
+                groupManaged: true,
+              },
+            })
+          }
+        }
+        return removed
       })
     }),
+
+  addGroupChannel: authProcedure
+    .input(z.object({
+      groupId: z.string(),
+      channelId: z.string(),
+      workspaceId: z.string(),
+    }))
+    .mutation(async (opts) => {
+      const own = await prisma.workspaceMembership.findUnique({
+        where: {
+          userId_workspaceId: {
+            userId: opts.ctx.user.id,
+            workspaceId: opts.input.workspaceId,
+          },
+        },
+      })
+
+      if (!own || own.deactivated) {
+        throw new TRPCError({ message: "Unauthorized", code: "UNAUTHORIZED" })
+      }
+
+      const group = await prisma.workspaceGroup.findUnique({
+        where: {
+          id: opts.input.groupId,
+          workspaceId: opts.input.workspaceId,
+        },
+        include: {
+          memberships: {
+            where: { workspaceMembership: { deactivated: false } },
+          },
+        },
+      })
+
+      if (!group) {
+        throw new TRPCError({ message: "Group not found", code: "NOT_FOUND" })
+      }
+
+      const channel = await prisma.channel.findUnique({
+        where: {
+          id: opts.input.channelId,
+          workspaceId: opts.input.workspaceId,
+        },
+      })
+
+      if (!channel) {
+        throw new TRPCError({ message: "Channel not found", code: "NOT_FOUND" })
+      }
+
+      return prisma.$transaction(async (tx) => {
+        const newConnection = await tx.groupChannelConnection.create({
+          data: {
+            groupId: opts.input.groupId,
+            channelId: opts.input.channelId,
+          },
+        })
+        if (group.memberships.length > 0) {
+          for (const groupMembership of group.memberships) {
+            const existing = await tx.channelMembership.findFirst({
+              where: {
+                channelId: opts.input.channelId,
+                userId: groupMembership.workspaceMembershipId,
+              },
+            })
+            if (!existing) {
+              await tx.channelMembership.create({
+                data: {
+                  channelId: opts.input.channelId,
+                  userId: groupMembership.workspaceMembershipId,
+                  role: newConnection.role,
+                  groupManaged: true,
+                },
+              })
+            }
+          }
+        }
+        return newConnection
+      })
+    }),
+
+    removeGroupChannel: authProcedure
+      .input(z.object({
+        workspaceId: z.string(),
+        groupChannelConnectionId: z.string(),
+      }))
+      .mutation(async (opts) => {
+        await requireManager(opts.ctx.user.id, opts.input.workspaceId)
+
+        const targetConnection = await prisma.groupChannelConnection.findUnique({
+          where: {
+            id: opts.input.groupChannelConnectionId,
+          },
+          include: {
+            group: { include: { memberships: true } },
+          },
+        })
+
+        if (
+          !targetConnection ||
+          targetConnection.group.workspaceId !== opts.input.workspaceId
+        ) {
+          throw new TRPCError({ message: "Group channel connection not found", code: "NOT_FOUND" })
+        }
+
+        return prisma.$transaction(async (tx) => {
+          const removed = await tx.groupChannelConnection.delete({
+            where: { id: targetConnection.id },
+          })
+          for (const groupMembership of targetConnection.group.memberships) {
+            const stillGranted = await tx.groupChannelConnection.count({
+              where: {
+                channelId: targetConnection.channelId,
+                group: {
+                  memberships: {
+                    some: {
+                      workspaceMembershipId: groupMembership.workspaceMembershipId,
+                    },
+                  },
+                },
+              },
+            })
+            if (stillGranted === 0) {
+              await tx.channelMembership.deleteMany({
+                where: {
+                  channelId: targetConnection.channelId,
+                  userId: groupMembership.workspaceMembershipId,
+                  groupManaged: true,
+                },
+              })
+            }
+          }
+          return removed
+        })
+      }),
 })

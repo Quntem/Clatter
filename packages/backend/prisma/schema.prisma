@@ -135,6 +135,7 @@ model WorkspaceGroup {
   displayName String
   workspaceId String
   workspace   Workspace                  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  channelConnections GroupChannelConnection[]
 
   @@unique([workspaceId, name])
 }
@@ -178,14 +179,15 @@ model WorkspaceMembership {
 }
 
 model ChannelMembership {
-  pinned     Boolean             @default(false)
-  id         String              @id @default(uuid())
-  channelId  String
-  userId     String
-  role       ChannelRole         @default(MEMBER)
-  lastReadAt DateTime?
-  channel    Channel             @relation(fields: [channelId], references: [id], onDelete: Cascade)
-  membership WorkspaceMembership @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pinned       Boolean             @default(false)
+  groupManaged Boolean             @default(false)
+  id           String              @id @default(uuid())
+  channelId    String
+  userId       String
+  role         ChannelRole         @default(MEMBER)
+  lastReadAt   DateTime?
+  channel      Channel             @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  membership   WorkspaceMembership @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model ExternalChannelConnection {
@@ -238,8 +240,20 @@ model Channel {
   documents           Document[]                  @relation("ChannelDocuments")
   archived            Boolean                     @default(false)
   description         String?
+  groupConnections    GroupChannelConnection[]
 
   @@unique([workspaceId, name])
+}
+
+model GroupChannelConnection {
+  id          String  @id @default(uuid())
+  groupId     String
+  group       WorkspaceGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  channelId   String
+  channel     Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  role        ChannelRole @default(MEMBER)
+
+  @@unique([groupId, channelId])
 }
 
 model Message {

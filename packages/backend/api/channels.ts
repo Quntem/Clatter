@@ -2000,6 +2000,26 @@ export const channelsRouter = t.router({
         })
       }
 
+      const groupStillGrantsAccess = await prisma.groupChannelConnection.findFirst({
+        where: {
+          channelId: targetChannelMembership.channelId,
+          group: {
+            memberships: {
+              some: {
+                workspaceMembershipId: targetChannelMembership.userId,
+              },
+            },
+          },
+        },
+        select: { id: true },
+      })
+      if (groupStillGrantsAccess) {
+        throw new TRPCError({
+          message: "Remove this person from the group to revoke their channel access",
+          code: "FORBIDDEN",
+        })
+      }
+
       return await prisma.channelMembership.delete({
         where: {
           id: targetChannelMembership.id,
