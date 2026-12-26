@@ -22,6 +22,7 @@ import {
   FileIcon,
   HandshakeIcon,
   HashIcon,
+  InfoIcon,
   LockIcon,
   MailIcon,
   MessageSquareIcon,
@@ -29,6 +30,7 @@ import {
   PlusIcon,
   UserIcon,
 } from "lucide-react"
+import { Alert, AlertDescription, AlertTitle } from "@workspace/ui/components/alert"
 import { Fragment, use, useState } from "react"
 import { useMembership, useReadyNavigation, useWorkspace } from "@/lib/queries"
 import { usePageTitle } from "@/lib/pageTitle"
@@ -135,6 +137,13 @@ export default function ({
         </div>
         <div className="flex h-full w-full flex-row gap-6 p-6">
           <div className="h-full w-full flex-1">
+            {membership.data?.statusMessage !== null && <Alert className="mb-6">
+              <InfoIcon />
+              <AlertTitle>
+                Status Message
+              </AlertTitle>
+              <AlertDescription>{membership.data?.statusMessage}</AlertDescription>
+            </Alert>}
             <h2 className="mb-3 text-lg font-medium">User information</h2>
             <ItemGroup className="gap-0 overflow-hidden rounded-xl border">
               <Item>

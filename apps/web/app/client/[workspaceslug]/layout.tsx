@@ -49,6 +49,9 @@ import {
   LayoutGridIcon,
   CodeIcon,
   PlusCircleIcon,
+  TextCursorInputIcon,
+  XIcon,
+  SaveIcon,
 } from "lucide-react"
 import { Fragment, use, useEffect, useRef, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
@@ -90,6 +93,8 @@ import {
   NotificationCenter,
 } from "@/components/client/NotificationCenter"
 import { CreateDocumentDialog } from "@/createDocumentDialog"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog"
+import { Input } from "@workspace/ui/components/input"
 
 function UnreadBadge({ count }: { count?: number }) {
   const [shown, setShown] = useState(count ?? 0)
@@ -168,6 +173,11 @@ export function WorkspaceSidebar({
         : Notification.permission
     )
   }, [])
+  const editStatusMessage = trpc.workspace.editStatusMessage.useMutation({
+    onSuccess: () => {
+      membership.refetch()
+    }
+  })
   trpc.channel.listenMentions.useSubscription(
     workspaceId ? { workspaceId } : skipToken,
     {
@@ -202,6 +212,14 @@ export function WorkspaceSidebar({
       },
     }
   )
+  const [statusMessageEditDialogOpen, setStatusMessageEditDialogOpen] = useState(false)
+  const [statusMessage, setStatusMessage] = useState<null | string>(null)
+  useEffect(() => {
+    if (!membership.data) return
+    if (statusMessage == null && membership.data.statusMessage !== null) {
+      setStatusMessage(membership.data?.statusMessage)
+    }
+  }, [membership])
   if (workspace.isError || membership.isError) {
     const error = workspace.error ?? membership.error
     const noAccess =
@@ -262,6 +280,32 @@ export function WorkspaceSidebar({
         setOpen={setInviteUserDialogOpen}
         workspace={workspace}
       />
+      <Dialog open={statusMessageEditDialogOpen} onOpenChange={setStatusMessageEditDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              Set Status
+            </DialogTitle>
+            <DialogDescription>This only applies to {workspace.data?.name}</DialogDescription>
+          </DialogHeader>
+          <Input placeholder="Enter Status Message" value={statusMessage} onChange={ev => setStatusMessage(ev.target.value)} />
+          <DialogFooter>
+            <Button variant={"outline"} onClick={() => setStatusMessageEditDialogOpen(false)}>
+              <XIcon /> Cancel
+            </Button>
+            <Button onClick={() => {
+              editStatusMessage.mutateAsync({
+                workspaceId: workspace.data?.id,
+                statusMessage: statusMessage == "" ? null : statusMessage
+              })
+              setStatusMessageEditDialogOpen(false)
+            }}>
+              <SaveIcon />
+              Save
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Sidebar collapsible="none" className="w-75 shrink-0 border-r">
         <SidebarHeader className="flex h-12.5 flex-row border-b">
           <DropdownMenu>
@@ -362,6 +406,11 @@ export function WorkspaceSidebar({
                   Enable Notifs (Beta)
                 </DropdownMenuItem>
               )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => setStatusMessageEditDialogOpen(true)}>
+                <TextCursorInputIcon />
+                Set Status
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setUserSettingsDialogOpen(true)}>
                 <SettingsIcon />
                 User Settings

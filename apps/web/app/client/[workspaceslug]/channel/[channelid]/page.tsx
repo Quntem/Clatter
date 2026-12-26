@@ -85,6 +85,7 @@ import { Channel } from "@workspace/backend/generated/prisma/client"
 import { MessageBlocks } from "@/components/client/MessageBlocks"
 import posthog from "posthog-js"
 import { capture } from "@/components/client/posthog"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip"
 
 export default function ({
   params,
@@ -1611,13 +1612,32 @@ function MessageItem({
         {!compact && (
           <div className="flex flex-row items-center gap-2">
             {memberMembershipIds.has(message.sentById) ? (
-              <Link
-                href={`/client/${workspaceslug}/directory/user/${memberMembershipIds.get(message.sentById)}`}
-                onClick={(event) => event.stopPropagation()}
-                className="text-sm font-semibold hover:underline"
-              >
-                {message.sentBy?.name}
-              </Link>
+              message.sentBy?.statusMessage?.trim() ? (
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Link
+                        href={`/client/${workspaceslug}/directory/user/${memberMembershipIds.get(message.sentById)}`}
+                        onClick={(event) => event.stopPropagation()}
+                        className="text-sm font-semibold hover:underline"
+                      >
+                        {message.sentBy?.name}
+                      </Link>
+                    }
+                  />
+                  <TooltipContent>
+                    {message.sentBy.statusMessage}
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                <Link
+                  href={`/client/${workspaceslug}/directory/user/${memberMembershipIds.get(message.sentById)}`}
+                  onClick={(event) => event.stopPropagation()}
+                  className="text-sm font-semibold hover:underline"
+                >
+                  {message.sentBy?.name}
+                </Link>
+              )
             ) : (
               <div className="text-sm font-semibold">
                 {message.sentBy?.name}
