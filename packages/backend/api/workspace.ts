@@ -237,6 +237,15 @@ export const workspaceRouter = t.router({
               },
             },
           },
+          groups: {
+            include: {
+              memberships: {
+                include: {
+                  workspaceMembership: true
+                }
+              }
+            }
+          },
           createdApps: {
             omit: {
               appSecret: true,
@@ -1174,6 +1183,169 @@ export const workspaceRouter = t.router({
           name: opts.input.name,
           profilePicture: opts.input.profilePicture,
         },
+      })
+    }),
+
+  createGroup: authProcedure
+    .input(z.object({
+      name: z.string(),
+      workspaceId: z.string()
+    }))
+    .mutation(async (opts) => {
+      const own = await prisma.workspaceMembership.findUnique({
+        where: {
+          userId_workspaceId: {
+            userId: opts.ctx.user.id,
+            workspaceId: opts.input.workspaceId,
+          },
+        },
+      })
+
+      if (!own || own.deactivated || own.role === "MEMBER") {
+        throw new TRPCError({ message: "Unauthorized", code: "UNAUTHORIZED" })
+      }
+
+      const newGroup = await prisma.workspaceGroup.create({
+        data: {
+          name: opts.input.name.replaceAll(" ", "_").replaceAll("@", "").replaceAll("<", "").replaceAll(">", "").toLowerCase(),
+          workspaceId: opts.input.workspaceId,
+          displayName: opts.input.name
+        }
+      })
+
+      return newGroup
+    }),
+
+  getGroup: authProcedure
+    .input(z.object({
+      id: z.string(),
+      workspaceId: z.string()
+    }))
+    .query(async (opts) => {
+      const own = await prisma.workspaceMembership.findUnique({
+        where: {
+          userId_workspaceId: {
+            userId: opts.ctx.user.id,
+            workspaceId: opts.input.workspaceId,
+          },
+        },
+      })
+
+      if (!own || own.deactivated) {
+        throw new TRPCError({ message: "Unauthorized", code: "UNAUTHORIZED" })
+      }
+
+      const group = await prisma.workspaceGroup.findUnique({
+        where: {
+          workspaceId: opts.input.workspaceId,
+          id: opts.input.id
+        },
+        include: {
+          memberships: {
+            include: {
+              workspaceMembership: true
+            }
+          }
+        }
+      })
+
+      if (own.role === "MEMBER" && !group?.memberships.find(item => item.workspaceMembership.userId == opts.ctx.session.user.id)) {
+        throw new TRPCError({ message: "Unauthorized", code: "UNAUTHORIZED" })
+      }
+
+      return group
+    }),
+
+  deleteGroup: authProcedure
+    .input(z.object({
+      id: z.string(),
+      workspaceId: z.string()
+    }))
+    .mutation(async (opts) => {
+      await requireManager(opts.ctx.user.id, opts.input.workspaceId)
+
+      const group = await prisma.workspaceGroup.findUnique({
+        where: {
+          workspaceId: opts.input.workspaceId,
+          id: opts.input.id
+        },
+      })
+
+      if (!group) {
+        throw new TRPCError({ message: "Group not found", code: "NOT_FOUND" })
+      }
+
+      return prisma.workspaceGroup.delete({
+        where: { id: group.id },
+      })
+    }),
+
+  addUser: authProcedure
+    .input(z.object({
+      groupId: z.string(),
+      workspaceId: z.string(),
+      membershipId: z.string(),
+    }))
+    .mutation(async (opts) => {
+      const own = await prisma.workspaceMembership.findUnique({
+        where: {
+          userId_workspaceId: {
+            userId: opts.ctx.user.id,
+            workspaceId: opts.input.workspaceId,
+          },
+        },
+      })
+
+      if (!own || own.deactivated) {
+        throw new TRPCError({ message: "Unauthorized", code: "UNAUTHORIZED" })
+      }
+
+      const targetMembership = await prisma.workspaceMembership.findUnique({
+        where: {
+          id: opts.input.membershipId
+        }
+      })
+
+      if (!targetMembership || targetMembership.workspaceId !== opts.input.workspaceId) {
+        throw new TRPCError({ message: "Unauthorized", code: "UNAUTHORIZED" })
+      }
+
+      const newMembership = await prisma.workspaceGroupMembership.create({
+        data: {
+          workspaceGroupId: opts.input.groupId,
+          workspaceMembershipId: opts.input.membershipId
+        }
+      })
+
+      return newMembership
+    }),
+
+  removeUser: authProcedure
+    .input(z.object({
+      workspaceId: z.string(),
+      groupMembershipId: z.string(),
+    }))
+    .mutation(async (opts) => {
+      await requireManager(opts.ctx.user.id, opts.input.workspaceId)
+
+      const targetMembership = await prisma.workspaceGroupMembership.findUnique({
+        where: {
+          id: opts.input.groupMembershipId,
+        },
+        include: {
+          workspaceGroup: true,
+        },
+      })
+
+      if (
+        !targetMembership ||
+        targetMembership.workspaceGroup.workspaceId !== opts.input.workspaceId
+      ) {
+        throw new TRPCError({ message: "Group membership not found", code: "NOT_FOUND" })
+      }
+
+      return prisma.workspaceGroupMembership.delete({
+        where: { id: targetMembership.id },
       })
     }),
 })
