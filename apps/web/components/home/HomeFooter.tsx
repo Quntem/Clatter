@@ -25,6 +25,12 @@ export function HomeFooter() {
           Documentation
         </Link>
         <a
+          href="https://github.com/Quntem/Clatter/releases/tag/desktop-v1.0.0"
+          className="opacity-70 hover:opacity-100"
+        >
+          Download Desktop
+        </a>
+        <a
           href="https://github.com/Quntem/Clatter/"
           className="opacity-70 hover:opacity-100"
         >

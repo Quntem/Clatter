@@ -79,6 +79,30 @@ bunx prisma migrate deploy
 bunx prisma generate
 ```
 
+## Desktop App
+
+To use the desktop app with the development server, you can set the .env file for development
+
+```
+IGNORE_CERT_ERRORS=true
+APP_URL="https://localhost:3000/client"
+```
+
+Or, on linux, you can set a config file to make the prebuilt desktop client connect to a different server
+
+```
+{
+  "appUrl": "https://localhost:3000/client",
+  "ignoreCertificateErrors": true
+}
+```
+
+You need to place the file at `~/.config/Clatter/config.json`
+
+## App API
+
+Clatter has a powerful API for building your own apps. you can view the docs at https://clatter.work/docs. If you want some examples, there are 2 apps in this repo that can be inspected or used as a base for your own apps. You can get the app API key from the developer portal, accessible from the workspace dropdown menu
+
 # Other
 
 ## Why Clatter Was Created

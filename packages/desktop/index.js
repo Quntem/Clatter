@@ -5,12 +5,29 @@ import path from 'node:path'
 import { Menu } from 'electron'
 import dotenv from 'dotenv'
 
-if (process.env.IGNORE_CERT_ERRORS == "true") app.commandLine.appendSwitch('ignore-certificate-errors')
 app.setName('Clatter')
 
 const desktopDirectory = path.dirname(fileURLToPath(import.meta.url))
 const preloadPath = path.join(desktopDirectory, 'preload.cjs')
 dotenv.config({ path: path.join(desktopDirectory, '.env') })
+
+const readUserConfig = () => {
+  try {
+    const configPath = path.join(app.getPath('userData'), 'config.json')
+    const config = JSON.parse(readFileSync(configPath, 'utf8'))
+    return config && typeof config === 'object' && !Array.isArray(config) ? config : {}
+  } catch (error) {
+    if (error.code !== 'ENOENT') {
+      console.error('Could not read the desktop config.json:', error)
+    }
+    return {}
+  }
+}
+
+const userConfig = readUserConfig()
+const ignoreCertificateErrors = process.env.IGNORE_CERT_ERRORS === 'true' ||
+  (process.env.IGNORE_CERT_ERRORS !== 'false' && userConfig.ignoreCertificateErrors === true)
+if (ignoreCertificateErrors) app.commandLine.appendSwitch('ignore-certificate-errors')
 
 const resolveAppUrl = () => {
   if (process.env.APP_URL?.trim()) return process.env.APP_URL.trim()
@@ -29,16 +46,8 @@ const resolveAppUrl = () => {
     }
   }
 
-  try {
-    const configPath = path.join(app.getPath('userData'), 'config.json')
-    const config = JSON.parse(readFileSync(configPath, 'utf8'))
-    if (typeof config.appUrl === 'string' && config.appUrl.trim()) {
-      return config.appUrl.trim()
-    }
-  } catch (error) {
-    if (error.code !== 'ENOENT') {
-      console.error('Could not read the desktop config.json:', error)
-    }
+  if (typeof userConfig.appUrl === 'string' && userConfig.appUrl.trim()) {
+    return userConfig.appUrl.trim()
   }
 
   return 'https://clatter.work/client'

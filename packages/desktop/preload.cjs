@@ -1,7 +1,7 @@
 const { contextBridge, ipcRenderer } = require("electron")
 
 contextBridge.exposeInMainWorld("clatterDesktop", {
-  version: "1.0",
+  version: "1.0.0",
   quit() {
     ipcRenderer.send("clatter:quit")
   },

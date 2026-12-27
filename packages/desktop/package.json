@@ -1,6 +1,6 @@
 {
   "name": "desktop",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "description": "Clatter desktop client",
   "desktopName": "clatter",
   "main": "index.js",
