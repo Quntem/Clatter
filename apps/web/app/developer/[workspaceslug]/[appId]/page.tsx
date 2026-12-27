@@ -1,7 +1,7 @@
 "use client"
 
 import { trpc } from "@/lib/trpc"
-import { Usable, use, useEffect, useState } from "react"
+import { use, useEffect, useState } from "react"
 import {
   Card,
   CardContent,
@@ -21,7 +21,7 @@ import { UserRoundPlusIcon } from "lucide-react"
 export default function DeveloperAppPage({
   params,
 }: {
-  params: Usable<{ workspaceslug: string; appId: string }>
+  params: Promise<{ workspaceslug: string; appId: string }>
 }) {
   const { workspaceslug, appId } = use(params)
   const workspace = trpc.workspace.get.useQuery({ slug: workspaceslug })

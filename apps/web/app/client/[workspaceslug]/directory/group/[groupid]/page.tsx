@@ -74,7 +74,9 @@ export default function ({
 }) {
   const { workspaceslug, groupid } = use(params)
   const workspace = useWorkspace(workspaceslug)
-  const membership = trpc.workspace.getMembership.useQuery({workspaceId: workspace.data?.id})
+  const membership = trpc.workspace.getMembership.useQuery(
+    workspace.data?.id ? { workspaceId: workspace.data.id } : skipToken
+  )
   usePageTitle("Profile", workspace.data?.name)
   const [createDocumentDialogOpen, setCreateDocumentDialogOpen] =
     useState(false)
@@ -309,7 +311,7 @@ export default function ({
               <FieldTitle>
                 Role
               </FieldTitle>
-              <Select value={newChannelRole} onValueChange={setNewChannelRole}>
+              <Select value={newChannelRole} onValueChange={(value) => value && setNewChannelRole(value)}>
                 <SelectTrigger><SelectValue placeholder="Role" /></SelectTrigger>
                 <SelectContent>
                   <SelectGroup>

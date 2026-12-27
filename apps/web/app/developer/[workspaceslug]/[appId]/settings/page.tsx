@@ -13,12 +13,12 @@ import {
 import { Switch } from "@workspace/ui/components/switch"
 import { Textarea } from "@workspace/ui/components/textarea"
 import { SaveIcon } from "lucide-react"
-import { Usable, use, useState } from "react"
+import { use, useState } from "react"
 
 export default function DeveloperAppSettingsPage({
   params,
 }: {
-  params: Usable<{ workspaceslug: string; appId: string }>
+  params: Promise<{ workspaceslug: string; appId: string }>
 }) {
   const { workspaceslug, appId } = use(params)
   const app = trpc.developer.app.get.useQuery({

@@ -226,10 +226,10 @@ export function WorkspaceSidebar({
     }
   )
   const [statusMessageEditDialogOpen, setStatusMessageEditDialogOpen] = useState(false)
-  const [statusMessage, setStatusMessage] = useState<null | string>(null)
+  const [statusMessage, setStatusMessage] = useState<string | null>(null)
   useEffect(() => {
     if (!membership.data) return
-    if (statusMessage == null && membership.data.statusMessage !== null) {
+    if (statusMessage === null) {
       setStatusMessage(membership.data?.statusMessage)
     }
   }, [membership])
@@ -273,11 +273,11 @@ export function WorkspaceSidebar({
   }
   return (
     <>
-      <UserSettingsDialog
+      {workspace.data && <UserSettingsDialog
         open={userSettingsDialogOpen}
         setOpen={setUserSettingsDialogOpen}
         workspace={workspace}
-      />
+      />}
       <CreateChannelDialog
         open={createChannelDialogOpen}
         setOpen={setCreateChannelDialogOpen}
@@ -301,14 +301,15 @@ export function WorkspaceSidebar({
             </DialogTitle>
             <DialogDescription>This only applies to {workspace.data?.name}</DialogDescription>
           </DialogHeader>
-          <Input placeholder="Enter Status Message" value={statusMessage} onChange={ev => setStatusMessage(ev.target.value)} />
+          <Input placeholder="Enter Status Message" value={statusMessage ?? ""} onChange={ev => setStatusMessage(ev.target.value)} />
           <DialogFooter>
             <Button variant={"outline"} onClick={() => setStatusMessageEditDialogOpen(false)}>
               <XIcon /> Cancel
             </Button>
             <Button onClick={() => {
+              if (!workspace.data) return
               editStatusMessage.mutateAsync({
-                workspaceId: workspace.data?.id,
+                workspaceId: workspace.data.id,
                 statusMessage: statusMessage == "" ? null : statusMessage
               })
               setStatusMessageEditDialogOpen(false)

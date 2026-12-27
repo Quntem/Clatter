@@ -112,7 +112,7 @@ export function toElectronColor(color: string) {
   context.fillStyle = color
   context.fillRect(0, 0, 1, 1)
   const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data
-  return `rgba(${red}, ${green}, ${blue}, ${alpha / 255})`
+  return `rgba(${red}, ${green}, ${blue}, ${(alpha ?? 255) / 255})`
 }
 
 function NavigationHistoryIcon({ pathname }: { pathname: string }) {

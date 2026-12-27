@@ -1482,6 +1482,7 @@ type MessageView = {
     name?: string | null
     profilePicture?: string | null
     appId?: string | null
+    statusMessage?: string | null
   }
   content: {
     blocks?: {

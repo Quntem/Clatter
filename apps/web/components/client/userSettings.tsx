@@ -1,6 +1,6 @@
 import { trpc } from "@/lib/trpc"
 import { useWorkspaceTheme, setWorkspaceTheme, WorkspaceTheme } from "@/lib/workspaceTheme"
-import { Workspace } from "@workspace/backend/generated/prisma/client"
+import type { RouterOutputs } from "@workspace/backend/router"
 import { LIMITS } from "@workspace/backend/limits"
 import { Button } from "@workspace/ui/components/button"
 import {
@@ -26,7 +26,7 @@ export function UserSettingsDialog({
 }: {
   open: boolean
   setOpen: (data: any) => void
-  workspace: { data: Workspace; refetch: () => Promise<unknown> }
+  workspace: { data: RouterOutputs["workspace"]["get"]; refetch: () => Promise<unknown> }
 }) {
   const [selectedPage, setSelectedPage] = useState("personalization")
   return (
@@ -70,7 +70,7 @@ export function UserSettingsDialog({
   )
 }
 
-function PersonalizationPage({workspace}: {workspace: { data: Workspace; refetch: () => Promise<unknown> }}) {
+function PersonalizationPage({workspace}: {workspace: { data: RouterOutputs["workspace"]["get"]; refetch: () => Promise<unknown> }}) {
   const workspaceTheme = useWorkspaceTheme(workspace?.data?.slug)
   const theme = useTheme()
   return <>
@@ -90,7 +90,7 @@ function PersonalizationPage({workspace}: {workspace: { data: Workspace; refetch
         <Select
           value={theme.theme}
           onValueChange={(value) => {
-            theme.setTheme(value)
+            if (value) theme.setTheme(value)
           }}
         >
           <SelectTrigger>
@@ -155,7 +155,7 @@ function PersonalizationPage({workspace}: {workspace: { data: Workspace; refetch
   </>
 }
 
-function ProfilePage({workspace}: {workspace: { data: Workspace; refetch: () => Promise<unknown> }}) {
+function ProfilePage({workspace}: {workspace: { data: RouterOutputs["workspace"]["get"]; refetch: () => Promise<unknown> }}) {
   const membership = trpc.workspace.getMembership.useQuery({
     workspaceId: workspace?.data?.id,
   })

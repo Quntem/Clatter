@@ -20,7 +20,7 @@ import {
 } from "@workspace/ui/components/select"
 import { PlusIcon, RefreshCwIcon, Trash2Icon } from "lucide-react"
 import { SecretCopyInput } from "@/components/client/SecretCopyInput"
-import { Usable, use, useState } from "react"
+import { use, useState } from "react"
 
 type WebhookType =
   | "app.mention"
@@ -34,7 +34,7 @@ type WebhookType =
 export default function DeveloperAppWebhooksPage({
   params,
 }: {
-  params: Usable<{ workspaceslug: string; appId: string }>
+  params: Promise<{ workspaceslug: string; appId: string }>
 }) {
   const { workspaceslug, appId } = use(params)
   const app = trpc.developer.app.get.useQuery({
