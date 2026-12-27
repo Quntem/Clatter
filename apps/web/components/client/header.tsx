@@ -91,6 +91,7 @@ import { useSidebar } from "@workspace/ui/components/sidebar"
 declare global {
   interface Window {
     clatterDesktop?: {
+      quit: () => void
       setTitleBarTheme: (colors: {
         color: string
         symbolColor: string
@@ -313,7 +314,15 @@ export function ClientHeader() {
             <MenubarTrigger>File</MenubarTrigger>
             <MenubarContent>
               <MenubarGroup>
-                <MenubarItem onClick={() => window.close()}>
+                <MenubarItem
+                  onClick={() => {
+                    if (window.clatterDesktop) {
+                      window.clatterDesktop.quit()
+                    } else {
+                      window.close()
+                    }
+                  }}
+                >
                   <XIcon />
                   Quit
                 </MenubarItem>

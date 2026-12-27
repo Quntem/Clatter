@@ -1,6 +1,9 @@
 const { contextBridge, ipcRenderer } = require("electron")
 
 contextBridge.exposeInMainWorld("clatterDesktop", {
+  quit() {
+    ipcRenderer.send("clatter:quit")
+  },
   setTitleBarTheme(colors) {
     if (
       typeof colors?.color !== "string" ||
