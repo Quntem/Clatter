@@ -157,3 +157,11 @@
         }
     }
 }
+
+.header {
+    app-region: drag;
+}
+
+.nodrag {
+    app-region: no-drag;
+}

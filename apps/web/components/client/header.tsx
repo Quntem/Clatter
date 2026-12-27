@@ -1,6 +1,13 @@
 import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  AppWindowIcon,
   Bug,
   CodeIcon,
+  FileTextIcon,
+  HashIcon,
+  HistoryIcon,
+  HouseIcon,
   InfoIcon,
   Layers3Icon,
   LogOutIcon,
@@ -15,6 +22,8 @@ import {
   SunIcon,
   TrashIcon,
   UserIcon,
+  UserRoundIcon,
+  UsersIcon,
   XIcon,
 } from "lucide-react"
 import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar"
@@ -22,7 +31,9 @@ import { useAuthContext } from "@/lib/auth"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu"
 import {
@@ -77,6 +88,47 @@ import { setDebugEnabled, useDebugEnabled } from "@/lib/debug"
 import { useIsMobile } from "@workspace/ui/hooks/use-mobile"
 import { useSidebar } from "@workspace/ui/components/sidebar"
 
+declare global {
+  interface Window {
+    clatterDesktop?: {
+      setTitleBarTheme: (colors: {
+        color: string
+        symbolColor: string
+      }) => void
+    }
+  }
+}
+
+function toElectronColor(color: string) {
+  const canvas = document.createElement("canvas")
+  canvas.width = 1
+  canvas.height = 1
+  const context = canvas.getContext("2d")
+  if (!context) return color
+
+  context.clearRect(0, 0, 1, 1)
+  context.fillStyle = color
+  context.fillRect(0, 0, 1, 1)
+  const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data
+  return `rgba(${red}, ${green}, ${blue}, ${alpha / 255})`
+}
+
+function NavigationHistoryIcon({ pathname }: { pathname: string }) {
+  let Icon = HouseIcon
+
+  if (pathname.includes("/document/")) Icon = FileTextIcon
+  else if (pathname.includes("/channel/")) Icon = MessageSquareIcon
+  else if (pathname.includes("/channels")) Icon = HashIcon
+  else if (pathname.includes("/directory/user/") || pathname.includes("/directory/group/")) Icon = UserRoundIcon
+  else if (pathname.includes("/directory")) Icon = UsersIcon
+  else if (pathname.includes("/documents")) Icon = FileTextIcon
+  else if (pathname.includes("/apps")) Icon = AppWindowIcon
+  else if (pathname.includes("/changelog")) Icon = ScrollText
+  else if (pathname.startsWith("/client/") && pathname.split("/").length === 3) Icon = Layers3Icon
+
+  return <Icon className="size-4 shrink-0 text-muted-foreground" />
+}
+
 export function ClientHeader() {
   const theme = useTheme()
   const debugEnabled = useDebugEnabled()
@@ -85,9 +137,65 @@ export function ClientHeader() {
   const router = useRouter()
   const pathname = usePathname()
   const nav = useReadyNavigation()
+  const [navigationHistory, setNavigationHistory] = useState<
+    { pathname: string; title: string }[]
+  >([])
   const [commandDialogOpen, setCommandDialogOpen] = useState(false)
   const [searchValue, setSearchValue] = useState("")
   const [aboutDialogOpen, setAboutDialogOpen] = useState(false)
+  const [titlebarRightInset, setTitlebarRightInset] = useState(0)
+  useEffect(() => {
+    if (!window.clatterDesktop) return
+
+    const updateTitlebarTheme = () => {
+      const header = document.querySelector<HTMLElement>(".header")
+      if (!header) return
+
+      const styles = getComputedStyle(header)
+      window.clatterDesktop?.setTitleBarTheme({
+        color: toElectronColor(styles.backgroundColor),
+        symbolColor: toElectronColor(styles.color),
+      })
+    }
+
+    updateTitlebarTheme()
+    const observer = new MutationObserver(updateTitlebarTheme)
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class", "data-workspace-theme"],
+    })
+    return () => observer.disconnect()
+  }, [])
+  useEffect(() => {
+    type WindowControlsOverlay = EventTarget & {
+      getTitlebarAreaRect: () => DOMRect
+      visible: boolean
+    }
+    const overlay = (
+      navigator as Navigator & { windowControlsOverlay?: WindowControlsOverlay }
+    ).windowControlsOverlay
+    if (!overlay) return
+
+    const updateInset = () => {
+      if (!overlay.visible) {
+        setTitlebarRightInset(0)
+        return
+      }
+
+      const titlebarArea = overlay.getTitlebarAreaRect()
+      setTitlebarRightInset(
+        Math.max(0, window.innerWidth - titlebarArea.right)
+      )
+    }
+
+    updateInset()
+    overlay.addEventListener("geometrychange", updateInset)
+    window.addEventListener("resize", updateInset)
+    return () => {
+      overlay.removeEventListener("geometrychange", updateInset)
+      window.removeEventListener("resize", updateInset)
+    }
+  }, [])
   useEffect(() => {
     const openSearch = (event: Event) => {
       const { query } = (event as CustomEvent<{ query: string }>).detail
@@ -117,8 +225,46 @@ export function ClientHeader() {
   const isMobile = useIsMobile()
   const [logOutDialogOpen, setLogoutDialogOpen] = useState(false)
   const { setOpenMobile } = useSidebar()
+
+  useEffect(() => {
+    const storageKey = "clatter-navigation-history"
+    let saved: { pathname: string; title: string }[] = []
+    try {
+      const parsed: unknown = JSON.parse(sessionStorage.getItem(storageKey) ?? "[]")
+      if (Array.isArray(parsed)) {
+        saved = parsed.filter(
+          (entry): entry is { pathname: string; title: string } =>
+            typeof entry === "object" &&
+            entry !== null &&
+            "pathname" in entry &&
+            typeof entry.pathname === "string" &&
+            "title" in entry &&
+            typeof entry.title === "string"
+        )
+      }
+    } catch {
+      // Ignore unavailable or malformed session history.
+    }
+
+    const routeTitle = document.title.replace(/\s*-\s*Clatter$/, "").trim()
+    const title = routeTitle && routeTitle !== "Client" ? routeTitle : pathname
+    const currentEntry = { pathname, title }
+    const next = [
+      currentEntry,
+      ...(saved[0]?.pathname === pathname ? saved.slice(1) : saved),
+    ].slice(0, 20)
+    setNavigationHistory(next)
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify(next))
+    } catch {
+      // The in-memory history still works when storage is unavailable.
+    }
+  }, [pathname])
   return (
-    <header className="relative flex h-10 w-full flex-row items-center border-b bg-muted">
+    <header
+      className="relative flex h-10 w-full flex-row items-center border-b bg-muted header"
+      style={{ paddingRight: titlebarRightInset }}
+    >
       {/* <Button variant={"ghost"}>
             <p className="font-bold">Clatter</p> Web App
         </Button> */}
@@ -154,7 +300,7 @@ export function ClientHeader() {
         <Button
           variant={"ghost"}
           size={"icon"}
-          className={"ml-1"}
+          className={"ml-1 nodrag"}
           onClick={() => setOpenMobile(true)}
         >
           <SidebarIcon />
@@ -162,7 +308,7 @@ export function ClientHeader() {
         </Button>
       )}
       {!isMobile && (
-        <Menubar className={"ml-2 border-none"}>
+        <Menubar className={"ml-2 border-none nodrag"}>
           <MenubarMenu>
             <MenubarTrigger>File</MenubarTrigger>
             <MenubarContent>
@@ -287,15 +433,55 @@ export function ClientHeader() {
             <InputGroupInput placeholder="Search Workspace" />
         </InputGroup> */}
       {!isMobile && (
-        <Button
-          variant={"outline"}
-          className={`absolute left-[50%] max-h-7 w-150 translate-x-[-50%] bg-white`}
-          onClick={() => setCommandDialogOpen(true)}
-        >
-          <SearchIcon />
-          Search Workspace
-          {/* <Kbd>⌘K</Kbd> */}
-        </Button>
+        <div className="flex flex-row items-center absolute left-[50%] translate-x-[-50%] gap-2">
+          {window.clatterDesktop !== undefined && <div className="flex flex-row gap-0 nodrag">
+            <Button variant="ghost" size="icon" onClick={() => history.back()}>
+              <ArrowLeftIcon />
+            </Button>
+            <Button variant="ghost" size="icon" onClick={() => history.forward()}>
+              <ArrowRightIcon />
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button variant="ghost" size="icon">
+                <HistoryIcon />
+              </Button>} />
+              <DropdownMenuContent align="start" className="max-h-80 w-72 overflow-y-auto">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>Navigation history</DropdownMenuLabel>
+                  {navigationHistory.length === 0 ? (
+                    <DropdownMenuItem disabled>No navigation history yet</DropdownMenuItem>
+                  ) : (
+                    navigationHistory.map((entry, index) => (
+                    <DropdownMenuItem
+                      key={`${entry.pathname}-${index}`}
+                      className="gap-2"
+                      onClick={() => router.push(entry.pathname)}
+                    >
+                      <NavigationHistoryIcon pathname={entry.pathname} />
+                      <span className="max-w-full truncate">
+                        {index === 0 ? `Current: ${entry.title}` : entry.title}
+                      </span>
+                      {/* <span className="max-w-full truncate text-xs text-muted-foreground">
+                        {entry.pathname}
+                      </span> */}
+                    </DropdownMenuItem>
+                    ))
+                  )}
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>}
+          <Button
+            variant={"outline"}
+            className={`max-h-7 w-150 bg-white nodrag`}
+            onClick={() => setCommandDialogOpen(true)}
+          >
+            <SearchIcon />
+            Search Workspace
+            {/* <Kbd>⌘K</Kbd> */}
+          </Button>
+          {window.clatterDesktop !== undefined && <div className="w-[96px]" />}
+        </div>
       )}
       <CommandDialog
         open={commandDialogOpen}
@@ -303,7 +489,7 @@ export function ClientHeader() {
           setCommandDialogOpen(open)
           if (!open) setSearchValue("")
         }}
-        className="top-2 min-w-150"
+        className="top-2 min-w-150 nodrag"
       >
         <Command>
           <CommandInput
@@ -412,7 +598,7 @@ export function ClientHeader() {
           variant={"ghost"}
           size={"sm"}
           className={
-            "mr-2 " + (pathname === changelogPath ? "bg-foreground/10" : "")
+            "mr-2 nodrag " + (pathname === changelogPath ? "bg-foreground/10" : "")
           }
           onClick={() => router.push(changelogPath)}
         >
@@ -423,7 +609,7 @@ export function ClientHeader() {
         <Button
           variant={"ghost"}
           size={"icon"}
-          className={pathname === changelogPath ? "bg-foreground/10" : ""}
+          className={"nodrag " + pathname === changelogPath ? "bg-foreground/10" : ""}
           onClick={() => router.push(changelogPath)}
         >
           <ScrollText />
@@ -433,7 +619,7 @@ export function ClientHeader() {
         <Button
           variant={"ghost"}
           size={"icon"}
-          className={"mr-2"}
+          className={"mr-2 nodrag"}
           onClick={() => setCommandDialogOpen(true)}
         >
           <SearchIcon />
@@ -447,7 +633,7 @@ export function ClientHeader() {
               <DropdownMenuTrigger
                 nativeButton={false}
                 render={
-                  <Avatar size={"default"} className="mr-2 size-7">
+                  <Avatar size={"default"} className="mr-2 size-7 nodrag">
                     <AvatarFallback className="bg-white dark:bg-black">
                       {(auth.authState?.data?.user.name || "")[0]}
                     </AvatarFallback>
