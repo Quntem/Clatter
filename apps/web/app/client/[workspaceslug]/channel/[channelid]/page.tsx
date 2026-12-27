@@ -21,6 +21,8 @@ import {
 } from "@workspace/ui/components/ui/emoji-picker"
 import {
   Bold,
+  BookmarkIcon,
+  BookmarkOffIcon,
   BotIcon,
   Code,
   CornerUpLeft,
@@ -39,6 +41,7 @@ import {
   PlusIcon,
   Quote,
   ReplyIcon,
+  SaveIcon,
   Send,
   SeparatorVertical,
   SmileIcon,
@@ -523,6 +526,22 @@ export default function ({
     onSuccess: (res, vars) => applyReactions(vars.messageId, res.reactions),
     onError: (err) => console.error("reaction failed:", err.message),
   })
+  const saveMessageMutation = trpc.channel.saveMessage.useMutation({
+    onSuccess: () => membership.refetch(),
+  })
+  const deleteSavedMessageMutation = trpc.channel.deleteSavedMessage.useMutation({
+    onSuccess: () => membership.refetch(),
+  })
+  const toggleSavedMessage = (messageId: string) => {
+    const savedMessage = membership.data?.messageSaves.find(
+      (save) => save.messageId === messageId
+    )
+    if (savedMessage) {
+      deleteSavedMessageMutation.mutate({ saveId: savedMessage.id })
+    } else if (workspace.data?.id) {
+      saveMessageMutation.mutate({ messageId, workspaceId: workspace.data.id })
+    }
+  }
   const [quickReactions, setQuickReactions] = useState(DEFAULT_REACTIONS)
   useEffect(() => setQuickReactions(topReactions()), [])
   const react = (messageId: string, emoji: string) => {
@@ -866,6 +885,8 @@ export default function ({
                     ? () => setPendingDelete(deleteTargets(item.id))
                     : undefined
                 }
+                saved={membership.data?.messageSaves.some((save) => save.messageId === item.id)}
+                onSave={isMember ? () => toggleSavedMessage(item.id) : undefined}
                 onReply={
                   isMember
                     ? channel.data.replyType == "DIRECT"
@@ -1356,6 +1377,8 @@ export default function ({
                           setPendingDelete(deleteTargets(threadRootMessage.id))
                       : undefined
                   }
+                  saved={membership.data?.messageSaves.some((save) => save.messageId === threadRootMessage.id)}
+                  onSave={isMember ? () => toggleSavedMessage(threadRootMessage.id) : undefined}
                   hideViewReplies
                   isInReplyPanel
                   quickReactions={quickReactions}
@@ -1407,6 +1430,8 @@ export default function ({
                         ? () => setPendingDelete(deleteTargets(message.id))
                         : undefined
                     }
+                    saved={membership.data?.messageSaves.some((save) => save.messageId === message.id)}
+                    onSave={isMember ? () => toggleSavedMessage(message.id) : undefined}
                     hideViewReplies
                     isInReplyPanel
                     quickReactions={quickReactions}
@@ -1585,6 +1610,8 @@ function MessageItem({
   onToggleSelect,
   onClearSelection,
   onDelete,
+  saved = false,
+  onSave,
   onEdit,
   onReply,
   onViewReplies,
@@ -1607,6 +1634,8 @@ function MessageItem({
   onToggleSelect?: () => void
   onClearSelection?: () => void
   onDelete?: () => void
+  saved?: boolean
+  onSave?: () => void
   onEdit?: () => void
   onReply?: () => void
   onViewReplies?: () => void
@@ -1647,6 +1676,8 @@ function MessageItem({
         onToggle={onToggleSelect}
         onClear={onClearSelection}
         onDelete={onDelete}
+        saved={saved}
+        onSave={onSave}
         onEdit={onEdit}
         onReply={onReply}
       />
@@ -1812,6 +1843,8 @@ function MessageToolbar({
   onToggle,
   onClear,
   onDelete,
+  saved,
+  onSave,
   onEdit,
   onReply,
 }: {
@@ -1822,6 +1855,8 @@ function MessageToolbar({
   onToggle?: () => void
   onClear?: () => void
   onDelete?: () => void
+  saved?: boolean
+  onSave?: () => void
   onReply?: () => void
   onEdit?: () => void
 }) {
@@ -1906,6 +1941,16 @@ function MessageToolbar({
           onClick={onDelete}
         >
           <Trash2 />
+        </Button>
+      )}
+      {onSave && (
+        <Button
+          size={"icon-sm"}
+          variant={"ghost"}
+          title={saved ? "Remove saved message" : "Save Message"}
+          onClick={onSave}
+        >
+          {saved ? <BookmarkOffIcon /> : <BookmarkIcon />}
         </Button>
       )}
       <Button

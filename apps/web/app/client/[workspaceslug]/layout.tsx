@@ -53,6 +53,7 @@ import {
   TextCursorInputIcon,
   XIcon,
   SaveIcon,
+  BookmarkIcon,
 } from "lucide-react"
 import { Fragment, use, useEffect, useRef, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
@@ -519,6 +520,17 @@ export function WorkspaceSidebar({
               >
                 <HashIcon />
                 All Channels
+              </SidebarMenuButton>
+              <SidebarMenuButton
+                onClick={() =>
+                  goTo(`/client/${workspaceslug}/saved`, () =>
+                    router.push(`/client/${workspaceslug}/saved`)
+                  )
+                }
+                isActive={activePath == `/client/${workspaceslug}/saved`}
+              >
+                <BookmarkIcon />
+                Saved
               </SidebarMenuButton>
             </SidebarGroupContent>
           </SidebarGroup>

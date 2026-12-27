@@ -931,6 +931,16 @@ export const workspaceRouter = t.router({
               },
             },
           },
+          messageSaves: {
+            include: {
+              message: {
+                include: {
+                  channel: true,
+                  sentBy: true,
+                }
+              },
+            }
+          }
         },
       })
 

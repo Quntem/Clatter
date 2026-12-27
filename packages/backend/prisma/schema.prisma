@@ -126,6 +126,7 @@ model App {
   public      Boolean               @default(false)
   webhookSecret String?              @default(uuid())
   configOptions Json?               @default("{}")
+  isPublic    Boolean               @default(false)
 }
 
 model WorkspaceGroup {
@@ -173,6 +174,7 @@ model WorkspaceMembership {
   createdDocuments      Document[]                 @relation("DocumentCreatedBy")
   lastModifiedDocuments Document[]                 @relation("DocumentModifiedBy")
   documentAccesses      DocumentAccess[]
+  messageSaves          MessageSave[]
 
   @@unique([userId, workspaceId])
   @@unique([appId, workspaceId])
@@ -269,9 +271,21 @@ model Message {
   reactions   Json?
   sentById    String
   sentBy      WorkspaceMembership @relation("MessageSentBy", fields: [sentById], references: [id], onDelete: Cascade)
+  savedBy     MessageSave[]
+  pinned      Boolean             @default(false)
 
   @@index([channelId, createdAt])
   @@index([inReplyToId])
+}
+
+model MessageSave {
+  id        String              @id @default(uuid())
+  messageId String
+  message   Message             @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  userId    String
+  user      WorkspaceMembership @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
 }
 
 model Document {

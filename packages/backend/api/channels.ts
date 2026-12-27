@@ -2487,4 +2487,89 @@ export const channelsRouter = t.router({
       })
       return await token.toJwt()
     }),
+
+  saveMessage: authProcedure
+    .input(z.object({
+      messageId: z.string(),
+      workspaceId: z.string()
+    }))
+    .mutation(async (opts) => {
+      const message = await prisma.message.findUnique({
+        where: {
+          id: opts.input.messageId
+        },
+        include: {
+          channel: {
+            include: {
+              members: {
+                include: {
+                  membership: true
+                }
+              }
+            }
+          }
+        }
+      })
+
+      if (!message) {
+        throw new TRPCError({
+          message: "Not Found",
+          code: "NOT_FOUND"
+        })
+      }
+      if (message.channel.workspaceId !== opts.input.workspaceId) {
+        throw new TRPCError({
+          message: "Message not found",
+          code: "NOT_FOUND",
+        })
+      }
+      const ownMembership = await prisma.workspaceMembership.findUnique({
+        where: {
+          userId_workspaceId: {
+            userId: opts.ctx.user.id,
+            workspaceId: opts.input.workspaceId,
+          },
+        },
+      })
+      if (!ownMembership || ownMembership.deactivated) {
+        throw new TRPCError({ message: "Unauthorized", code: "UNAUTHORIZED" })
+      }
+      if (
+        message.channel.visibility !== ChannelVisibility.PUBLIC &&
+        !message.channel.members.some((item) => item.userId === ownMembership.id)
+      ) {
+        throw new TRPCError({ message: "Unauthorized", code: "UNAUTHORIZED" })
+      }
+      return prisma.messageSave.upsert({
+        where: {
+          messageId_userId: { messageId: message.id, userId: ownMembership.id },
+        },
+        create: { messageId: message.id, userId: ownMembership.id },
+        update: {},
+      })
+    }),
+
+  deleteSavedMessage: authProcedure
+    .input(z.object({
+      saveId: z.string()
+    }))
+    .mutation(async (opts) => {
+      const messageSave = await prisma.messageSave.findUnique({
+        where: {
+          id: opts.input.saveId
+        },
+        include: {
+          user: true
+        }
+      })
+
+      if (!messageSave || messageSave.user.userId !== opts.ctx.user.id) {
+        throw new TRPCError({
+          message: "Saved message not found",
+          code: "NOT_FOUND",
+        })
+      }
+      await prisma.messageSave.delete({ where: { id: messageSave.id } })
+      return { success: true }
+    })
 })
