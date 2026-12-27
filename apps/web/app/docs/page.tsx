@@ -37,7 +37,7 @@ const endpoints: Endpoint[] = [
     method: "GET",
     path: "/members",
     summary:
-      "Lists members of your app's workspace. Sorted alphabetically by name.",
+      "Lists members of the selected workspace. Sorted alphabetically by name.",
     limit: 120,
     params: [
       ["limit", "(Optional) 1-100 members range (default 50)"],
@@ -69,6 +69,22 @@ const endpoints: Endpoint[] = [
     "isApp": boolean,
     "role": "MEMBER" | "MANAGER" | "OWNER"
   }
+}`,
+  },
+  {
+    method: "GET",
+    path: "/workspaces",
+    summary: "Lists active workspaces where your app is installed.",
+    limit: 120,
+    response: `{
+  "workspaces": [
+    {
+      "id": string,
+      "name": string,
+      "slug": string,
+      "membershipId": string
+    }
+  ]
 }`,
   },
   {
@@ -288,7 +304,10 @@ const endpoints: Endpoint[] = [
       "Edits a message created by your app. Provide text or replacement blocks.",
     params: [
       ["text", "Replacement message text, limited to 10000 characters."],
-      ["blocks", "Replacement raw message blocks (maximum 20; serialized message content maximum 100 KB). Provide text or blocks."],
+      [
+        "blocks",
+        "Replacement raw message blocks (maximum 20; serialized message content maximum 100 KB). Provide text or blocks.",
+      ],
     ],
     request: `{ "text": "Updated message text" }`,
     limit: 60,
@@ -359,6 +378,19 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
           Keep your secret private. Request bodies are limited to 200 KB. Watch
           your limits!
         </p>
+        <p>
+          Requests use your app&apos;s membership in its original workspace when
+          the membership header is omitted. To use an installation in another
+          workspace, set <code>x-clatter-membership-id</code> to that
+          installation&apos;s <code>membershipId</code> from{" "}
+          <code>/workspaces</code>. The membership must belong to your app and
+          be active.
+        </p>
+        <Code>{`curl ${process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "")}/api/v1/workspaces \\
+  -H "Authorization: Bearer <appId>:<appSecret>"`}</Code>
+        <Code>{`curl ${process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "")}/api/v1/members \\
+  -H "Authorization: Bearer <appId>:<appSecret>" \\
+  -H "x-clatter-membership-id: <membershipId>"`}</Code>
       </section>
 
       <section className="flex flex-col gap-3">
@@ -421,7 +453,8 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
           select block uses <code>content.actionId</code>. An input block uses
           <code>{` { "type": "input", "content": { "id": "name", "placeholder": "Your name" } }`}</code>
           . Its value is submitted only when a button includes its ID. Buttons
-          can also use <code>{` { "type": "navigatechannel", "channelId": "..." }`}</code>
+          can also use{" "}
+          <code>{` { "type": "navigatechannel", "channelId": "..." }`}</code>
           to navigate to a channel in the current workspace, or
           <code>{` { "type": "openlink", "url": "https://..." }`}</code>
           to open an HTTP(S) URL in a new tab. Other block shapes are preserved
@@ -472,9 +505,12 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
           subscribed to one event type. Clatter sends an HTTP POST with a JSON
           body, a <code>content-type: application/json</code> header, and your
           app&apos;s webhook secret in the
-          <code> x-clatter-webhook-secret</code> header. You can view or rotate
-          this secret in the developer portal. Rotating it takes effect
-          immediately for all webhook events.
+          <code> x-clatter-webhook-secret</code> header. Webhooks also include
+          <code> x-clatter-membership-id</code>, the app membership ID for the
+          workspace where the event occurred. Forward it on API requests to use
+          that workspace. You can view or rotate the webhook secret in the
+          developer portal. Rotating it takes effect immediately for all webhook
+          events.
         </p>
         <ul className="list-disc pl-6">
           <li>
@@ -494,6 +530,11 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
             by your app.
           </li>
           <li>
+            <code>app.installed</code>: an admin installs or reactivates your
+            app in a workspace. <code>content.userId</code> is the installing
+            user&apos;s Clatter user ID.
+          </li>
+          <li>
             <code>message.action</code>: someone clicks a button or changes a
             select configured with a <code>webhookaction</code> on a message
             your app sent.
@@ -507,6 +548,13 @@ Authorization: Bearer <appId>:<appSecret>`}</Code>
             select on your App Home.
           </li>
         </ul>
+        <p>App installation event payload:</p>
+        <Code>{`{
+  "eventType": "app.installed",
+  "content": {
+    "userId": string
+  }
+}`}</Code>
         <p>Message event payload:</p>
         <Code>{`{
   "eventType": "app.mention" | "app.mention.reply" | "app.directmessage" | "app.message.reply",

@@ -43,21 +43,39 @@ async function authenticate(req: IncomingMessage) {
     throw new HttpError(401, "Invalid app credentials")
   }
 
-  const membership = await prisma.workspaceMembership.upsert({
-    where: {
-      appId_workspaceId: { appId: app.id, workspaceId: app.workspaceId },
-    },
-    update: {
-      name: app.name,
-      profilePicture: app.icon,
-    },
-    create: {
-      appId: app.id,
-      workspaceId: app.workspaceId,
-      name: app.name,
-      profilePicture: app.icon,
-    },
-  })
+  const requestedMembershipId = req.headers["x-clatter-membership-id"]
+  let membership
+  if (requestedMembershipId !== undefined) {
+    if (Array.isArray(requestedMembershipId) || !requestedMembershipId.trim()) {
+      throw new HttpError(400, "Invalid x-clatter-membership-id header")
+    }
+    membership = await prisma.workspaceMembership.findFirst({
+      where: {
+        id: requestedMembershipId.trim(),
+        appId: app.id,
+        deactivated: false,
+      },
+    })
+    if (!membership) {
+      throw new HttpError(403, "App does not have an active membership with that ID")
+    }
+  } else {
+    membership = await prisma.workspaceMembership.upsert({
+      where: {
+        appId_workspaceId: { appId: app.id, workspaceId: app.workspaceId },
+      },
+      update: {
+        name: app.name,
+        profilePicture: app.icon,
+      },
+      create: {
+        appId: app.id,
+        workspaceId: app.workspaceId,
+        name: app.name,
+        profilePicture: app.icon,
+      },
+    })
+  }
   if (membership.deactivated) throw new HttpError(403, "App is deactivated")
 
   return { app, membership }
@@ -70,6 +88,7 @@ const RATE_LIMITS = {
   getMessage: 300,
   listChannels: 120,
   listMembers: 120,
+  listWorkspaces: 120,
   listMessages: 120,
   sendMessage: 60,
   editMessage: 60,
@@ -86,6 +105,9 @@ function endpointOf(method: string | undefined, parts: string[]): RateLimitKey {
   }
   if (method === "GET" && parts.length === 1 && parts[0] === "members") {
     return "listMembers"
+  }
+  if (method === "GET" && parts.length === 1 && parts[0] === "workspaces") {
+    return "listWorkspaces"
   }
   if (method === "GET" && parts.length === 2 && parts[0] === "members") {
     return "listMembers"
@@ -146,7 +168,7 @@ async function readJson(req: IncomingMessage) {
 }
 
 const channelAccess = (a: Authed) => ({
-  workspaceId: a.app.workspaceId,
+  workspaceId: a.membership.workspaceId,
   OR: [
     {
       visibility: ChannelVisibility.PUBLIC,
@@ -248,8 +270,28 @@ async function route(req: IncomingMessage, res: ServerResponse) {
         name: a.app.name,
         description: a.app.description,
       },
-      workspaceId: a.app.workspaceId,
+      workspaceId: a.membership.workspaceId,
       memberId: a.membership.id,
+    })
+  }
+
+  // GET /api/v1/workspaces
+  if (req.method === "GET" && parts.length === 1 && parts[0] === "workspaces") {
+    const memberships = await prisma.workspaceMembership.findMany({
+      where: { appId: a.app.id, deactivated: false },
+      select: {
+        id: true,
+        workspace: { select: { id: true, name: true, slug: true } },
+      },
+      orderBy: { workspace: { name: "asc" } },
+    })
+    return send(res, 200, {
+      workspaces: memberships.map(({ id, workspace }) => ({
+        id: workspace.id,
+        name: workspace.name,
+        slug: workspace.slug,
+        membershipId: id,
+      })),
     })
   }
 
@@ -258,7 +300,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     const after = url.searchParams.get("after")
     const rows = await prisma.workspaceMembership.findMany({
       where: {
-        workspaceId: a.app.workspaceId,
+        workspaceId: a.membership.workspaceId,
         deactivated: false,
       },
       select: {
@@ -287,7 +329,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
   if (req.method === "GET" && parts.length === 2 && parts[0] === "members") {
     const member = await prisma.workspaceMembership.findFirst({
       where: {
-        workspaceId: a.app.workspaceId,
+        workspaceId: a.membership.workspaceId,
         id: parts[1],
         deactivated: false,
       },
@@ -322,7 +364,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     const member = await prisma.workspaceMembership.findFirst({
       where: {
         id: parts[1],
-        workspaceId: a.app.workspaceId,
+        workspaceId: a.membership.workspaceId,
         deactivated: false,
         appId: null,
       },
@@ -332,7 +374,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
 
     const channel = await prisma.channel.findFirst({
       where: {
-        workspaceId: a.app.workspaceId,
+        workspaceId: a.membership.workspaceId,
         visibility: ChannelVisibility.APP,
         members: {
           every: { userId: { in: [a.membership.id, member.id] } },
@@ -380,7 +422,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       parts[2] === "members"
     ) {
       const channel = await prisma.channel.findFirst({
-        where: { id: parts[1]!, workspaceId: a.app.workspaceId },
+        where: { id: parts[1]!, workspaceId: a.membership.workspaceId },
         include: { members: true },
       })
       if (!channel) throw new HttpError(404, "Channel not found")
@@ -399,7 +441,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
 
     if (req.method === "POST" && parts.length === 3 && parts[2] === "members") {
       const channel = await prisma.channel.findFirst({
-        where: { id: parts[1]!, workspaceId: a.app.workspaceId },
+        where: { id: parts[1]!, workspaceId: a.membership.workspaceId },
         include: { members: true },
       })
       if (!channel) throw new HttpError(404, "Channel not found")
@@ -443,7 +485,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       req.method === "POST"
     ) {
       const parent = await prisma.channel.findFirst({
-        where: { id: parts[1]!, workspaceId: a.app.workspaceId },
+        where: { id: parts[1]!, workspaceId: a.membership.workspaceId },
         include: { members: true },
       })
       if (!parent) throw new HttpError(404, "Channel not found")
@@ -495,7 +537,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       req.method === "PATCH"
     ) {
       const parent = await prisma.channel.findFirst({
-        where: { id: parts[1]!, workspaceId: a.app.workspaceId },
+        where: { id: parts[1]!, workspaceId: a.membership.workspaceId },
         include: { members: true },
       })
       if (!parent) throw new HttpError(404, "Channel not found")

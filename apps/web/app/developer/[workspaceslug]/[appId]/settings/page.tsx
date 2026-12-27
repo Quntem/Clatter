@@ -26,6 +26,7 @@ export default function DeveloperAppSettingsPage({
     appId,
   })
   const [appHomeEnabled, setAppHomeEnabled] = useState<boolean | null>(null)
+  const [isPublic, setIsPublic] = useState<boolean | null>(null)
   const [jsonEditorOpen, setJsonEditorOpen] = useState(false)
   const [jsonText, setJsonText] = useState<string | null>(null)
   const [configDraft, setConfigDraft] = useState<Record<
@@ -71,6 +72,7 @@ export default function DeveloperAppSettingsPage({
   const updateApp = trpc.developer.app.update.useMutation({
     onSuccess: () => {
       setAppHomeEnabled(null)
+      setIsPublic(null)
       setJsonText(null)
       setConfigDraft(null)
       app.refetch()
@@ -80,6 +82,48 @@ export default function DeveloperAppSettingsPage({
   return (
     <div>
       <h1 className="text-2xl font-semibold">Settings</h1>
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>Public App</CardTitle>
+          <CardDescription>
+            Control whether this app is available publicly.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="font-medium">Make app public</p>
+              <p className="text-sm text-muted-foreground">
+                Public apps can be discovered and installed outside this workspace.
+              </p>
+            </div>
+            <Switch
+              aria-label="Make app public"
+              checked={isPublic ?? app.data?.isPublic ?? false}
+              onCheckedChange={setIsPublic}
+            />
+          </div>
+        </CardContent>
+        <CardFooter>
+          <Button
+            disabled={
+              isPublic === null ||
+              isPublic === (app.data?.isPublic ?? false) ||
+              updateApp.isPending
+            }
+            onClick={() =>
+              updateApp.mutate({
+                workspaceSlug: workspaceslug,
+                appId,
+                isPublic: isPublic!,
+              })
+            }
+          >
+            <SaveIcon />
+            Save
+          </Button>
+        </CardFooter>
+      </Card>
       <Card className="mt-6">
         <CardHeader className="flex-row items-start justify-between">
           <div>

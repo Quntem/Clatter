@@ -84,6 +84,16 @@ export default function DeveloperAppPage({
             <UserRoundPlusIcon />
             {isInstalled ? "Installed in workspace" : "Install in workspace"}
           </Button>
+          {app.data?.isPublic && (
+            <Button
+              variant="outline"
+              onClick={() =>
+                (window.location.href = `/developer/${workspaceslug}/${appId}/distribute`)
+              }
+            >
+              Install link
+            </Button>
+          )}
         </CardFooter>
       </Card>
       <Card className="mt-6">

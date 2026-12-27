@@ -35,6 +35,7 @@ import {
   BotIcon,
   InfoIcon,
   PlusIcon,
+  Share2Icon,
   SettingsIcon,
   WebhookIcon,
 } from "lucide-react"
@@ -164,6 +165,29 @@ function DeveloperWorkspaceLayout({
               >
                 <SettingsIcon />
                 Settings
+              </SidebarMenuButton>
+            </SidebarGroupContent>
+          </SidebarGroup>
+          <SidebarGroup>
+            <SidebarGroupLabel>Distribute</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenuButton
+                isActive={
+                  pathname === `/developer/${workspaceslug}/${appId}/distribute`
+                }
+                disabled={!selectedApp}
+                render={
+                  <Link
+                    href={
+                      selectedApp
+                        ? `/developer/${workspaceslug}/${selectedApp.id}/distribute`
+                        : "#"
+                    }
+                  />
+                }
+              >
+                <Share2Icon />
+                Distribute
               </SidebarMenuButton>
             </SidebarGroupContent>
           </SidebarGroup>

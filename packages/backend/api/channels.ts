@@ -191,6 +191,7 @@ export async function dispatchAppWebhooks({
             "content-type": "application/json",
             "x-clatter-webhook-secret":
               member.membership.app?.webhookSecret ?? "",
+            "x-clatter-membership-id": member.userId,
           },
           body: JSON.stringify({
             eventType: webhook.type,
@@ -296,6 +297,7 @@ export const channelsRouter = t.router({
         headers: {
           "content-type": "application/json",
           "x-clatter-webhook-secret": app.webhookSecret ?? "",
+          "x-clatter-membership-id": appMember!.membership.id,
         },
         body: JSON.stringify({
           eventType: "apphome.load",
@@ -363,9 +365,10 @@ export const channelsRouter = t.router({
         ({ membership }) =>
           membership.userId === ctx.user.id && !membership.deactivated
       )?.membership
-      const app = channel?.members.find(
+      const appMembership = channel?.members.find(
         ({ membership }) => membership.app !== null
-      )?.membership.app
+      )?.membership
+      const app = appMembership?.app
       if (
         !channel ||
         channel.visibility !== ChannelVisibility.APP ||
@@ -425,6 +428,7 @@ export const channelsRouter = t.router({
                 headers: {
                   "content-type": "application/json",
                   "x-clatter-webhook-secret": app.webhookSecret ?? "",
+                  "x-clatter-membership-id": appMembership.id,
                 },
                 body: JSON.stringify({
                   eventType: "apphome.action",
@@ -1409,6 +1413,7 @@ export const channelsRouter = t.router({
           id: true,
           sentBy: {
             select: {
+              id: true,
               appId: true,
               app: { select: { webhooks: true, webhookSecret: true } },
             },
@@ -1586,6 +1591,7 @@ export const channelsRouter = t.router({
                 headers: {
                   "content-type": "application/json",
                   "x-clatter-webhook-secret": webhookSecret,
+                  "x-clatter-membership-id": message.sentBy.id,
                 },
                 body: JSON.stringify({
                   eventType: "message.action",
