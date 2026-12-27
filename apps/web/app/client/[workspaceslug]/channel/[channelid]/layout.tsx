@@ -107,7 +107,12 @@ import {
 } from "@livekit/components-react"
 import { ConnectionState, Track } from "livekit-client"
 import { useConnectionState } from "@livekit/components-react"
-import { useParams, usePathname, useRouter } from "next/navigation"
+import {
+  useParams,
+  usePathname,
+  useRouter,
+  useSearchParams,
+} from "next/navigation"
 import { CreateChannelDialog } from "@/createChannelDialog"
 import {
   Empty,
@@ -142,6 +147,17 @@ export default function ({
   const [replyType, setReplyType] = useState<ReplyType>("THREAD")
   const router = useRouter()
   const pathname = usePathname()
+  const standaloneRequested = useSearchParams().get("standalone") === "1"
+  const [standaloneSticky, setStandaloneSticky] = useState(false)
+  const isChannelPath = /^\/client\/[^/]+\/channel\/[^/]+(?:\/|$)/.test(
+    pathname
+  )
+  useEffect(() => {
+    if (standaloneRequested && isChannelPath) setStandaloneSticky(true)
+    else if (!isChannelPath) setStandaloneSticky(false)
+  }, [isChannelPath, standaloneRequested])
+  const standaloneChannel =
+    isChannelPath && (standaloneRequested || standaloneSticky)
   const appHomeEnabled =
     channel.data?.visibility === "APP" &&
     Boolean(
@@ -274,6 +290,37 @@ export default function ({
   return (
     <div className="flex h-full w-full flex-row">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {standaloneChannel && (
+          <div className="standalone-channel-header header relative flex h-[40px] w-full flex-row items-center border-b-1 bg-muted">
+            <Button
+              variant={"ghost"}
+              className="absolute left-[50%] translate-x-[-50%]"
+            >
+              {settled &&
+              channel.data &&
+              (channel.data.workspaceId !== workspace.data?.id ||
+                channel.data.externalConnections.length > 0) ? (
+                <HandshakeIcon />
+              ) : channel.data?.visibility == "PRIVATE" ? (
+                <LockIcon />
+              ) : channel.data?.visibility == "DIRECT" ? (
+                <UserIcon />
+              ) : channel.data?.visibility == "APP" ? (
+                <LayoutGridIcon />
+              ) : (
+                <HashIcon />
+              )}
+              {!settled
+                ? ""
+                : channel.data?.visibility !== "DIRECT" &&
+                    channel.data?.visibility !== "APP"
+                  ? channel.data?.name
+                  : channel.data?.members.filter(
+                      (item) => item.userId !== membership.data?.id
+                    )[0]?.membership.name}
+            </Button>
+          </div>
+        )}
         <div className="flex h-12.5 w-full flex-row items-center border-b px-2">
           <Dialog>
             <DialogTrigger

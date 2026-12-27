@@ -37,6 +37,7 @@ import {
   InfoIcon,
   Bell,
   EllipsisIcon,
+  AppWindowIcon,
   PhoneOffIcon,
   MicIcon,
   CameraIcon,
@@ -54,7 +55,7 @@ import {
   SaveIcon,
 } from "lucide-react"
 import { Fragment, use, useEffect, useRef, useState } from "react"
-import { usePathname, useRouter } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useAuthContext } from "@/lib/auth"
 import { InviteUserDialog } from "@/components/client/inviteUserDialog"
 import {
@@ -130,6 +131,18 @@ export function WorkspaceSidebar({
   const router = useRouter()
   const pathname = usePathname()
   const { workspaceslug } = use(params)
+  const [isDesktopApp, setIsDesktopApp] = useState(false)
+  useEffect(() => {
+    setIsDesktopApp(Boolean(window.clatterDesktop))
+  }, [])
+  const openChannelWindow = (channelId: string) => {
+    const url = new URL(
+      `/client/${workspaceslug}/channel/${channelId}`,
+      window.location.origin
+    )
+    url.searchParams.set("standalone", "1")
+    window.open(url.toString(), "_blank", "popup,width=1200,height=850")
+  }
   const [userSettingsDialogOpen, setUserSettingsDialogOpen] = useState(false)
   const [createChannelDialogOpen, setCreateChannelDialogOpen] = useState(false)
   const [createDocumentDialogOpen, setCreateDocumentDialogOpen] = useState(false)
@@ -566,6 +579,11 @@ export function WorkspaceSidebar({
                               }
                             />
                             <DropdownMenuContent className="w-auto">
+                              {isDesktopApp && <DropdownMenuItem
+                                onClick={() => openChannelWindow(channel.id)}
+                              >
+                                <AppWindowIcon /> Open in New Window
+                              </DropdownMenuItem>}
                               <DropdownMenuItem
                                 onClick={() => {
                                   modifyPinned.mutate({
@@ -661,6 +679,11 @@ export function WorkspaceSidebar({
                             }
                           />
                           <DropdownMenuContent className="w-auto">
+                            {isDesktopApp && <DropdownMenuItem
+                              onClick={() => openChannelWindow(channel.id)}
+                            >
+                              <AppWindowIcon /> Open in New Window
+                            </DropdownMenuItem>}
                             <DropdownMenuItem
                               onClick={() => {
                                 modifyPinned.mutate({
@@ -739,6 +762,13 @@ export function WorkspaceSidebar({
                                   }
                                 />
                                 <DropdownMenuContent className="w-auto">
+                                  {isDesktopApp && <DropdownMenuItem
+                                    onClick={() =>
+                                      openChannelWindow(channel2.id)
+                                    }
+                                  >
+                                    <AppWindowIcon /> Open in New Window
+                                  </DropdownMenuItem>}
                                   <DropdownMenuItem
                                     onClick={() => {
                                       modifyPinned.mutate({
@@ -803,29 +833,54 @@ export function WorkspaceSidebar({
                 )
                 .map((channel) => {
                   return (
-                    <SidebarMenuButton
-                      key={channel.id}
-                      onClick={() =>
-                        goTo(
-                          `/client/${workspaceslug}/channel/${channel.id}`,
-                          () => nav.toChannel(workspaceslug, channel.id)
-                        )
-                      }
-                      isActive={
-                        activePath ==
-                        `/client/${workspaceslug}/channel/${channel.id}`
-                      }
-                    >
-                      <UserIcon />
-                      <span className="min-w-0 flex-1 truncate">
-                        {
-                          channel.members.filter(
-                            (item) => item.userId !== membership.data?.id
-                          )[0]?.membership.name
+                    <div key={channel.id} className="group/channel-item relative">
+                      <SidebarMenuButton
+                        className="pr-8"
+                        onClick={() =>
+                          goTo(
+                            `/client/${workspaceslug}/channel/${channel.id}`,
+                            () => nav.toChannel(workspaceslug, channel.id)
+                          )
                         }
-                      </span>
-                      <UnreadBadge count={unread.data?.[channel.id]} />
-                    </SidebarMenuButton>
+                        isActive={
+                          activePath ==
+                          `/client/${workspaceslug}/channel/${channel.id}`
+                        }
+                      >
+                        <UserIcon />
+                        <span className="min-w-0 flex-1 truncate">
+                          {
+                            channel.members.filter(
+                              (item) => item.userId !== membership.data?.id
+                            )[0]?.membership.name
+                          }
+                        </span>
+                        <UnreadBadge count={unread.data?.[channel.id]} />
+                      </SidebarMenuButton>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          render={
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              aria-label={`More options for ${channel.members.filter((item) => item.userId !== membership.data?.id)[0]?.membership.name ?? "direct message"}`}
+                              className="absolute top-1 right-1 size-6 opacity-0 group-focus-within/channel-item:opacity-100 group-hover/channel-item:opacity-100"
+                            >
+                              <EllipsisIcon />
+                            </Button>
+                          }
+                        />
+                        <DropdownMenuContent className="w-auto">
+                          {isDesktopApp && (
+                            <DropdownMenuItem
+                              onClick={() => openChannelWindow(channel.id)}
+                            >
+                              <AppWindowIcon /> Open in New Window
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
                   )
                 })}
             </SidebarGroupContent>
@@ -862,23 +917,48 @@ export function WorkspaceSidebar({
                     ? `/client/${workspaceslug}/channel/${channel.id}/home`
                     : `/client/${workspaceslug}/channel/${channel.id}`
                   return (
-                    <SidebarMenuButton
-                      key={channel.id}
-                      onClick={() => goTo(appPath, () => router.push(appPath))}
-                      isActive={activePath.startsWith(
-                        `/client/${workspaceslug}/channel/${channel.id}`
-                      )}
-                    >
-                      <LayoutGridIcon />
-                      <span className="min-w-0 flex-1 truncate">
-                        {
-                          channel.members.filter(
-                            (item) => item.userId !== membership.data?.id
-                          )[0]?.membership.name
-                        }
-                      </span>
-                      <UnreadBadge count={unread.data?.[channel.id]} />
-                    </SidebarMenuButton>
+                    <div key={channel.id} className="group/channel-item relative">
+                      <SidebarMenuButton
+                        className="pr-8"
+                        onClick={() => goTo(appPath, () => router.push(appPath))}
+                        isActive={activePath.startsWith(
+                          `/client/${workspaceslug}/channel/${channel.id}`
+                        )}
+                      >
+                        <LayoutGridIcon />
+                        <span className="min-w-0 flex-1 truncate">
+                          {
+                            channel.members.filter(
+                              (item) => item.userId !== membership.data?.id
+                            )[0]?.membership.name
+                          }
+                        </span>
+                        <UnreadBadge count={unread.data?.[channel.id]} />
+                      </SidebarMenuButton>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          render={
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              aria-label="More options for app direct message"
+                              className="absolute top-1 right-1 size-6 opacity-0 group-focus-within/channel-item:opacity-100 group-hover/channel-item:opacity-100"
+                            >
+                              <EllipsisIcon />
+                            </Button>
+                          }
+                        />
+                        <DropdownMenuContent className="w-auto">
+                          {isDesktopApp && (
+                            <DropdownMenuItem
+                              onClick={() => openChannelWindow(channel.id)}
+                            >
+                              <AppWindowIcon /> Open in New Window
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
                   )
                 })}
             </SidebarGroupContent>
@@ -926,12 +1006,24 @@ export default function WorkspaceLayout({
   const membership = useMembership(workspace.data?.id)
   useApplyWorkspaceTheme(workspaceslug)
   const isMobile = useIsMobile()
+  const standaloneRequested = useSearchParams().get("standalone") === "1"
+  const pathname = usePathname()
+  const [standaloneSticky, setStandaloneSticky] = useState(false)
+  const isChannelPath = /^\/client\/[^/]+\/channel\/[^/]+(?:\/|$)/.test(
+    pathname
+  )
+  useEffect(() => {
+    if (standaloneRequested && isChannelPath) setStandaloneSticky(true)
+    else if (!isChannelPath) setStandaloneSticky(false)
+  }, [isChannelPath, standaloneRequested])
+  const standaloneChannel =
+    isChannelPath && (standaloneRequested || standaloneSticky)
   const { openMobile, setOpenMobile } = useSidebar()
   return (
     <div className="flex min-h-0 flex-1 flex-row">
-      {!isMobile ? (
+      {!standaloneChannel && !isMobile ? (
         <WorkspaceSidebar params={params} />
-      ) : (
+      ) : !standaloneChannel ? (
         <Drawer
           open={openMobile}
           onOpenChange={setOpenMobile}
@@ -944,8 +1036,13 @@ export default function WorkspaceLayout({
             </div>
           </DrawerContent>
         </Drawer>
-      )}
-      {!(workspace.isError || membership.isError) && children}
+      ) : null}
+      {!(workspace.isError || membership.isError) &&
+        (standaloneChannel ? (
+          <div className="min-w-0 flex-1">{children}</div>
+        ) : (
+          children
+        ))}
     </div>
   )
 }

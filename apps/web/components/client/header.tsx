@@ -99,7 +99,7 @@ declare global {
   }
 }
 
-function toElectronColor(color: string) {
+export function toElectronColor(color: string) {
   const canvas = document.createElement("canvas")
   canvas.width = 1
   canvas.height = 1

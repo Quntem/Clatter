@@ -1,8 +1,11 @@
 import { app, BrowserWindow, ipcMain } from 'electron'
 import { fileURLToPath } from 'node:url'
 import "dotenv/config"
+import path from 'node:path'
 
 app.commandLine.appendSwitch('ignore-certificate-errors')
+
+const preloadPath = fileURLToPath(new URL("./preload.cjs", import.meta.url))
 
 const createWindow = () => {
   const win = new BrowserWindow({
@@ -13,12 +16,31 @@ const createWindow = () => {
       height: 39,
     },
     webPreferences: {
-      preload: fileURLToPath(new URL("./preload.cjs", import.meta.url)),
+      preload: preloadPath,
     },
   })
 
+    win.webContents.setWindowOpenHandler(({ url }) => {
+        return {
+            action: 'allow',
+            overrideBrowserWindowOptions: {
+                titleBarStyle: "hidden",
+                titleBarOverlay: {
+                    height: 39,
+                },
+                webPreferences: {
+                    preload: preloadPath,
+                },
+            }
+        };
+    });
+
+    const iconPath = "./trayicon.png"
+
+
   ipcMain.on("clatter:set-titlebar-theme", (event, colors) => {
-    if (event.sender !== win.webContents) return
+    const senderWindow = BrowserWindow.fromWebContents(event.sender)
+    if (!senderWindow) return
     if (
       typeof colors?.color !== "string" ||
       typeof colors?.symbolColor !== "string"
@@ -26,7 +48,7 @@ const createWindow = () => {
       return
     }
 
-    win.setTitleBarOverlay({
+    senderWindow.setTitleBarOverlay({
       height: 39,
       color: colors.color,
       symbolColor: colors.symbolColor,
