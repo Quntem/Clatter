@@ -28,6 +28,7 @@ import {
 import { Separator } from "@workspace/ui/components/separator"
 import {
   ArchiveIcon,
+  ExternalLinkIcon,
   HandshakeIcon,
   HashIcon,
   LockIcon,
@@ -175,6 +176,20 @@ export default function ({
                                     : "Archive Channel"}
                                 </DropdownMenuItem>
                               )}
+                              {!isMobile && (
+                                <DropdownMenuItem
+                                  onClick={() =>
+                                    window.open(
+                                      `/client/${workspaceslug}/channel/${item.id}`,
+                                      "_blank",
+                                      "noopener,noreferrer"
+                                    )
+                                  }
+                                >
+                                  <ExternalLinkIcon />
+                                  Open in new tab
+                                </DropdownMenuItem>
+                              )}
                             </DropdownMenuContent>
                           </DropdownMenu>
                         </ItemActions>
@@ -236,15 +251,31 @@ export default function ({
                           </ItemDescription>
                         </ItemContent>
                         <ItemActions onClick={(ev) => ev.stopPropagation()}>
-                          <div className="h-8" />
-                          {/* <DropdownMenu>
-                                        <DropdownMenuTrigger render={<Button size="icon" variant={"ghost"}>
-                                            <MoreVerticalIcon />
-                                        </Button>} />
-                                        <DropdownMenuContent className="w-auto">
-                                            
-                                        </DropdownMenuContent>
-                                    </DropdownMenu> */}
+                          {!isMobile && (
+                            <DropdownMenu>
+                              <DropdownMenuTrigger
+                                render={
+                                  <Button size="icon" variant="ghost">
+                                    <MoreVerticalIcon />
+                                  </Button>
+                                }
+                              />
+                              <DropdownMenuContent className="w-auto">
+                                <DropdownMenuItem
+                                  onClick={() =>
+                                    window.open(
+                                      `/client/${workspaceslug}/channel/${item.id}`,
+                                      "_blank",
+                                      "noopener,noreferrer"
+                                    )
+                                  }
+                                >
+                                  <ExternalLinkIcon />
+                                  Open in new tab
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          )}
                         </ItemActions>
                       </Item>
                     </div>

@@ -3,6 +3,7 @@ import { CreateChannelDialog } from "@/createChannelDialog"
 import { trpc } from "@/lib/trpc"
 import { Button } from "@workspace/ui/components/button"
 import {
+  DropdownMenuItem,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
@@ -18,6 +19,7 @@ import {
 } from "@workspace/ui/components/item"
 import { Separator } from "@workspace/ui/components/separator"
 import {
+  ExternalLinkIcon,
   FileIcon,
   HandshakeIcon,
   HashIcon,
@@ -52,6 +54,14 @@ export default function ({
     },
   })
   const router = useRouter()
+  const openDocumentWindow = (documentId: string) => {
+    const url = new URL(
+      `/client/${workspaceslug}/document/${documentId}`,
+      window.location.origin
+    )
+    url.searchParams.set("standalone", "1")
+    window.open(url.toString(), "_blank", "popup,width=1200,height=850")
+  }
   return (
     <div className="flex h-full w-full flex-col">
       <div className="flex h-12.5 w-full flex-row items-center border-b px-2">
@@ -120,7 +130,18 @@ export default function ({
                               </Button>
                             }
                           />
-                          <DropdownMenuContent className="w-auto"></DropdownMenuContent>
+                          <DropdownMenuContent className="w-auto">
+                            {!isMobile && (
+                              <DropdownMenuItem
+                                onClick={() =>
+                                  openDocumentWindow(item.id)
+                                }
+                              >
+                                <ExternalLinkIcon />
+                                Open in new window
+                              </DropdownMenuItem>
+                            )}
+                          </DropdownMenuContent>
                         </DropdownMenu>
                       </ItemActions>
                     </Item>

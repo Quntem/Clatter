@@ -1012,18 +1012,20 @@ export default function WorkspaceLayout({
   const isChannelPath = /^\/client\/[^/]+\/channel\/[^/]+(?:\/|$)/.test(
     pathname
   )
+  const isDocumentPath = /^\/client\/[^/]+\/document\/[^/]+$/.test(pathname)
   useEffect(() => {
     if (standaloneRequested && isChannelPath) setStandaloneSticky(true)
     else if (!isChannelPath) setStandaloneSticky(false)
   }, [isChannelPath, standaloneRequested])
   const standaloneChannel =
     isChannelPath && (standaloneRequested || standaloneSticky)
+  const standaloneDocument = isDocumentPath && standaloneRequested
   const { openMobile, setOpenMobile } = useSidebar()
   return (
     <div className="flex min-h-0 flex-1 flex-row">
-      {!standaloneChannel && !isMobile ? (
+      {!standaloneChannel && !standaloneDocument && !isMobile ? (
         <WorkspaceSidebar params={params} />
-      ) : !standaloneChannel ? (
+      ) : !standaloneChannel && !standaloneDocument ? (
         <Drawer
           open={openMobile}
           onOpenChange={setOpenMobile}

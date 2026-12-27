@@ -56,7 +56,7 @@ import { RoleIcon } from "@/components/client/RoleIcon"
 import { useIsMobile } from "@workspace/ui/hooks/use-mobile"
 import { DocumentEditor } from "./documenteditor-lazy"
 import { skipToken } from "@tanstack/react-query"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import {
   Dialog,
   DialogContent,
@@ -81,6 +81,7 @@ export default function ({
 }) {
   const { workspaceslug, documentid } = use(params)
   const router = useRouter()
+  const standaloneDocument = useSearchParams().get("standalone") === "1"
   const [addMemberOpen, setAddMemberOpen] = useState(false)
   const nav = useReadyNavigation()
   const workspace = useWorkspace(workspaceslug)
@@ -140,6 +141,21 @@ export default function ({
   }
   return (
     <div className="flex h-full min-h-0 w-full min-w-0 flex-col">
+      {standaloneDocument && (
+        <div className="standalone-document-header header relative flex h-[40px] w-full flex-row items-center border-b-1 bg-muted">
+          <Button
+            variant={"ghost"}
+            className="absolute left-[50%] translate-x-[-50%]"
+          >
+            {document.data?.visibility == "PUBLIC" ? (
+              <FileIcon />
+            ) : (
+              <LockIcon />
+            )}
+            {document.data?.name}
+          </Button>
+        </div>
+      )}
       <div className="flex h-12.5 w-full flex-row items-center border-b px-2">
         {renaming ? (
           <Input
@@ -404,7 +420,7 @@ export default function ({
         </Dialog>
         <div className="flex-1" />
       </div>
-      <div className="min-h-0 min-w-0 flex-1 p-4">
+      <div className={standaloneDocument ? "min-h-0 min-w-0 flex-1" : "min-h-0 min-w-0 flex-1 p-4"}>
         {workspace.data?.id && (
           <DocumentEditor
             documentId={documentid}

@@ -21,6 +21,7 @@ function ClientLayoutContent({
   const isMobile = useIsMobile()
   const pathname = usePathname()
   const standaloneRequested = useSearchParams().get("standalone") === "1"
+  const isDocumentPath = /^\/client\/[^/]+\/document\/[^/]+$/.test(pathname)
   const [standaloneSticky, setStandaloneSticky] = useState(false)
   const isChannelPath = /^\/client\/[^/]+\/channel\/[^/]+(?:\/|$)/.test(
     pathname
@@ -31,12 +32,14 @@ function ClientLayoutContent({
   }, [isChannelPath, standaloneRequested])
   const standaloneChannel =
     isChannelPath && (standaloneRequested || standaloneSticky)
+  const standaloneDocument = isDocumentPath && standaloneRequested
+  const standaloneWindow = standaloneChannel || standaloneDocument
   useEffect(() => {
-    if (!standaloneChannel || !window.clatterDesktop) return
+    if (!standaloneWindow || !window.clatterDesktop) return
 
     const updateTitlebarTheme = () => {
       const header = document.querySelector<HTMLElement>(
-        ".standalone-channel-header"
+        ".standalone-channel-header, .standalone-document-header"
       )
       if (!header) return
 
@@ -48,13 +51,32 @@ function ClientLayoutContent({
     }
 
     updateTitlebarTheme()
-    const observer = new MutationObserver(updateTitlebarTheme)
+    const headerSelector =
+      ".standalone-channel-header, .standalone-document-header"
+    const observer = new MutationObserver((records) => {
+      const rootThemeChanged = records.some(
+        (record) =>
+          record.target === document.documentElement &&
+          record.type === "attributes"
+      )
+      const headerMounted = records.some((record) =>
+        Array.from(record.addedNodes).some(
+          (node) =>
+            node instanceof Element &&
+            (node.matches(headerSelector) ||
+              node.querySelector(headerSelector) !== null)
+        )
+      )
+      if (rootThemeChanged || headerMounted) updateTitlebarTheme()
+    })
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["class", "data-workspace-theme"],
+      childList: true,
+      subtree: true,
     })
     return () => observer.disconnect()
-  }, [pathname, standaloneChannel])
+  }, [pathname, standaloneWindow])
   return (
     <AuthProvider>
       <SidebarProvider defaultOpen={false}>
@@ -65,12 +87,14 @@ function ClientLayoutContent({
           <RoomAudioRenderer />
           <div className="fixed inset-0 flex flex-col bg-background">
             <title>Client - Clatter</title>
-            {!standaloneChannel && <ClientHeader />}
+            {!standaloneChannel && !standaloneDocument && <ClientHeader />}
             <div className="flex min-h-0 flex-1 flex-row">
-              {!standaloneChannel && !isMobile && <WorkspaceSwitcherSidebar />}
+              {!standaloneChannel && !standaloneDocument && !isMobile && (
+                <WorkspaceSwitcherSidebar />
+              )}
               {children}
             </div>
-            {!standaloneChannel && <ClientSplash />}
+            {!standaloneChannel && !standaloneDocument && <ClientSplash />}
           </div>
         </LiveKitRoom>
       </SidebarProvider>
