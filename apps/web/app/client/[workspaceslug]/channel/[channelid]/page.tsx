@@ -26,13 +26,16 @@ import {
   CornerUpLeft,
   Eye,
   Heading,
+  ImageIcon,
   Italic,
   LinkIcon,
   List,
   ListChecks,
   ListOrdered,
   Minus,
+  PaperclipIcon,
   PencilIcon,
+  PlusCircleIcon,
   PlusIcon,
   Quote,
   ReplyIcon,
@@ -48,6 +51,7 @@ import {
   Trash2,
   User,
   X,
+  XIcon,
 } from "lucide-react"
 
 import Link from "next/link"
@@ -86,6 +90,8 @@ import { MessageBlocks } from "@/components/client/MessageBlocks"
 import posthog from "posthog-js"
 import { capture } from "@/components/client/posthog"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu"
+import { Input } from "@workspace/ui/components/input"
 
 export default function ({
   params,
@@ -702,7 +708,7 @@ export default function ({
     const workspaceId = workspace.data?.id
     if (!workspaceId) return
     const text = encodeMentions(trimBlankLines(inputContent), pendingMentions)
-    if (!text) return
+    if (!text && !attachedImageUrl) return
     stickToBottom.current = true
     if (editingMessage) {
       editMessageMutation.mutate({
@@ -719,15 +725,16 @@ export default function ({
         inReplyToId: replyingTo?.id,
         content: {
           blocks: [
-            {
-              type: "text",
-              content: text,
-            },
+            ...(text ? [{ type: "text", content: text }] : []),
+            ...(attachedImageUrl
+              ? [{ type: "image", content: { src: attachedImageUrl } }]
+              : []),
           ],
         },
       })
       .then(() => {
         setInputContent("")
+        setAttachedImageUrl("")
         setReplyingTo(null)
         setPendingMentions([])
         setMentionQuery(null)
@@ -795,6 +802,9 @@ export default function ({
     observer.observe(content)
     return () => observer.disconnect()
   }, [repliesOpen, repliesPanelSlot, replyMessageId])
+  const [attachImageOpen, setAttachImageOpen] = useState(false)
+  const [attachImageUrl, setAttachImageUrl] = useState("")
+  const [attachedImageUrl, setAttachedImageUrl] = useState("")
   return (
     <div className="flex h-full w-full flex-row">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -1175,6 +1185,55 @@ export default function ({
                 maxLength={LIMITS.messageText}
               />
               <InputGroupAddon className="flex flex-row" align={"block-end"}>
+                <DropdownMenu>
+                  <DropdownMenuTrigger render={<Button size="icon-sm" variant={"default"}>
+                    <PlusIcon />
+                  </Button>} />
+                  <DropdownMenuContent>
+                    <DropdownMenuItem onClick={() => setAttachImageOpen(true)}>
+                      <LinkIcon /> Image URL
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <Dialog open={attachImageOpen} onOpenChange={setAttachImageOpen}>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Attach Image</DialogTitle>
+                      <DialogDescription>Enter an image URL</DialogDescription>
+                    </DialogHeader>
+                    <Input type="url" placeholder="Image URL" value={attachImageUrl} onChange={(ev) => setAttachImageUrl(ev.target.value)} />
+                    <DialogFooter>
+                      <Button variant="outline" onClick={() => setAttachImageOpen(false)}>
+                        <XIcon /> Cancel
+                      </Button>
+                      <Button
+                        disabled={!/^https?:\/\//i.test(attachImageUrl.trim())}
+                        onClick={() => {
+                          setAttachedImageUrl(attachImageUrl.trim())
+                          setAttachImageUrl("")
+                          setAttachImageOpen(false)
+                        }}
+                      >
+                        <PaperclipIcon /> Attach
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+                {attachedImageUrl && (
+                  <div className="flex items-center gap-1 rounded-md border px-2 text-xs">
+                    <ImageIcon size={14} />
+                    <span className="max-w-32 truncate">{attachedImageUrl}</span>
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label="Remove attached image"
+                      onClick={() => setAttachedImageUrl("")}
+                    >
+                      <XIcon />
+                    </Button>
+                  </div>
+                )}
                 <Popover>
                   <PopoverTrigger
                     render={
