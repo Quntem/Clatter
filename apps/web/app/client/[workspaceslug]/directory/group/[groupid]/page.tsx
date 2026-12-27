@@ -36,6 +36,7 @@ import {
 import { Separator } from "@workspace/ui/components/separator"
 import {
   ArrowLeftIcon,
+  CrownIcon,
   FileIcon,
   HandshakeIcon,
   HashIcon,
@@ -64,6 +65,7 @@ import {
   SidebarGroupLabel,
   SidebarMenuButton,
 } from "@workspace/ui/components/sidebar"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
 
 export default function ({
   params,
@@ -80,6 +82,7 @@ export default function ({
   const [addChannelDialogOpen, setAddChannelDialogOpen] = useState(false)
   const [newUserId, setNewUserId] = useState("")
   const [newChannelId, setNewChannelId] = useState("")
+  const [newChannelRole, setNewChannelRole] = useState<"MEMBER" | "ADMIN">("MEMBER")
   const [groupMembershipToRemove, setGroupMembershipToRemove] = useState<{
     id: string
     name: string
@@ -121,6 +124,7 @@ export default function ({
     onSuccess: async () => {
       await group.refetch()
       setNewChannelId("")
+      setNewChannelRole("MEMBER")
       setAddChannelDialogOpen(false)
     },
   })
@@ -259,7 +263,10 @@ export default function ({
           open={addChannelDialogOpen}
           onOpenChange={(open) => {
             setAddChannelDialogOpen(open)
-            if (!open) setNewChannelId("")
+            if (!open) {
+              setNewChannelId("")
+              setNewChannelRole("MEMBER")
+            }
           }}
         >
           <DialogContent>
@@ -298,6 +305,20 @@ export default function ({
                 </AutocompleteContent>
               </Autocomplete>
             </Field>
+            <Field>
+              <FieldTitle>
+                Role
+              </FieldTitle>
+              <Select value={newChannelRole} onValueChange={setNewChannelRole}>
+                <SelectTrigger><SelectValue placeholder="Role" /></SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="MEMBER"><UserIcon />Member</SelectItem>
+                    <SelectItem value="ADMIN"><CrownIcon />Admin</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
             <DialogFooter>
               <Button
                 disabled={
@@ -312,6 +333,7 @@ export default function ({
                     workspaceId: workspace.data.id,
                     groupId: group.data.id,
                     channelId: newChannelId,
+                    role: newChannelRole,
                   })
                 }}
               >

@@ -3,6 +3,7 @@ import { prisma } from "../prisma"
 import { email, z } from "zod"
 import { TRPCError } from "@trpc/server"
 import {
+  ChannelRole,
   ChannelVisibility,
   DocumentVisibility,
 } from "../generated/prisma/enums"
@@ -1444,6 +1445,7 @@ export const workspaceRouter = t.router({
       groupId: z.string(),
       channelId: z.string(),
       workspaceId: z.string(),
+      role: z.enum(ChannelRole)
     }))
     .mutation(async (opts) => {
       const own = await prisma.workspaceMembership.findUnique({
@@ -1491,6 +1493,7 @@ export const workspaceRouter = t.router({
           data: {
             groupId: opts.input.groupId,
             channelId: opts.input.channelId,
+            role: opts.input.role
           },
         })
         if (group.memberships.length > 0) {
