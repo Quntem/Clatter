@@ -5,7 +5,7 @@ import path from 'node:path'
 import { Menu } from 'electron'
 import dotenv from 'dotenv'
 
-app.commandLine.appendSwitch('ignore-certificate-errors')
+if (process.env.IGNORE_CERT_ERRORS == "true") app.commandLine.appendSwitch('ignore-certificate-errors')
 app.setName('Clatter')
 
 const desktopDirectory = path.dirname(fileURLToPath(import.meta.url))
