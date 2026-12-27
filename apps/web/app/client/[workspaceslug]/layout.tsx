@@ -57,6 +57,11 @@ import {
 } from "lucide-react"
 import { Fragment, use, useEffect, useRef, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import {
+  forgetStandaloneChannel,
+  isStandaloneChannelRemembered,
+  rememberStandaloneChannel,
+} from "@/lib/standalone"
 import { useAuthContext } from "@/lib/auth"
 import { InviteUserDialog } from "@/components/client/inviteUserDialog"
 import {
@@ -1027,8 +1032,15 @@ export default function WorkspaceLayout({
   )
   const isDocumentPath = /^\/client\/[^/]+\/document\/[^/]+$/.test(pathname)
   useEffect(() => {
-    if (standaloneRequested && isChannelPath) setStandaloneSticky(true)
-    else if (!isChannelPath) setStandaloneSticky(false)
+    if (standaloneRequested && isChannelPath) {
+      rememberStandaloneChannel()
+      setStandaloneSticky(true)
+    } else if (isChannelPath && isStandaloneChannelRemembered()) {
+      setStandaloneSticky(true)
+    } else if (!isChannelPath) {
+      forgetStandaloneChannel()
+      setStandaloneSticky(false)
+    }
   }, [isChannelPath, standaloneRequested])
   const standaloneChannel =
     isChannelPath && (standaloneRequested || standaloneSticky)

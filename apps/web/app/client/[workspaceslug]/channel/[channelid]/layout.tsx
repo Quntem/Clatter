@@ -109,6 +109,11 @@ import {
 import { ConnectionState, Track } from "livekit-client"
 import { useConnectionState } from "@livekit/components-react"
 import {
+  forgetStandaloneChannel,
+  isStandaloneChannelRemembered,
+  rememberStandaloneChannel,
+} from "@/lib/standalone"
+import {
   useParams,
   usePathname,
   useRouter,
@@ -157,8 +162,15 @@ export default function ({
     pathname
   )
   useEffect(() => {
-    if (standaloneRequested && isChannelPath) setStandaloneSticky(true)
-    else if (!isChannelPath) setStandaloneSticky(false)
+    if (standaloneRequested && isChannelPath) {
+      rememberStandaloneChannel()
+      setStandaloneSticky(true)
+    } else if (isChannelPath && isStandaloneChannelRemembered()) {
+      setStandaloneSticky(true)
+    } else if (!isChannelPath) {
+      forgetStandaloneChannel()
+      setStandaloneSticky(false)
+    }
   }, [isChannelPath, standaloneRequested])
   const standaloneChannel =
     isChannelPath && (standaloneRequested || standaloneSticky)

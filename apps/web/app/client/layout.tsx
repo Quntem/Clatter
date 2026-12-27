@@ -11,6 +11,11 @@ import { ClientSplash } from "@/components/client/SplashScreen"
 import { LiveKitRoom, RoomAudioRenderer } from "@livekit/components-react"
 import { useIsMobile } from "@workspace/ui/hooks/use-mobile"
 import { usePathname, useSearchParams } from "next/navigation"
+import {
+  forgetStandaloneChannel,
+  isStandaloneChannelRemembered,
+  rememberStandaloneChannel,
+} from "@/lib/standalone"
 import "@livekit/components-styles"
 
 function ClientLayoutContent({
@@ -27,8 +32,15 @@ function ClientLayoutContent({
     pathname
   )
   useEffect(() => {
-    if (standaloneRequested && isChannelPath) setStandaloneSticky(true)
-    else if (!isChannelPath) setStandaloneSticky(false)
+    if (standaloneRequested && isChannelPath) {
+      rememberStandaloneChannel()
+      setStandaloneSticky(true)
+    } else if (isChannelPath && isStandaloneChannelRemembered()) {
+      setStandaloneSticky(true)
+    } else if (!isChannelPath) {
+      forgetStandaloneChannel()
+      setStandaloneSticky(false)
+    }
   }, [isChannelPath, standaloneRequested])
   const standaloneChannel =
     isChannelPath && (standaloneRequested || standaloneSticky)

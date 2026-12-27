@@ -12,6 +12,25 @@ export type ChangelogEntry = {
 
 const entries: ChangelogEntry[] = [
   {
+    version: "v1.0+0-b2",
+    date: "2026-12-27",
+    title: "Second beta build",
+    changes: [
+      { type: "added", text: "Desktop app with system tray support" },
+      { type: "added", text: "Open channels in separate windows" },
+      { type: "added", text: "Open documents in new tabs" },
+      { type: "added", text: "Groups and group members" },
+      { type: "added", text: "Link channels to groups" },
+      { type: "added", text: "Status messages" },
+      { type: "added", text: "Message editing" },
+      { type: "added", text: "Save and pin messages" },
+      { type: "added", text: "Image blocks and image URL sharing" },
+      { type: "added", text: "Apps can now be used in multiple workspaces" },
+      { type: "changed", text: "Improved account settings and empty pages" },
+      { type: "fixed", text: "Desktop certificate errors are only ignored when explicitly configured" },
+    ],
+  },
+  {
     version: "v1.0+0-b1",
     date: "2026-12-13",
     title: "First beta build",
