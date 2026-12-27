@@ -1,20 +1,64 @@
 {
   "name": "desktop",
+  "version": "0.0.1",
+  "description": "Clatter desktop client",
+  "desktopName": "clatter",
+  "main": "index.js",
   "module": "index.ts",
   "type": "module",
   "private": true,
   "scripts": {
     "typecheck": "bun check",
-    "desktop": "electron ."
+    "desktop": "electron .",
+    "build": "node build.mjs",
+    "build:dir": "node build.mjs --dir",
+    "build:linux": "node build.mjs --linux AppImage",
+    "build:mac": "node build.mjs --mac dmg zip",
+    "build:win": "node build.mjs --win nsis"
+  },
+  "build": {
+    "appId": "com.clatter.desktop",
+    "productName": "Clatter",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "index.js",
+      "preload.cjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "trayicon.png",
+        "to": "trayicon.png"
+      },
+      {
+        "from": "build-config.json",
+        "to": "desktop-build-config.json"
+      }
+    ],
+    "linux": {
+      "target": ["AppImage"],
+      "icon": "trayicon.png",
+      "category": "Network",
+      "syncDesktopName": true
+    },
+    "mac": {
+      "target": ["dmg", "zip"]
+    },
+    "win": {
+      "target": ["nsis"]
+    }
   },
   "devDependencies": {
-    "@types/bun": "latest"
+    "@types/bun": "latest",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.0.12"
   },
   "peerDependencies": {
     "typescript": "^7"
   },
   "dependencies": {
-    "dotenv": "^18.0.10",
-    "electron": "^45.8.2"
+    "dotenv": "^18.0.10"
   }
 }

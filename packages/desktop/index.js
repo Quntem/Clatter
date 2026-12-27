@@ -1,19 +1,61 @@
 import { app, BrowserWindow, ipcMain, Tray } from 'electron'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import "dotenv/config"
 import path from 'node:path'
 import { Menu } from 'electron'
+import dotenv from 'dotenv'
 
 app.commandLine.appendSwitch('ignore-certificate-errors')
+app.setName('Clatter')
 
-const preloadPath = fileURLToPath(new URL("./preload.cjs", import.meta.url))
+const desktopDirectory = path.dirname(fileURLToPath(import.meta.url))
+const preloadPath = path.join(desktopDirectory, 'preload.cjs')
+dotenv.config({ path: path.join(desktopDirectory, '.env') })
+
+const resolveAppUrl = () => {
+  if (process.env.APP_URL?.trim()) return process.env.APP_URL.trim()
+
+  if (app.isPackaged) {
+    try {
+      const buildConfigPath = path.join(process.resourcesPath, 'desktop-build-config.json')
+      const buildConfig = JSON.parse(readFileSync(buildConfigPath, 'utf8'))
+      if (typeof buildConfig.appUrl === 'string' && buildConfig.appUrl.trim()) {
+        return buildConfig.appUrl.trim()
+      }
+    } catch (error) {
+      if (error.code !== 'ENOENT') {
+        console.error('Could not read the build-time desktop config:', error)
+      }
+    }
+  }
+
+  try {
+    const configPath = path.join(app.getPath('userData'), 'config.json')
+    const config = JSON.parse(readFileSync(configPath, 'utf8'))
+    if (typeof config.appUrl === 'string' && config.appUrl.trim()) {
+      return config.appUrl.trim()
+    }
+  } catch (error) {
+    if (error.code !== 'ENOENT') {
+      console.error('Could not read the desktop config.json:', error)
+    }
+  }
+
+  return 'https://clatter.work/client'
+}
 
 let isQuitting = false;
 
 const createWindow = () => {
+  const appUrl = resolveAppUrl()
+  const iconPath = app.isPackaged
+    ? path.join(process.resourcesPath, 'trayicon.png')
+    : path.join(desktopDirectory, 'trayicon.png')
+
   const win = new BrowserWindow({
     width: 1400,
     height: 900,
+    icon: iconPath,
     titleBarStyle: "hidden",
     titleBarOverlay: {
       height: 39,
@@ -44,8 +86,6 @@ const createWindow = () => {
             win.hide();
         }
     })
-
-    const iconPath = "./trayicon.png"
 
     const tray = new Tray(iconPath)
 
@@ -97,7 +137,14 @@ const createWindow = () => {
     app.quit()
   })
 
-  win.loadURL(process.env.APP_URL)
+  win.loadURL(appUrl).catch((error) => {
+    console.error(`Failed to load Clatter at ${appUrl}:`, error)
+    const safeUrl = appUrl.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+    win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(`<!doctype html>
+      <html><head><meta charset="utf-8"><title>Clatter unavailable</title>
+      <style>body{margin:0;background:#111;color:#eee;font:16px system-ui;display:grid;place-items:center;min-height:100vh}.card{max-width:36rem;padding:2rem}h1{font-size:1.4rem}code{overflow-wrap:anywhere;color:#bbb}button{margin-top:1rem;padding:.6rem 1rem;cursor:pointer}</style></head>
+      <body><main class="card"><h1>Clatter couldn’t be reached</h1><p>Check your internet connection and try again.</p><p>Address: <code>${safeUrl}</code></p><button onclick="location.href=${JSON.stringify(appUrl)}">Retry</button></main></body></html>`)}`)
+  })
 }
 
 app.on('window-all-closed', (e) => {

@@ -91,6 +91,7 @@ import { useSidebar } from "@workspace/ui/components/sidebar"
 declare global {
   interface Window {
     clatterDesktop?: {
+      version: string
       quit: () => void
       setTitleBarTheme: (colors: {
         color: string
