@@ -943,7 +943,6 @@ export const workspaceRouter = t.router({
           }
         },
       })
-
       return membership
     }),
 

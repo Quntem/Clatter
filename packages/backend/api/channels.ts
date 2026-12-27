@@ -752,6 +752,17 @@ export const channelsRouter = t.router({
       return { ...channel, messages, hasMoreMessages }
     }),
 
+  getPinnedMessages: authProcedure
+    .input(z.object({ channelId: z.string() }))
+    .query(async (opts) => {
+      await assertChannelAccess(opts.input.channelId, opts.ctx.user.id)
+      return prisma.message.findMany({
+        where: { channelId: opts.input.channelId, pinned: true },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        include: { sentBy: true },
+      })
+    }),
+
   messagesBefore: authProcedure
     .input(z.object({ channelId: z.string(), beforeId: z.string() }))
     .query(async (opts) => {
@@ -2571,5 +2582,72 @@ export const channelsRouter = t.router({
       }
       await prisma.messageSave.delete({ where: { id: messageSave.id } })
       return { success: true }
+    }),
+
+  setMessagePinState: authProcedure
+    .input(z.object({
+      messageId: z.string(),
+      workspaceId: z.string(),
+      pinned: z.boolean()
+    }))
+    .mutation(async (opts) => {
+      const message = await prisma.message.findUnique({
+        where: {
+          id: opts.input.messageId
+        },
+        include: {
+          channel: {
+            include: {
+              members: {
+                include: {
+                  membership: true
+                }
+              }
+            }
+          }
+        }
+      })
+
+      if (!message) {
+        throw new TRPCError({
+          message: "Not Found",
+          code: "NOT_FOUND"
+        })
+      }
+      if (message.channel.workspaceId !== opts.input.workspaceId) {
+        throw new TRPCError({
+          message: "Message not found",
+          code: "NOT_FOUND",
+        })
+      }
+
+      const ownMembership = await prisma.workspaceMembership.findFirst({
+        where: {
+          workspaceId: opts.input.workspaceId,
+          userId: opts.ctx.user.id,
+          deactivated: false,
+        },
+      })
+      if (!ownMembership) {
+        throw new TRPCError({ message: "Unauthorized", code: "UNAUTHORIZED" })
+      }
+
+      if (
+        message.channel.members.find((item) => item.userId === ownMembership.id)
+          ?.role !== "ADMIN"
+      ) {
+        throw new TRPCError({ message: "Unauthorized", code: "UNAUTHORIZED" })
+      }
+
+      const newMessage = await prisma.message.update({
+        where: {
+          id: opts.input.messageId
+        },
+        data: {
+          pinned: opts.input.pinned
+        }
+      })
+
+      return newMessage
     })
 })

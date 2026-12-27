@@ -80,6 +80,7 @@ import {
   PencilIcon,
   PhoneIcon,
   PhoneOffIcon,
+  PinIcon,
   PlusIcon,
   ReplyIcon,
   ScreenShareIcon,
@@ -138,6 +139,9 @@ export default function ({
   const workspace = useWorkspace(workspaceslug)
   const membership = useMembership(workspace.data?.id)
   const channel = useChannel(channelid)
+  const pinnedMessages = trpc.channel.getPinnedMessages.useQuery({
+    channelId: channelid,
+  })
   const [currentTab, setCurrentTab] = useState("chat")
   const [channelSettingsOpen, setChannelSettingsOpen] = useState(false)
   const [channelName, setChannelName] = useState("")
@@ -168,6 +172,8 @@ export default function ({
         | { appHome?: { enabled?: boolean } }
         | undefined)?.appHome?.enabled
     )
+  const hasOtherChannelTabs =
+    (channel.data?.documents.length ?? 0) > 0 || appHomeEnabled
   useEffect(() => {
     const channelPath = "/client/" + workspaceslug + "/channel/" + channelid
     if (appHomeEnabled && pathname === channelPath) {
@@ -180,7 +186,9 @@ export default function ({
         ? "document_" + documentId
         : pathname.endsWith("/home")
           ? "apphome"
-          : "chat"
+          : pathname.endsWith("/pinned")
+            ? "pinned"
+            : "chat"
     )
   }, [pathname, appHomeEnabled, channelid, workspaceslug, router])
   const settled =
@@ -918,65 +926,71 @@ export default function ({
               </Tabs>
             </DialogContent>
           </Dialog>
-          <div className="mx-2 mr-3 h-5 w-px bg-border" />
-          {((channel.data?.documents.length ?? 0) > 0 ||
-            (channel.data?.visibility == "APP" &&
-              (((channel.data?.members.filter(
-                (item) => item.userId !== membership.data?.id
-              )[0]?.membership as
-                | { app?: { configOptions?: unknown } }
-                | undefined)?.app?.configOptions ?? {}) as {
-                appHome?: { enabled?: boolean }
-              }).appHome?.enabled)) && (
-                <Tabs
-                  className="h-12.5! self-stretch p-0"
-                  value={currentTab}
-                  onValueChange={(value) => {
-                    setCurrentTab(value)
-                    const channelPath =
-                      "/client/" + workspaceslug + "/channel/" + channelid
-                    router.push(
-                      value === "apphome"
-                        ? channelPath + "/home"
+          {(hasOtherChannelTabs || (pinnedMessages.data?.length ?? 0) > 0) && (
+            <>
+              <div className="mx-2 mr-3 h-5 w-px bg-border" />
+              <Tabs
+                className="h-12.5! self-stretch p-0"
+                value={currentTab}
+                onValueChange={(value) => {
+                  setCurrentTab(value)
+                  const channelPath =
+                    "/client/" + workspaceslug + "/channel/" + channelid
+                  router.push(
+                    value === "apphome"
+                      ? channelPath + "/home"
+                      : value === "pinned"
+                        ? channelPath + "/pinned"
                         : value === "chat"
                           ? channelPath + (appHomeEnabled ? "/chat" : "")
                           : channelPath +
                             "/document/" +
                             value.replace("document_", "")
-                    )
-                  }}
-                >
-                  <TabsList variant="line" className="h-12.5! gap-2 p-0! pb-0!">
-                    {appHomeEnabled && (
-                      <TabsTrigger
-                        value="apphome"
-                        className="top-0 h-12.5 items-center after:bottom-0!"
-                      >
-                        <HomeIcon className="size-4" />
-                        Home
-                      </TabsTrigger>
-                    )}
+                  )
+                }}
+              >
+                <TabsList variant="line" className="h-12.5! gap-2 p-0! pb-0!">
+                  {appHomeEnabled && (
                     <TabsTrigger
-                      value="chat"
+                      value="apphome"
                       className="top-0 h-12.5 items-center after:bottom-0!"
                     >
-                      <MessageSquareIcon className="size-4" />
-                      Chat
+                      <HomeIcon className="size-4" />
+                      Home
                     </TabsTrigger>
-                    {channel.data?.documents.map((doc) => {
-                      return (
-                        <TabsTrigger
-                          value={"document_" + doc.id}
-                          className="top-0 h-12.5 items-center after:bottom-0!"
-                        >
-                          <FileIcon className="size-4" />
-                          {doc.name}
-                        </TabsTrigger>
-                      )
-                    })}
-                  </TabsList>
-                </Tabs>
-              )}
+                  )}
+                  <TabsTrigger
+                    value="chat"
+                    className="top-0 h-12.5 items-center after:bottom-0!"
+                  >
+                    <MessageSquareIcon className="size-4" />
+                    Chat
+                  </TabsTrigger>
+                  {channel.data?.documents.map((doc) => {
+                    return (
+                      <TabsTrigger
+                        key={doc.id}
+                        value={"document_" + doc.id}
+                        className="top-0 h-12.5 items-center after:bottom-0!"
+                      >
+                        <FileIcon className="size-4" />
+                        {doc.name}
+                      </TabsTrigger>
+                    )
+                  })}
+                  {(pinnedMessages.data?.length ?? 0) > 0 && (
+                    <TabsTrigger
+                      value="pinned"
+                      className="top-0 h-12.5 items-center after:bottom-0!"
+                    >
+                      <PinIcon className="size-4" />
+                      Pinned
+                    </TabsTrigger>
+                  )}
+                </TabsList>
+              </Tabs>
+            </>
+          )}
           {/* <p className="text-sm text-muted-foreground ml-2">Channel Description</p> */}
           <div className="flex-1" />
           {channel.data?.visibility !== "APP" && (

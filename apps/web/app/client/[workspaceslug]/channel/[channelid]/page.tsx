@@ -37,6 +37,8 @@ import {
   Minus,
   PaperclipIcon,
   PencilIcon,
+  Pin,
+  PinOff,
   PlusCircleIcon,
   PlusIcon,
   Quote,
@@ -522,10 +524,42 @@ export default function ({
     setOlderMessages((current) => current.map(patch))
     void utils.channel.thread.invalidate()
   }
+  const applyPinnedState = (messageId: string, pinned: boolean) => {
+    const patch = <T extends { id: string }>(item: T) =>
+      item.id === messageId ? { ...item, pinned } : item
+    utils.channel.get.setData(
+      { id: channelid },
+      (old) => old && { ...old, messages: old.messages.map(patch) }
+    )
+    setLiveMessages((current) => current.map(patch))
+    setOlderMessages((current) => current.map(patch))
+    void utils.channel.thread.invalidate()
+  }
   const toggleReactionMutation = trpc.channel.toggleReaction.useMutation({
     onSuccess: (res, vars) => applyReactions(vars.messageId, res.reactions),
     onError: (err) => console.error("reaction failed:", err.message),
   })
+  const setMessagePinState = trpc.channel.setMessagePinState.useMutation({
+    onSuccess: (message, variables) => {
+      applyPinnedState(variables.messageId, message.pinned)
+      void utils.channel.getPinnedMessages.invalidate({ channelId: channelid })
+      void membership.refetch()
+    },
+  })
+  const canPinMessages =
+    !!membership.data &&
+    channel.data?.members.some(
+      (member) =>
+        member.userId === membership.data?.id && member.role === "ADMIN"
+    )
+  const toggleMessagePin = (message: MessageView) => {
+    if (!workspace.data?.id) return
+    setMessagePinState.mutate({
+      messageId: message.id,
+      workspaceId: workspace.data.id,
+      pinned: !message.pinned,
+    })
+  }
   const saveMessageMutation = trpc.channel.saveMessage.useMutation({
     onSuccess: () => membership.refetch(),
   })
@@ -887,6 +921,8 @@ export default function ({
                 }
                 saved={membership.data?.messageSaves.some((save) => save.messageId === item.id)}
                 onSave={isMember ? () => toggleSavedMessage(item.id) : undefined}
+                pinned={item.pinned}
+                onPin={canPinMessages ? () => toggleMessagePin(item) : undefined}
                 onReply={
                   isMember
                     ? channel.data.replyType == "DIRECT"
@@ -1379,6 +1415,8 @@ export default function ({
                   }
                   saved={membership.data?.messageSaves.some((save) => save.messageId === threadRootMessage.id)}
                   onSave={isMember ? () => toggleSavedMessage(threadRootMessage.id) : undefined}
+                  pinned={threadRootMessage.pinned}
+                  onPin={canPinMessages ? () => toggleMessagePin(threadRootMessage) : undefined}
                   hideViewReplies
                   isInReplyPanel
                   quickReactions={quickReactions}
@@ -1432,6 +1470,8 @@ export default function ({
                     }
                     saved={membership.data?.messageSaves.some((save) => save.messageId === message.id)}
                     onSave={isMember ? () => toggleSavedMessage(message.id) : undefined}
+                    pinned={message.pinned}
+                    onPin={canPinMessages ? () => toggleMessagePin(message) : undefined}
                     hideViewReplies
                     isInReplyPanel
                     quickReactions={quickReactions}
@@ -1503,6 +1543,7 @@ type MessageView = {
   id: string
   createdAt: Date | string
   sentById: string
+  pinned?: boolean
   sentBy?: {
     name?: string | null
     profilePicture?: string | null
@@ -1612,6 +1653,8 @@ function MessageItem({
   onDelete,
   saved = false,
   onSave,
+  pinned = false,
+  onPin,
   onEdit,
   onReply,
   onViewReplies,
@@ -1636,6 +1679,8 @@ function MessageItem({
   onDelete?: () => void
   saved?: boolean
   onSave?: () => void
+  pinned?: boolean
+  onPin?: () => void
   onEdit?: () => void
   onReply?: () => void
   onViewReplies?: () => void
@@ -1678,6 +1723,8 @@ function MessageItem({
         onDelete={onDelete}
         saved={saved}
         onSave={onSave}
+        pinned={pinned}
+        onPin={onPin}
         onEdit={onEdit}
         onReply={onReply}
       />
@@ -1845,6 +1892,8 @@ function MessageToolbar({
   onDelete,
   saved,
   onSave,
+  pinned,
+  onPin,
   onEdit,
   onReply,
 }: {
@@ -1857,6 +1906,8 @@ function MessageToolbar({
   onDelete?: () => void
   saved?: boolean
   onSave?: () => void
+  pinned?: boolean
+  onPin?: () => void
   onReply?: () => void
   onEdit?: () => void
 }) {
@@ -1951,6 +2002,16 @@ function MessageToolbar({
           onClick={onSave}
         >
           {saved ? <BookmarkOffIcon /> : <BookmarkIcon />}
+        </Button>
+      )}
+      {onPin && (
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          title={pinned ? "Unpin message" : "Pin message"}
+          onClick={onPin}
+        >
+          {pinned ? <PinOff /> : <Pin />}
         </Button>
       )}
       <Button
