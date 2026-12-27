@@ -206,6 +206,23 @@ export function MessageBlocks({
           )
         }
 
+        if (block.type === "image") {
+          return (
+            <div key={index} className="wrap-break-word flex flex-col gap-1">
+              <Dialog>
+                <DialogTrigger nativeButton={false} render={<img className="rounded-md border-1 max-h-[400px] w-fit" src={block.content?.src || ""} />} />
+                <DialogContent className="max-w-[75dvw] w-[75dvw] min-w-[75dvw] h-[75dvh] bg-black p-0 border-0 place-items-center overflow-hidden">
+                  <img className="block min-w-0 min-h-0 w-full h-full max-w-full max-h-full object-contain" src={block.content?.src || ""} />
+                  <div className="bg-black/50 text-white p-4 py-2 rounded-md bottom-4 left-4 absolute">
+                    {block.content?.caption || ""}
+                  </div>
+                </DialogContent>
+              </Dialog>
+              <div className="text-muted-foreground text-sm">{block.content?.caption || ""}</div>
+            </div>
+          )
+        }
+
         if (block.type === "separator") {
           return (
             <div key={index} className={edgePadding}>
